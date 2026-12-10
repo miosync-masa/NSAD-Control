@@ -302,11 +302,14 @@ class RevisionCounter:
         self.value = -1
         self._status = "FRESH"
 
-    def cleanup_temporaries(self) -> None:
-        """Remove unfinished revision temporary files only when the storage root is healthy."""
-        if self.healthy and self.path.parent.is_dir():
+    def cleanup_temporaries(self) -> bool:
+        """Recheck storage health and report whether startup maintenance may continue."""
+        if not self.healthy:
+            return False
+        if self.path.parent.is_dir():
             for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
                 stale_tmp.unlink(missing_ok=True)
+        return True
 
     @property
     def healthy(self) -> bool:

@@ -46,9 +46,8 @@ class Runner:
         # record is confirmed trustworthy; in stop mode storage is strictly read-only.
         self.revisions = RevisionCounter(storage)
         self.seal_key_replaced: str | None = None
-        if self.revisions.healthy:
+        if self.revisions.healthy and self.revisions.cleanup_temporaries():
             storage.mkdir(parents=True, exist_ok=True)
-            self.revisions.cleanup_temporaries()
             remove_stale_staging(storage / "checkpoints")
             _, self.seal_key_replaced = ensure_seal_key(storage)
         self.lock = asyncio.Lock()

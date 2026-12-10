@@ -23,23 +23,26 @@ import random
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from nsad_control import checkpoints as ck
+from nsad_control import runner as runner_module
 from nsad_control.app import create_app
 from nsad_control.checkpoints import HOST_FILES, SESSION_FILES, CheckpointRejected, state_fingerprint
 from nsad_control.observer import ObservationHost, sha256_file
 from nsad_control.runner import Runner
 from nsad_control.scenarios import SCENARIOS
-from nsad_control.session import AUTO_CHECKPOINT_ROWS, Session, expected_identity, list_checkpoints
+from nsad_control.session import AUTO_CHECKPOINT_ROWS, RevisionCounter, Session, expected_identity, list_checkpoints
 
 from .conftest import canonical
 
@@ -48,6 +51,24 @@ BASE = "http://127.0.0.1:8765"
 
 def _http_client(storage: Path) -> TestClient:
     return TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000))
+
+
+def _full_tree_snapshot(root: Path) -> dict[str, dict[str, object]]:
+    tree: dict[str, dict[str, object]] = {}
+    for entry in sorted([root, *root.rglob("*")]):
+        st = entry.lstat()
+        rel = "." if entry == root else entry.relative_to(root).as_posix()
+        info: dict[str, object] = {
+            "is_dir": stat.S_ISDIR(st.st_mode),
+            "is_file": stat.S_ISREG(st.st_mode),
+            "mode": stat.S_IMODE(st.st_mode),
+            "mtime_ns": st.st_mtime_ns,
+            "bytes": st.st_size if stat.S_ISREG(st.st_mode) else 0,
+        }
+        if stat.S_ISREG(st.st_mode):
+            info["sha256"] = sha256_file(entry)
+        tree[rel] = info
+    return tree
 
 
 def _reseal_manifest(storage: Path, directory: Path, mutate_manifest=None) -> None:
@@ -864,7 +885,7 @@ def test_repeated_revision_file_loss_fails_closed_without_issuing_revisions_or_t
 def test_corrupted_rolled_back_and_runtime_lost_revision_records_fail_closed_and_preserve_files(storage):
     """Property (I-3): corrupted, malformed, rolled-back, or runtime-deleted state/revision.json
     is never overwritten or bypassed via wall-clock synthesis; all mutating commands fail closed."""
-    from nsad_control.session import RevisionCounter, RevisionStateError
+    from nsad_control.session import RevisionStateError
 
     with _http_client(storage) as client:
         assert client.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
@@ -913,6 +934,56 @@ def test_corrupted_rolled_back_and_runtime_lost_revision_records_fail_closed_and
         assert rev_path.read_text(encoding="utf-8") == json.dumps({"last_rev": 2})
 
 
+def test_startup_recheck_aborts_remaining_maintenance(storage, monkeypatch):
+    """A loss between the startup checks must stop later maintenance (audit PR #12)."""
+    with _http_client(storage) as client:
+        client.post("/api/session/start", json={"scenario": "normal"}).raise_for_status()
+        saved = client.post("/api/checkpoints").raise_for_status().json()
+
+    counter_file = storage / "state" / "revision.json"
+    key = storage / ck.SEAL_KEY_PATH
+    key.write_bytes(key.read_bytes()[:16])
+    (storage / "state" / ".revision-stale.tmp").write_text("partial", encoding="utf-8")
+    (storage / "state" / ".checkpoint-seal.key.stale.tmp").write_bytes(b"partial")
+    staging = storage / "checkpoints" / ".normal-r000000-x.staging-deadbeef0123"
+    staging.mkdir()
+    (staging / "manifest.json").write_text("{}", encoding="utf-8")
+
+    clean_revision_temporaries = RevisionCounter.cleanup_temporaries
+    before = None
+
+    def lose_revision_before_recheck(counter):
+        nonlocal before
+        counter_file.unlink()
+        before = _full_tree_snapshot(storage)
+        return clean_revision_temporaries(counter)
+
+    remove_staging = Mock(wraps=runner_module.remove_stale_staging)
+    prepare_key = Mock(wraps=runner_module.ensure_seal_key)
+    monkeypatch.setattr(RevisionCounter, "cleanup_temporaries", lose_revision_before_recheck)
+    monkeypatch.setattr(runner_module, "remove_stale_staging", remove_staging)
+    monkeypatch.setattr(runner_module, "ensure_seal_key", prepare_key)
+
+    with _http_client(storage) as client:
+        status = client.get("/api/session").raise_for_status().json()
+        revision = status["revision_state"]
+        assert revision["status"] == "MISSING" and not revision["healthy"]
+        assert status["session"] is None
+        assert client.get("/api/system").raise_for_status().json()["revision_state"] == revision
+        for path, payload in (
+            ("/api/session/start", {"scenario": "normal"}),
+            (f"/api/checkpoints/{saved['checkpoint_id']}/restore", {}),
+            ("/api/system/restart", {}),
+        ):
+            response = client.post(path, json=payload)
+            assert response.status_code == 409 and response.json()["detail"] == revision["reason"]
+
+    remove_staging.assert_not_called()
+    prepare_key.assert_not_called()
+    assert before is not None
+    assert _full_tree_snapshot(storage) == before
+
+
 @pytest.mark.parametrize(
     ("fault_kind", "expected_status"),
     [
@@ -931,8 +1002,6 @@ def test_stop_mode_startup_produces_zero_storage_diff_even_with_damaged_seal_key
     subprocess, serving REST/WS diagnostics, and rejecting all 9 mutating POST commands must
     produce ZERO diff (no create, delete, rename, mode, size, mtime, or content change) across the
     entire storage tree."""
-    import stat
-
     from websockets.sync.client import connect
 
     port_0 = _free_port()
@@ -969,24 +1038,7 @@ def test_stop_mode_startup_produces_zero_storage_diff_even_with_damaged_seal_key
     stale_stage.mkdir(parents=True, exist_ok=True)
     (stale_stage / "manifest.json").write_text("{}", encoding="utf-8")
 
-    def full_tree_snapshot(root: Path) -> dict[str, dict[str, object]]:
-        tree: dict[str, dict[str, object]] = {}
-        for entry in sorted([root, *root.rglob("*")]):
-            st = entry.lstat()
-            rel = "." if entry == root else entry.relative_to(root).as_posix()
-            info: dict[str, object] = {
-                "is_dir": stat.S_ISDIR(st.st_mode),
-                "is_file": stat.S_ISREG(st.st_mode),
-                "mode": stat.S_IMODE(st.st_mode),
-                "mtime_ns": st.st_mtime_ns,
-                "bytes": st.st_size if stat.S_ISREG(st.st_mode) else 0,
-            }
-            if stat.S_ISREG(st.st_mode):
-                info["sha256"] = sha256_file(entry)
-            tree[rel] = info
-        return tree
-
-    before = full_tree_snapshot(storage)
+    before = _full_tree_snapshot(storage)
 
     for seed in (23, 31):
         port = _free_port()
@@ -1026,7 +1078,7 @@ def test_stop_mode_startup_produces_zero_storage_diff_even_with_damaged_seal_key
             proc.send_signal(signal.SIGKILL)
             assert proc.wait(timeout=10) == -signal.SIGKILL
 
-        after = full_tree_snapshot(storage)
+        after = _full_tree_snapshot(storage)
         assert after == before
 
 
