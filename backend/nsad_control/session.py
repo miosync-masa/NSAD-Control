@@ -567,9 +567,7 @@ class Session:
                      epoch_id=session.epoch_id)
         if state_positions(host) != manifest["state"]:
             raise CheckpointRejected("restored member positions differ from those recorded at save time")
-        if [entry.get("index") for entry in control] != list(range(len(control))) or any(
-                not isinstance(entry.get("row"), int) or entry["row"] > next_row for entry in control):
-            raise CheckpointRejected("the control log does not end at the checkpointed position")
+        _verify_control_log(control, next_row=next_row, rev=int(manifest["rev"]), rows=session.rows)
         session._verify_against_replay(host, records, next_row)
         session.records = records
         session.control_log = control
@@ -777,6 +775,32 @@ def expected_identity(deployment: Deployment) -> dict[str, str]:
 
 #: Record fields that legitimately differ between two computations of the same row.
 VOLATILE_RECORD_FIELDS = ("returned_wall_utc", "latency_ms")
+
+
+def _verify_control_log(control: list[dict], *, next_row: int, rev: int, rows: int) -> None:
+    """The control log must be this session's operation history up to the checkpoint.
+
+    The log keeps every revision: a backward seek starts a new revision and
+    leaves the earlier revision's entries (which may lie beyond the new head)
+    in place as history.  So entries are numbered without gaps, revisions never
+    go back and never exceed the checkpoint's, rows never go back within a
+    revision, and the entries of the latest revision -- the timeline that was
+    saved -- end at or before the checkpointed position (independent re-check
+    of 0fa389f: a save made right after a backward seek was refused).
+    """
+    if [entry.get("index") for entry in control] != list(range(len(control))):
+        raise CheckpointRejected("the control log is not numbered consecutively")
+    for entry in control:
+        if not all(isinstance(entry.get(key), int) and not isinstance(entry.get(key), bool)
+                   for key in ("row", "rev")) or not 0 <= entry["row"] <= rows:
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+    for earlier, later in zip(control, control[1:], strict=False):
+        if later["rev"] < earlier["rev"] or (later["rev"] == earlier["rev"] and later["row"] < earlier["row"]):
+            raise CheckpointRejected("the control log goes back in revision or, within a revision, in row")
+    if control and control[-1]["rev"] > rev:
+        raise CheckpointRejected("the control log holds a revision later than the checkpoint's")
+    if control and control[-1]["row"] > next_row:
+        raise CheckpointRejected("the control log does not end at the checkpointed position")
 
 
 def _comparable(record: dict) -> str:

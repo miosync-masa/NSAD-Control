@@ -165,3 +165,33 @@ NSAD 本体・数学・閾値・wheel ピンは変更していない。
 * 前のプロセスが残した自動チェックポイントはシーク基点に使わない（メモリ上の指紋が無いため）。復元後に保存位置より前へ
   シークするとエポック先頭から再演算する。
 * 壊れた鍵は保存時に作り直すため、旧鍵で封印した保存はすべて受理されなくなる（拒否であって受理ではない）。
+
+## 8. `0fa389f` の独立再監査（NO-GO）への対応
+
+再監査（[miosync-masa/NSAD-Control#6](https://github.com/miosync-masa/NSAD-Control/pull/6)、HEAD `0fa389f`）で C01（row 3）・初回の鍵作成の中断・
+実際の自動保存失敗の解消が確認された。残った追加 Major（後方シーク直後の正規保存を復元できない）を直した。§1〜§7 の記録・証拠は残したまま追記する。
+NSAD 本体・数学・閾値・wheel ピンは変更していない。
+
+| ID | 再監査の指摘 | 修正 | 回帰試験 | `0fa389f` → 修正後 |
+|---|---|---|---|---|
+| **追加 Major** | 行 310 まで進めて 250 へ戻ると、保存は 200・一覧にも載るが、復元は 400「the control log does not end at the checkpointed position」。制御ログに残る旧リビジョンの行 310 を保存位置 250 と比べて拒否（QA #2 の `66b91a6` で導入、`21d2551` でも同じ） | 制御ログを位置ではなく**履歴**として検査：番号が欠けない、リビジョンは戻らず保存時のリビジョンを超えない、同一リビジョン内で行が戻らない、最後の記録が保存位置以下。旧リビジョンの記録は保存位置を超えてよい（D-23）。状態・タイムラインの真正性の検査（封印・位置・履歴集計・再演算照合）は変更なし | `test_a_save_right_after_a_backward_seek_restores_in_this_and_a_new_runner`（HTTP、310→250 で保存、同じランナーと別のランナーで復元 200、行 320 まで継続して稼働セッションと一致）、`test_a_control_log_that_is_not_this_sessions_history_is_refused`（最新リビジョンが保存位置を超える／リビジョンが戻る／同一リビジョン内で行が戻る／保存より後のリビジョン／行が整数でない／番号の欠け：6 種を再封印しても 400） | 310→250 の保存の復元 **400** → **200**（前進 250・311 へ前進の保存は前後とも 200） |
+
+### 8.1 実行（Standard、本ホスト）
+
+| ハーネス | 結果 | 証拠 |
+|---|---|---|
+| `probe_rewind.py`（PR #6、無変更） | `0fa389f`：250 前進 200・310→250 **400**・311 前進 200（指摘を再現）。修正後：**3 件とも 200**、復元後のタイムラインは保存前と同一 | [`before-0fa389f-rewind-standard.json`](qa2/replay-recheck/before-0fa389f-rewind-standard.json)、[`after-rewind-standard.json`](qa2/replay-recheck/after-rewind-standard.json) |
+| `scripts/qa2_rewind_scan.py`（追加） | 7 シナリオで前進・後方シーク（自動保存の基点あり／なし、行 0 へ、連続した後方シーク、前のヘッドを越える前進、途絶操作をまたぐ後方シーク）を繰り返し、各操作の直後に保存→別のセッションで復元→両方を 37 行継続。**77 点（うち 63 点が前のヘッドより手前）で失敗 0**：受理、ヘッド・タイムライン・状態・制御ログが一致、継続後の行と状態も一致。同じ走査を `0fa389f` で実行すると、手前の **63 点すべて 400**（同じ理由） | [`after-rewind-scan.json`](qa2/replay-recheck/after-rewind-scan.json)、[`before-0fa389f-rewind-scan.json`](qa2/replay-recheck/before-0fa389f-rewind-scan.json) |
+| `probe.py`（PR #6、無変更、PR #2 の `operations.py`） | exit 0。鍵の公開前後の SIGKILL で部分的な鍵は公開されず、保存・復元 200。自動保存の実障害で失敗は行 200 に 1 回記録、head 201／201、解消後 202 まで続行。7 シナリオの終端直前の保存を SIGKILL 後の別プロセスで復元（ハッシュシード 11／29）、途絶操作と継続も一致。復元時間は他の走査と並行して測ったため参考値 | [`after-probe-standard.json`](qa2/replay-recheck/after-probe-standard.json) |
+| `scripts/qa2_replay_scan.py` | 修正後も 7 シナリオ・**152 点で不一致・誤拒否 0**（前進で作った保存の受理は変わらない） | [`after-replay-scan.json`](qa2/replay-recheck/after-replay-scan.json) |
+
+今回の変更は復元時の制御ログ検査だけで、観測値の算出経路（両エンジン・前処理・アダプター）とフロントエンドは変更していない。
+そのため `matrix.py`・`browser.cjs` は §7.1 の結果（92,445 比較一致、ページエラー 0）から変わらないと判断し、再実行していない。
+
+全体は **91 passed**（既存 84 ＋ 新規 7、既存の期待値は変更なし）、ruff 通過。実 Optimized は本ホストで実行できない（`probe_rewind.py` は
+実行経路の確認で停止する）。
+
+### 8.2 既知の制約
+
+* 復元後の制御ログには、保存前に破棄されたリビジョンの記録も操作履歴として残る（後方シーク後の稼働セッションと同じ）。
+  台本保存の重複を防ぐ判定（`_has_scripted`）もこの履歴を見る挙動のまま変更していない。

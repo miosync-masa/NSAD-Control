@@ -464,3 +464,78 @@ def test_a_failed_save_while_advancing_keeps_state_and_timeline_together(storage
         assert c.get("/api/session").json()["session"]["head"] == c.get("/api/session/records").json()["head"] == 201
         log = c.get("/api/session/control-log").json()["entries"]
         assert any(e["type"] == "auto_checkpoint_failed" and e["base_row"] == 200 for e in log)
+
+
+def _http(storage: Path):
+    from fastapi.testclient import TestClient
+
+    from nsad_control.app import create_app
+
+    return TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
+
+
+def test_a_save_right_after_a_backward_seek_restores_in_this_and_a_new_runner(storage):
+    """Independent re-check of 0fa389f: 310 -> 250, save, restore was refused (400)."""
+    with _http(storage) as c:
+        c.post("/api/session/start", json={"scenario": "normal"})
+        for row in (310, 250):
+            assert c.post("/api/session/seek", json={"row": row}).json()["session"]["head"] == row
+        saved = c.post("/api/checkpoints").json()
+        assert saved["position"]["next_row"] == 250
+        log = c.get("/api/session/control-log").json()["entries"]
+        assert max(e["row"] for e in log) == 310  # the earlier revision stays in the history
+        records = c.get("/api/session/records").json()["records"]
+        assert c.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 200
+        assert c.get("/api/session/records").json()["records"] == records
+        c.post("/api/session/seek", json={"row": 320})
+        live = c.get("/api/session/records").json()["records"]
+    with _http(storage) as c:  # a runner that did not make the save
+        assert c.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 200
+        assert c.get("/api/session").json()["session"]["head"] == 250
+        c.post("/api/session/seek", json={"row": 320})
+        resumed = c.get("/api/session/records").json()["records"]
+    assert [_volatile_free(r) for r in resumed] == [_volatile_free(r) for r in live]
+
+
+def _volatile_free(record: dict) -> dict:
+    return {key: value for key, value in record.items() if key not in ("returned_wall_utc", "latency_ms")}
+
+
+def _rewrite_control(storage: Path, manifest: dict, change) -> None:
+    directory = _directory(storage, manifest)
+    path = directory / "control.jsonl"
+    entries = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    change(entries)
+    path.write_text("".join(json.dumps(entry) + "\n" for entry in entries))
+    _rewrite_manifest(storage, manifest, lambda data: data["files"]["control.jsonl"].update(
+        sha256=sha256_file(path), bytes=path.stat().st_size))
+
+
+@pytest.mark.parametrize("case", ["latest_revision_beyond_position", "revision_goes_back",
+                                  "row_goes_back_within_revision", "revision_after_checkpoint",
+                                  "row_not_an_integer", "gap_in_numbering"])
+def test_a_control_log_that_is_not_this_sessions_history_is_refused(storage, case):
+    session = Session.start("normal", storage)
+    for row in (40, 130, 70, 75):  # 130 -> 70 starts a new revision; the earlier one stays in the log
+        session.seek(row)
+    manifest = session.save_checkpoint()
+    assert Session.restore(manifest["checkpoint_id"], storage).next_row == 75
+
+    def change(entries):
+        last = entries[-1]
+        if case == "latest_revision_beyond_position":
+            last["row"] = 76
+        elif case == "revision_goes_back":
+            entries[1]["rev"] = last["rev"]
+        elif case == "row_goes_back_within_revision":
+            entries.append(dict(last, index=len(entries), row=last["row"] - 1))
+        elif case == "revision_after_checkpoint":
+            last["rev"] = manifest["rev"] + 1
+        elif case == "row_not_an_integer":
+            last["row"] = True
+        else:
+            del entries[1]
+
+    _rewrite_control(storage, manifest, change)
+    with pytest.raises(CheckpointRejected):
+        Session.restore(manifest["checkpoint_id"], storage)

@@ -1,0 +1,128 @@
+{
+  "forward_to_250": {
+    "route": {
+      "core": "Standard",
+      "phase2": "Standard"
+    },
+    "seek_steps": [
+      250
+    ],
+    "saved_row": 250,
+    "save_http": 200,
+    "listed_after_save": true,
+    "restore_http": 200,
+    "restore_detail": null,
+    "active_snapshot_unchanged_on_refusal": null,
+    "pre_restore_control": [
+      {
+        "type": "session_started",
+        "index": 0,
+        "row": 0,
+        "rev": 0
+      },
+      {
+        "type": "seek",
+        "index": 1,
+        "row": 250,
+        "rev": 0
+      },
+      {
+        "type": "checkpoint_saved",
+        "index": 2,
+        "row": 250,
+        "rev": 0
+      }
+    ]
+  },
+  "backward_to_250": {
+    "route": {
+      "core": "Standard",
+      "phase2": "Standard"
+    },
+    "seek_steps": [
+      310,
+      250
+    ],
+    "saved_row": 250,
+    "save_http": 200,
+    "listed_after_save": true,
+    "restore_http": 400,
+    "restore_detail": "the control log does not end at the checkpointed position",
+    "active_snapshot_unchanged_on_refusal": true,
+    "pre_restore_control": [
+      {
+        "type": "session_started",
+        "index": 0,
+        "row": 0,
+        "rev": 0
+      },
+      {
+        "type": "seek",
+        "index": 1,
+        "row": 310,
+        "rev": 2
+      },
+      {
+        "type": "seek",
+        "index": 2,
+        "row": 250,
+        "rev": 3
+      },
+      {
+        "type": "checkpoint_saved",
+        "index": 3,
+        "row": 250,
+        "rev": 3
+      }
+    ]
+  },
+  "forward_past_previous_head": {
+    "route": {
+      "core": "Standard",
+      "phase2": "Standard"
+    },
+    "seek_steps": [
+      310,
+      250,
+      311
+    ],
+    "saved_row": 311,
+    "save_http": 200,
+    "listed_after_save": true,
+    "restore_http": 200,
+    "restore_detail": null,
+    "active_snapshot_unchanged_on_refusal": null,
+    "pre_restore_control": [
+      {
+        "type": "session_started",
+        "index": 0,
+        "row": 0,
+        "rev": 0
+      },
+      {
+        "type": "seek",
+        "index": 1,
+        "row": 310,
+        "rev": 4
+      },
+      {
+        "type": "seek",
+        "index": 2,
+        "row": 250,
+        "rev": 5
+      },
+      {
+        "type": "seek",
+        "index": 3,
+        "row": 311,
+        "rev": 5
+      },
+      {
+        "type": "checkpoint_saved",
+        "index": 4,
+        "row": 311,
+        "rev": 5
+      }
+    ]
+  }
+}
