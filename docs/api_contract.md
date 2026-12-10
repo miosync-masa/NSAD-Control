@@ -16,10 +16,10 @@
 | Method | Path | 説明 | エラー |
 |---|---|---|---|
 | GET | `/api/health` | `server` 情報（`boot_id`, `pid`, `process_started_utc`, `restart_allowed`） | — |
-| GET | `/api/system` | `server`, `nsad`（由来検証）, `scenarios`, `default_scenario` | — |
-| GET | `/api/session` | 状態 `Status`（下記） | — |
+| GET | `/api/system` | `server`, `revision_state`（発番記録健全性）, `nsad`（由来検証）, `scenarios`, `default_scenario` | — |
+| GET | `/api/session` | 状態 `Status`（`revision_state` を含む、下記） | — |
 | GET | `/api/session/meta` | セッションのメタ情報 `Meta` | 409 セッションなし |
-| POST | `/api/session/start` | `{"scenario": id}` 由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 由来不一致 |
+| POST | `/api/session/start` | `{"scenario": id}` 発番記録検査→由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 発番記録不信・由来不一致 |
 | POST | `/api/session/play` | `{"speed"?: number, "session_id"?: id, "rev"?: n}` | 409 |
 | POST | `/api/session/pause` | `{"session_id"?: id, "rev"?: n}`（本文省略可） | 409 |
 | POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0, "session_id"?: id, "rev"?: n}`（0 = MAX） | 400 / 409 |
@@ -29,14 +29,14 @@
 | GET | `/api/session/control-log` | 制御ログ（操作・保存・復元・連続性検査） | 409 |
 | GET | `/api/checkpoints` | 保存済みチェックポイント（信頼済みローカル保存のみ） | — |
 | POST | `/api/checkpoints` | `{"session_id"?: id, "rev"?: n}` 現在位置で保存（一つのトランザクション、下記） | 400 終了済み / 409 |
-| POST | `/api/checkpoints/{id}/restore` | 由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 由来不一致 |
-| POST | `/api/system/restart` | プロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 |
+| POST | `/api/checkpoints/{id}/restore` | 発番記録検査→由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 発番記録不信・由来不一致 |
+| POST | `/api/system/restart` | プロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 / 409 発番記録不信 |
 | GET | `/api/export/records.jsonl` | 観測ログ（1 行 1 JSON、タイムライン全行） | 409 |
 | GET | `/api/export/events.jsonl` | エンジン・前処理・制御イベント（返却行・壁時計・エポック付き） | 409 |
 
 `seek.method`: `none` / `forward_recompute` / `checkpoint_restore_and_recompute` / `epoch_start_full_replay`。
 
-### 操作対象と状態の整合（QA #2 M03）
+### 操作対象と状態の整合（QA #2 M03 / I-3 フェイルクローズ）
 
 * 操作対象のセッションはロック内で確定する。本文の `session_id` が現在のセッションと異なれば **409**
   （差し替え直前の画面から出た操作を新しいセッションに適用しない）。`session_id` 省略時は、ロック取得時点の
@@ -44,6 +44,10 @@
 * 本文の `rev` が現在のセッションのリビジョンと異なれば **409**（再監査 M03）。同じセッションでも、後方シークや
   復元でタイムラインが書き換わった後に、古い画面から出た操作（速度変更・保存など）を現在の状態に適用しない。
   `rev` 省略時は従来どおり検査しない（既存クライアント互換）。フロントエンドは常に `session_id` と、受信済みなら `rev` を送る。
+* **発番記録ゲート（I-3 / D-26）**：使用済みの保存領域で `state/revision.json` の欠損（`MISSING`）・破損（`CORRUPTED`）・
+  検出可能な巻き戻り（`ROLLED_BACK`）がある場合、時刻や `mtime` から番号を作らず、`revision_state.healthy = false` と復旧不能理由
+  `revision_state.reason` を `GET /api/system`・`GET /api/session`・WebSocket `status` に公開し、すべての変更 POST 操作を **409** で拒否する。
+  既存の保存物（`checkpoints/`・`state/checkpoint-seal.key` 等）は一切書き換えない。
 * `GET /api/session` と WebSocket の `status` は、ロック内で各操作の完了時に公開したスナップショットを返す。
   シーク等の実行途中の位置は見えない。
 
@@ -104,9 +108,9 @@
 クエリ：`session`（既知のセッション ID）, `rev`（既知のリビジョン, 初回 -1）, `cursor`（受信済み行数）,
 `control`（受信済み制御ログ件数）。サーバはカーソルから順に送るだけで、**接続や再接続が処理を起動することはない**。
 
-リビジョンは保存領域ごとに `fsync` 永続化したカウンタから払い出し、**同じ値を二度使わない**（新セッション・復元・後方シークのたびに増加、
-プロセス再起動後も継続。完全新規の空の保存領域では MVP と同じく 0 から始まり、既使用の保存領域で発番ファイルが欠損・破損・逆行している場合は、未保存の既発行値も追い越す時計・`mtime`・保存済みマニフェスト由来の下限から再開する）。クライアントの `rev` が現在のセッションオブジェクトの払い出したものでなければ
-（同じチェックポイントの再復元、別プロセス、発番ファイル欠損復旧前の旧値、未知の値）、行も制御ログも保持させず全件を再送する（QA #2 M01、D-25）。
+リビジョンは保存領域ごとに `fsync` 永続化したカウンタ（`state/revision.json`）から払い出し、**同じ値を二度使わない**（新セッション・復元・後方シークのたびに増加、
+プロセス再起動後も健全な発番記録から継続。未使用の新規保存領域では MVP と同じく 0 から始まり、使用済みの保存領域で発番記録が欠損・破損・巻き戻りしている場合は新しい番号を発行せず操作を受け付けない）。クライアントの `rev` が現在のセッションオブジェクトの払い出したものでなければ
+（同じチェックポイントの再復元、別プロセス、未知の値）、行も制御ログも保持させず全件を再送する（QA #2 M01、D-26）。
 
 | `type` | 内容 |
 |---|---|

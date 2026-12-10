@@ -69,19 +69,27 @@ export function App() {
     ? `${status.playback.playing ? "再生中" : "停止"} · ${status.playback.speed === 0 ? "MAX" : `×${status.playback.speed}`}`
     : "—";
   const shownEngines: EngineName[] = compare ? ["core", "phase2"] : [engine];
+  const revisionState = status?.revision_state ?? system?.revision_state;
+  const revisionUnrecoverable = Boolean(revisionState && !revisionState.healthy);
   const restore = (c: CheckpointInfo) => {
+    if (revisionUnrecoverable) return;
     if (window.confirm(`チェックポイント ${c.checkpoint_id} から復元します（ハッシュ検証後に読み込み）。`)) {
       void api(`/api/checkpoints/${encodeURIComponent(c.checkpoint_id)}/restore`, {}).then(() => setInspect(null)).catch(() => undefined);
     }
   };
 
-  const tone = connection !== "open" ? "void" : record?.kind === "lost" ? "void"
+  const tone = connection !== "open" ? "void" : revisionUnrecoverable ? "alarm" : record?.kind === "lost" ? "void"
     : record?.phase2?.gate1.binary || record?.core?.gate1.binary ? "alarm" : "";
 
   return (
     <div className={`app ${tone ? `app-${tone}` : ""}`}>
       <Header record={record} engine={engine} compare={compare} status={status} meta={meta} connection={connection} live={live} />
-      {!status?.session && (
+      {revisionUnrecoverable && (
+        <div className="revision-banner" role="alert">
+          復旧停止（{revisionState?.status}）— {revisionState?.reason ?? "発番記録 state/revision.json を信頼できないため操作を受け付けません。"}
+        </div>
+      )}
+      {!status?.session && !revisionUnrecoverable && (
         <div className="empty-banner">
           {connection !== "open" ? "バックエンドに接続できません — 観測不能（表示中の値はありません）" : "セッションなし — シナリオを選択して開始、またはチェックポイントから復元してください"}
         </div>

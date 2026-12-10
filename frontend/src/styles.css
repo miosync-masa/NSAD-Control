@@ -89,6 +89,7 @@ button.link { background: none; border: none; clip-path: none; padding: 0; color
 .horizon-banner { border: 1px dashed var(--hold); color: var(--hold); padding: 3px 12px; font-size: 0.8rem; }
 .horizon { color: var(--hold); font-size: 0.75rem; }
 .empty-banner { border: 1px dashed var(--amber-dim); color: var(--amber); padding: 6px 12px; font-size: 0.9rem; }
+.revision-banner { border: 1px solid var(--red); background: rgba(255, 59, 48, 0.16); color: #ffb0aa; padding: 6px 12px; font-size: 0.92rem; font-family: var(--mincho); letter-spacing: 0.03em; }
 
 /* ------------------------------------------------------------------- grid */
 .grid { flex: 1; min-height: 0; display: grid; gap: 6px;

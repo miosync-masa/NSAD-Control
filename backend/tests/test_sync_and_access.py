@@ -12,7 +12,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from nsad_control.app import create_app
 from nsad_control.runner import Runner, StaleTarget
-from nsad_control.session import RevisionCounter, Session
+from nsad_control.session import RevisionCounter, RevisionStateError, Session
 
 from .conftest import canonical
 
@@ -81,8 +81,14 @@ def test_revisions_are_never_reissued_across_processes(storage):
     issued = [counter.next() for _ in range(3)]
     again = RevisionCounter(storage).next()
     assert issued == [0, 1, 2] and again == 3  # a fresh root starts at 0, as the MVP did
-    (storage / "state" / "revision.json").write_text("{broken", encoding="utf-8")
-    assert RevisionCounter(storage).next() > again  # an unreadable record never rewinds
+    rev_file = storage / "state" / "revision.json"
+    rev_file.write_text("{broken", encoding="utf-8")
+    broken_counter = RevisionCounter(storage)
+    assert broken_counter.healthy is False
+    assert broken_counter.describe()["status"] == "CORRUPTED"
+    with pytest.raises(RevisionStateError):
+        broken_counter.next()  # an untrusted record fails closed instead of synthesizing from time
+    assert rev_file.read_text(encoding="utf-8") == "{broken"
 
 
 # ------------------------------------------------------------------- M03

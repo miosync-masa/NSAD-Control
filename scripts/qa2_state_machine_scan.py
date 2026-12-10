@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import random
 import shutil
 import sys
@@ -26,7 +27,12 @@ from fastapi.testclient import TestClient
 
 from nsad_control import checkpoints as ck
 from nsad_control.app import create_app
-from nsad_control.checkpoints import HOST_FILES, SESSION_FILES, CheckpointRejected, state_fingerprint
+from nsad_control.checkpoints import (
+    HOST_FILES,
+    SESSION_FILES,
+    CheckpointRejected,
+    state_fingerprint,
+)
 from nsad_control.jsonsafe import dumps
 from nsad_control.observer import ObservationHost, sha256_file
 from nsad_control.scenarios import SCENARIOS
@@ -267,7 +273,7 @@ def main(out: Path) -> int:
             shutil.copytree(backup, target_dir)
             shutil.rmtree(backup)
 
-            # 4. Revision-file loss after uncheckpointed revisions (I-3 recovery)
+            # 4. Healthy revision-record cross-restart resync vs fail-closed refusal on loss/corruption/rollback (I-3)
             client.post("/api/session/start", json={"scenario": "normal"}).raise_for_status()
             client.post("/api/session/seek", json={"row": 90}).raise_for_status()
             early_ckpt = client.post("/api/checkpoints", json={}).raise_for_status().json()
@@ -277,20 +283,19 @@ def main(out: Path) -> int:
             stale_cached = [comparable(r) for r in client.get("/api/session/records").json()["records"]]
             stale_ctrl_len = len(client.get("/api/session/control-log").json()["entries"])
 
-        # Simulate restart after loss of state/revision.json
-        (storage / "state" / "revision.json").unlink()
-        with TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000)) as recovered_client:
+        # 4a. Healthy restart with intact state/revision.json: strictly higher rev, WS full resync, 409 on stale rev
+        with TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000)) as healthy_client:
             restored = (
-                recovered_client.post(f"/api/checkpoints/{early_ckpt['checkpoint_id']}/restore")
+                healthy_client.post(f"/api/checkpoints/{early_ckpt['checkpoint_id']}/restore")
                 .raise_for_status()
                 .json()["session"]
             )
-            authoritative = [comparable(r) for r in recovered_client.get("/api/session/records").json()["records"]]
+            authoritative = [comparable(r) for r in healthy_client.get("/api/session/records").json()["records"]]
             ws_query = (
                 f"ws://127.0.0.1:8765/ws?session={stale_session['session_id']}"
                 f"&rev={stale_session['rev']}&cursor={len(stale_cached)}&control={stale_ctrl_len}"
             )
-            with recovered_client.websocket_connect(ws_query) as ws:
+            with healthy_client.websocket_connect(ws_query) as ws:
                 msgs = []
                 while not msgs or msgs[-1]["type"] != "status":
                     msgs.append(ws.receive_json())
@@ -298,7 +303,7 @@ def main(out: Path) -> int:
             rebuilt = stale_cached[: resets[0]["keep_until"]] if resets else list(stale_cached)
             for msg in (m for m in msgs if m["type"] == "records"):
                 rebuilt.extend(comparable(r) for r in msg["records"])
-            stale_resp = recovered_client.post(
+            stale_resp = healthy_client.post(
                 "/api/session/speed",
                 json={"session_id": stale_session["session_id"], "rev": stale_session["rev"], "speed": 32},
             )
@@ -310,9 +315,56 @@ def main(out: Path) -> int:
                 or rebuilt != authoritative
                 or stale_resp.status_code != 409
             ):
-                failures.append({"step": "revision_file_loss_recovery", "restored_rev": restored["rev"]})
+                failures.append({"step": "healthy_revision_restart_resync", "restored_rev": restored["rev"]})
             else:
-                counts["revision_loss_recoveries_verified"] = 1
+                counts["healthy_revision_restarts_verified"] = 1
+
+        # 4b. Fail-closed refusal on repeated loss (with +1h future mtime), corruption, and rollback
+        rev_file = storage / "state" / "revision.json"
+        seal_file = storage / "state" / "checkpoint-seal.key"
+        rev_file.unlink()
+        future_ns = time.time_ns() + 60 * 60 * 1_000_000_000
+        os.utime(seal_file, ns=(seal_file.stat().st_atime_ns, future_ns))
+        expected_seal = (sha256_file(seal_file), seal_file.stat().st_mtime_ns)
+
+        fail_closed_checks = 0
+        for _restart in range(2):
+            with TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000)) as locked_client:
+                rev_state = locked_client.get("/api/session").json()["revision_state"]
+                r_restore = locked_client.post(f"/api/checkpoints/{early_ckpt['checkpoint_id']}/restore")
+                r_start = locked_client.post("/api/session/start", json={"scenario": "normal"})
+                if (
+                    rev_state["healthy"] is not False
+                    or rev_state["status"] != "MISSING"
+                    or r_restore.status_code != 409
+                    or r_start.status_code != 409
+                    or rev_file.exists()
+                    or (sha256_file(seal_file), seal_file.stat().st_mtime_ns) != expected_seal
+                ):
+                    failures.append({"step": "missing_revision_fail_closed", "rev_state": rev_state})
+                else:
+                    fail_closed_checks += 1
+
+        for expected_status, raw_text in (
+            ("CORRUPTED", "{corrupted"),
+            ("ROLLED_BACK", json.dumps({"last_rev": 0})),
+        ):
+            rev_file.write_text(raw_text, encoding="utf-8")
+            with TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000)) as locked_client:
+                rev_state = locked_client.get("/api/session").json()["revision_state"]
+                r_restore = locked_client.post(f"/api/checkpoints/{early_ckpt['checkpoint_id']}/restore")
+                r_start = locked_client.post("/api/session/start", json={"scenario": "normal"})
+                if (
+                    rev_state["healthy"] is not False
+                    or rev_state["status"] != expected_status
+                    or r_restore.status_code != 409
+                    or r_start.status_code != 409
+                    or rev_file.read_text(encoding="utf-8") != raw_text
+                ):
+                    failures.append({"step": f"revision_{expected_status.lower()}_fail_closed", "rev_state": rev_state})
+                else:
+                    fail_closed_checks += 1
+        counts["revision_fail_closed_verified"] = fail_closed_checks
 
     report = {
         "routes": routes,

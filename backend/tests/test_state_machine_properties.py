@@ -680,10 +680,10 @@ def test_multi_scripted_checkpoint_schedule_with_hold_outage_and_save_failures(s
             sm.seek(min(target_row + 35, multi_scripted.rows))
 
 
-def test_missing_revision_file_after_uncheckpointed_revisions_resyncs_ws_and_refuses_stale_commands(storage):
-    """Audit PR #9 Major (I-3): save at rev 0, issue uncheckpointed rev 1 with diverging outage rows,
-    kill backend, delete state/revision.json, restore in a new backend process; reconnecting WS client
-    presenting stale rev 1 must be reset to row 0 (0 mismatched rows) and stale rev 1 commands must be 409."""
+def test_healthy_revision_record_cross_process_restore_resyncs_ws_and_refuses_stale_commands(storage):
+    """Healthy I-3 control: across SIGKILL restarts with intact state/revision.json, restoring an
+    older checkpoint issues a strictly higher revision, resets a stale WS client from row 0 with
+    zero mismatched rows, and refuses all stale-revision HTTP commands with 409."""
     from urllib.parse import urlencode
 
     from websockets.sync.client import connect
@@ -710,18 +710,22 @@ def test_missing_revision_file_after_uncheckpointed_revisions_resyncs_ws_and_ref
 
     rev_file = storage / "state" / "revision.json"
     assert json.loads(rev_file.read_text(encoding="utf-8"))["last_rev"] == 1
-    rev_file.unlink()
 
     port_b = _free_port()
     reader, base_b, health_b = _launch_real_backend(storage, port_b, hash_seed=29)
     try:
         assert health_b["boot_id"] != health_a["boot_id"]
+        sys_info = _http_json(base_b, "/api/system")[1]
+        assert sys_info["revision_state"]["healthy"] is True
+        assert sys_info["revision_state"]["status"] == "HEALTHY"
+        assert sys_info["revision_state"]["last_rev"] == 1
+
         code, restored = _http_json(base_b, f"/api/checkpoints/{ckpt['checkpoint_id']}/restore", {})
         assert code == 200
         restored_sess = restored["session"]
         assert restored_sess["session_id"] == cur_sess["session_id"]
         assert restored_sess["head"] == 90
-        assert restored_sess["rev"] > cur_sess["rev"]
+        assert restored_sess["rev"] == 2 > cur_sess["rev"]
         authoritative = [canonical(r) for r in _http_json(base_b, "/api/session/records")[1]["records"]]
         assert len(authoritative) == 90 and json.loads(authoritative[20])["kind"] == "frame"
 
@@ -765,47 +769,148 @@ def test_missing_revision_file_after_uncheckpointed_revisions_resyncs_ws_and_ref
         reader.wait(timeout=10)
 
 
-def test_repeated_revision_file_loss_corruption_and_rollback_never_reissue_any_revision(storage):
-    """Property (I-3): across arbitrary sequences of uncheckpointed revisions and repeated loss,
-    corruption, boolean/negative tampering or stale rollback of state/revision.json, issued
-    revisions remain strictly increasing and never repeat."""
-    from nsad_control.session import RevisionCounter
+@pytest.mark.parametrize("future_mtime", [False, True])
+def test_repeated_revision_file_loss_fails_closed_without_issuing_revisions_or_touching_saved_files(
+    storage, future_mtime
+):
+    """Audit PR #10 condition (I-3 fail-closed): when state/revision.json is missing in an
+    already-used storage root (with current or +1h future mtime on state/checkpoint-seal.key, across
+    repeated SIGKILL restarts), the backend never fabricates a revision from time/mtime, reports the
+    unrecoverable reason, refuses all operations with 409, and leaves existing saved files untouched."""
+    from websockets.sync.client import connect
 
-    session = Session.start("normal", storage)
-    for row in (120, 60, 90, 30, 45):
-        session.seek(row)
-    saved = session.save_checkpoint()
-    assert saved["rev"] == 2
+    port_0 = _free_port()
+    fresh, base_0, health_0 = _launch_real_backend(storage, port_0, hash_seed=7)
+    try:
+        assert _http_json(base_0, "/api/session/start", {"scenario": "normal"})[0] == 200
+        assert _http_json(base_0, "/api/session/seek", {"row": 20})[0] == 200
+        code, ckpt = _http_json(base_0, "/api/checkpoints", {})
+        assert code == 200 and ckpt["rev"] == 0 and ckpt["position"]["next_row"] == 20
+    finally:
+        fresh.send_signal(signal.SIGKILL)
+        assert fresh.wait(timeout=10) == -signal.SIGKILL
 
-    issued: list[int] = [0, 1, 2]
+    rev_file = storage / "state" / "revision.json"
+    rev_file.unlink()
+    seal_file = storage / "state" / "checkpoint-seal.key"
+    if future_mtime:
+        desired_ns = time.time_ns() + 60 * 60 * 1_000_000_000
+        os.utime(seal_file, ns=(seal_file.stat().st_atime_ns, desired_ns))
+
+    def snapshot_preserved_artifacts() -> dict[str, tuple[str, int]]:
+        snap: dict[str, tuple[str, int]] = {
+            "state/checkpoint-seal.key": (sha256_file(seal_file), seal_file.stat().st_mtime_ns),
+        }
+        for path in sorted((storage / "checkpoints").rglob("*")):
+            if path.is_file():
+                rel = path.relative_to(storage).as_posix()
+                snap[rel] = (sha256_file(path), path.stat().st_mtime_ns)
+        return snap
+
+    expected_artifacts = snapshot_preserved_artifacts()
+    expected_sessions = sorted(p.name for p in (storage / "sessions").iterdir())
+    boots = {health_0["boot_id"]}
+
+    for seed in (19, 37):
+        port = _free_port()
+        proc, base, health = _launch_real_backend(storage, port, hash_seed=seed)
+        try:
+            assert health["boot_id"] not in boots
+            boots.add(health["boot_id"])
+
+            sys_code, sys_body = _http_json(base, "/api/system")
+            sess_code, sess_body = _http_json(base, "/api/session")
+            ckpts_code, ckpts_body = _http_json(base, "/api/checkpoints")
+            assert sys_code == 200 and sess_code == 200 and ckpts_code == 200
+            for rev_state in (sys_body["revision_state"], sess_body["revision_state"]):
+                assert rev_state["healthy"] is False
+                assert rev_state["status"] == "MISSING"
+                assert rev_state["recorded_max_rev"] == 0
+                assert "state/revision.json" in rev_state["reason"]
+            assert sess_body["session"] is None
+            assert [c["checkpoint_id"] for c in ckpts_body["checkpoints"]] == [ckpt["checkpoint_id"]]
+
+            ws_url = base.replace("http:", "ws:") + "/ws"
+            ws_msgs = []
+            with connect(ws_url, proxy=None, open_timeout=15) as sock:
+                while not ws_msgs or ws_msgs[-1]["type"] != "status":
+                    ws_msgs.append(json.loads(sock.recv(timeout=15)))
+            assert ws_msgs[-1]["revision_state"]["healthy"] is False
+            assert ws_msgs[-1]["revision_state"]["status"] == "MISSING"
+
+            for endpoint, payload in (
+                (f"/api/checkpoints/{ckpt['checkpoint_id']}/restore", {}),
+                ("/api/session/start", {"scenario": "normal"}),
+                ("/api/session/play", {}),
+                ("/api/session/pause", {}),
+                ("/api/session/speed", {"speed": 32}),
+                ("/api/session/seek", {"row": 10}),
+                ("/api/session/comm-loss", {"active": True}),
+                ("/api/checkpoints", {}),
+                ("/api/system/restart", {}),
+            ):
+                op_code, op_body = _http_json(base, endpoint, payload)
+                assert op_code == 409, (endpoint, op_code, op_body)
+                assert "state/revision.json" in op_body["detail"]
+
+            assert not rev_file.exists()
+            assert snapshot_preserved_artifacts() == expected_artifacts
+            assert sorted(p.name for p in (storage / "sessions").iterdir()) == expected_sessions
+        finally:
+            proc.send_signal(signal.SIGKILL)
+            assert proc.wait(timeout=10) == -signal.SIGKILL
+
+
+def test_corrupted_rolled_back_and_runtime_lost_revision_records_fail_closed_and_preserve_files(storage):
+    """Property (I-3): corrupted, malformed, rolled-back, or runtime-deleted state/revision.json
+    is never overwritten or bypassed via wall-clock synthesis; all mutating commands fail closed."""
+    from nsad_control.session import RevisionCounter, RevisionStateError
+
+    with _http_client(storage) as client:
+        assert client.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 120}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 60}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 90}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 30}).status_code == 200
+        saved = client.post("/api/checkpoints", json={}).json()
+        assert saved["rev"] == 2
+
     rev_path = storage / "state" / "revision.json"
-    faults = [
-        lambda: rev_path.unlink(missing_ok=True),
-        lambda: rev_path.write_text("{corrupted", encoding="utf-8"),
-        lambda: rev_path.write_text(json.dumps({"last_rev": False}), encoding="utf-8"),
-        lambda: rev_path.write_text(json.dumps({"last_rev": -7}), encoding="utf-8"),
-        lambda: rev_path.write_text(json.dumps({"last_rev": 0}), encoding="utf-8"),
-        lambda: rev_path.unlink(missing_ok=True),
+    cases = [
+        ("CORRUPTED", "{corrupted"),
+        ("CORRUPTED", json.dumps({"last_rev": False})),
+        ("CORRUPTED", json.dumps({"last_rev": -7})),
+        ("CORRUPTED", json.dumps({"last_rev": 2, "extra": 1})),
+        ("ROLLED_BACK", json.dumps({"last_rev": 1})),
+        ("ROLLED_BACK", json.dumps({"last_rev": 0})),
     ]
-    for fault in faults:
-        fault()
+    for expected_status, raw_content in cases:
+        rev_path.write_text(raw_content, encoding="utf-8")
         counter = RevisionCounter(storage)
-        for _ in range(3):
-            nxt = counter.next()
-            assert nxt > issued[-1]
-            issued.append(nxt)
+        assert counter.healthy is False
+        assert counter.describe()["status"] == expected_status
+        with pytest.raises(RevisionStateError):
+            counter.next()
+        assert rev_path.read_text(encoding="utf-8") == raw_content
 
+        with _http_client(storage) as client:
+            state = client.get("/api/session").json()["revision_state"]
+            assert state["healthy"] is False and state["status"] == expected_status
+            assert client.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 409
+            assert client.post("/api/session/start", json={"scenario": "normal"}).status_code == 409
+            assert rev_path.read_text(encoding="utf-8") == raw_content
+
+    # Restoring the authentic revision record (last_rev >= 2) allows normal recovery again!
+    rev_path.write_text(json.dumps({"last_rev": 2}), encoding="utf-8")
     with _http_client(storage) as client:
-        rev_path.unlink(missing_ok=True)
-        # Re-create app after unlinking revision.json again to exercise Runner boot recovery:
-    with _http_client(storage) as client:
-        sm = ReferenceControlStateMachine(client, storage)
-        sm.checkpoints_seen[saved["checkpoint_id"]] = saved
-        restored = sm.restore(saved["checkpoint_id"])
-        assert restored["session"]["rev"] > issued[-1]
-        follow_up = sm.manual_save()
-        assert follow_up is not None
-        sm.restore(follow_up["checkpoint_id"])
+        restored = client.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore")
+        assert restored.status_code == 200
+        assert restored.json()["session"]["rev"] == 3
+        # Runtime rollback below already-issued rev 3 is also caught immediately without overwriting disk:
+        rev_path.write_text(json.dumps({"last_rev": 2}), encoding="utf-8")
+        assert client.post("/api/session/seek", json={"row": 15}).status_code == 409
+        assert client.get("/api/session").json()["revision_state"]["status"] == "ROLLED_BACK"
+        assert rev_path.read_text(encoding="utf-8") == json.dumps({"last_rev": 2})
 
 
 # -------------------------------- 4. Bidirectional negative / adversarial mutation matrix

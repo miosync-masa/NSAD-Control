@@ -15,7 +15,7 @@ NSAD 本体（wheel ピン・数学・閾値・数値経路）は不変の決定
 | 構成要素 | 保存先 | ドメイン・役割 |
 |---|---|---|
 | 封印鍵 $K$ | `state/checkpoint-seal.key` | 32 バイト（`0600`）。一時ファイルへの書込・`fsync`・ハードリンクで原子的に公開。復元経路では新規生成しない |
-| リビジョン発番器 $R_{\mathrm{storage}}$ | `state/revision.json` | 単調増加整数（完全新規の保存領域のみ初期値 $-1$・初回発番 $0$）。`fsync`＋原子的置換で永続化。既使用の保存領域で欠損・破損・型不正・既保存 `rev` 未満への逆行が起きた場合は、時計・ファイルシステム `mtime`・保存済み最大 `rev` の上界から再開し、未保存の既発行値も含めて再発行しない |
+| リビジョン発番器 $R_{\mathrm{storage}}$ | `state/revision.json`（＋初回発番標識 `state/.revision-initialized`） | 単調増加整数（未使用の新規保存領域のみ初期値 $-1$・初回発番 $0$）。`fsync`＋原子的置換で永続化。使用済みの保存領域では発番記録を信頼できる場合に限り復旧し、欠損・破損・検出可能な巻き戻りがある場合は時刻や `mtime` から番号を合成せず、既存保存物を無変更のまま保全して全変更操作を HTTP 409 で拒否する |
 | 公開チェックポイント集合 $\mathcal{C}_{\mathrm{session}}$ | `checkpoints/<id>/` | `kind` $\in \{\text{"manual"}, \text{"scripted"}\}$、`SESSION_FILES` 6 ファイル＋封印済み `manifest.json`（`nsad_control_checkpoint_v3`）。ステージング `.staging-*` は一覧・復元対象外 |
 
 ### 1.2 稼働セッション状態 $\Sigma_{\mathrm{session}}$
@@ -81,10 +81,11 @@ stateDiagram-v2
 - $\neg\mathrm{finished}$ のとき $0 \le h \le N$ であり、すべてのタイムライン行は `kind` $\in \{\text{"frame"}, \text{"lost"}\}$ を持つ。チェックポイント保存（`manual` / `scripted` / `auto`）および新規の通信途絶模擬開始（`set_comm_loss(True)`）は $\neg\mathrm{finished}$ のときに限り許可される。したがって全チェックポイントの保存位置は $0 \le h_{\mathrm{ckpt}} \le N$、全途絶区間 $[a, b, \mathrm{src}]$ は $0 \le a \le N$ かつ $b \in \{\mathrm{None}\} \cup \{a+1, \dots, N+1\}$ を満たす。
 - $\mathrm{finished}$ のとき $h = N + 1$ であり、末尾行 $\mathrm{records}[N]$ のみが `kind == "end"`（`flush()` 結果）を持つ。
 
-### I-3（リビジョンの保存領域全体にわたる単調増加と発番ファイル欠損耐性）
-リビジョン $r$ は新規セッション開始、チェックポイント復元、および後方シーク（`finished` からのシークを含む）のたびに厳密に増加し、同一保存領域内で再発行されない。
-- 完全新規の保存領域（`state/`・`checkpoints/`・`sessions/` のいずれも未作成）に限り初回値 $0$ を払い出す。
-- 既使用の保存領域において `state/revision.json` が**欠損**・**破損**・**型不正**、または保存済みマニフェスト（公開チェックポイントおよび `sessions/*/auto/`）の最大 `rev` 未満へ**逆行**している場合は、「最後の保存以降に未保存のリビジョンが発行されていない」とみなしてはならない。マイクロ秒時計 $\lfloor t_{\mathrm{ns}} / 1000 \rfloor$、保存領域内の最大 `mtime`（マイクロ秒）、および保存済み最大 `rev` の最大値 $\mathrm{floor}$ を即時 `fsync` 永続化し、次の発番を $\mathrm{floor} + 1$ 以上から再開する（発番時は時計上界を超えないよう律速し、連続欠損でも単調増加を保証する）。これにより、チェックポイント保存後に未保存のリビジョンを保持した旧クライアントも、再起動・復元後の WebSocket 再接続で必ず全件再同期（`keep_until = 0, control_keep_until = 0`）され、旧リビジョン指定の操作は HTTP 409 で拒否される。
+### I-3（リビジョンの単調増加と発番記録の信頼に基づくフェイルクローズ復旧）
+リビジョン $r$ は新規セッション開始、チェックポイント復元、および後方シーク（`finished` からのシークを含む）のたびに厳密に増加し、同一保存領域内で再発行されない。保存領域の復旧は**発番記録 `state/revision.json` を信頼できる場合にのみ**許可する。
+- **未使用の新規保存領域**：発番履歴・公開チェックポイント・自動保存・完了鍵付き稼働セッション痕跡のいずれも存在しない新規領域に限り、初回値 $0$ を払い出し、`state/.revision-initialized` および `state/revision.json` を `fsync`＋原子的置換で永続化する。
+- **健全な発番記録での復旧**：`state/revision.json` が `{"last_rev": n}`（`int` かつ $n \ge 0$）として読み取れ、かつ保存領域内の全マニフェスト・制御ログ（`checkpoints/*` および `sessions/*/auto/*`）および現プロセスの既発行値以上の $n$ を保持している場合に限り、次の発番を $n + 1$ 以上から継続する。このとき、未保存リビジョンを含む旧リビジョンのクライアントは再起動・別プロセス復元後の WebSocket 再接続で必ず全件再同期（`keep_until = 0, control_keep_until = 0`）され、旧リビジョン指定の操作は HTTP 409 で拒否される。
+- **不信時のフェイルクローズ停止（時刻合成の禁止と既存保存物の保全）**：使用済みの保存領域において `state/revision.json` の**欠損**（`MISSING`）・**破損／型不正**（`CORRUPTED`）・**検出可能な巻き戻り**（`ROLLED_BACK`：$n$ が保存物または既発行の到達リビジョン未満）のいずれかが検出された場合、壁時計やファイルシステム `mtime` から新しいリビジョン番号を合成してはならない。バックエンドは新しい番号を一切発行せず、既存の保存物（`checkpoints/`・`state/checkpoint-seal.key`・破損ファイル等）をディスク上でそのまま無変更に保ち、`GET /api/session`・`GET /api/system`・WebSocket `status` の `revision_state`（`healthy: false, status, reason`）および UI アラートで復旧不能理由を表示したうえで、全変更操作（`start`・`restore`・`play`・`pause`・`speed`・`seek`・`comm-loss`・`checkpoints` 保存・`restart`）を HTTP 409（`RevisionStateError`）で拒否する。
 
 ### I-4（操作ログの過去リビジョン保持と起点整合）
 `control_log` $L = [e_0, \dots, e_{m-1}]$ は空でなく（$m \ge 1$）、$0$ から欠番なく連番付けされ（$e_i.\mathrm{index} = i$）、先頭 $e_0$ は必ず当該シナリオの `session_started`（`row == 0`）である。後方シークや復元は過去リビジョンの操作記録を削除しない。

@@ -243,3 +243,23 @@ NSAD 本体・数学・閾値・wheel ピンは変更していない。
 | PR #9 `audit/state-model-recheck/publication.py`（無変更、修正後） | 手動保存 0 回で後方シーク直後に新しい行 360 台本保存がシーク応答・`GET /api/session`・`GET /api/checkpoints` の全一覧へ即時掲載 | [`after-publication-standard.json`](qa2/state-machine/after-publication-standard.json) |
 | `backend/tests/test_state_machine_properties.py`（全 **103 passed**） | 別プロセス（`SIGKILL`＋`state/revision.json` 削除＋実 WebSocket 再接続＋6 操作すべて 409）試験および連続欠損・破損・真偽値・負値・逆行に対する単調増加プロパティ試験を追加（既存 91 ＋ 状態機械 12 ＝ **103 passed**） | CI / pytest |
 | `scripts/qa2_state_machine_scan.py`（Phase 4 追加） | 130 遷移＋3 種全チェックポイント正規復元＋再封印改ざん 6 種 400＋未保存リビジョン発行後の `revision.json` 欠損復旧（WS `reset`・旧操作 409）、**失敗 0** | [`after-state-machine-scan.json`](qa2/state-machine/after-state-machine-scan.json) |
+
+## 11. `fcccdb2` の独立再監査（NO-GO、[miosync-masa/NSAD-Control#10](https://github.com/miosync-masa/NSAD-Control/pull/10)）への対応 — 発番記録を信頼できる場合だけ復旧するフェイルクローズ方針への I-3 改訂
+
+再監査（PR #10、HEAD `fcccdb2`）において、単発欠損（PR #9）・台本保存（PR #7）・状態機械走査 130 遷移・数値オラクル 92,445 比較・Chromium 7 シナリオのすべてが Standard／実 Optimized 双方で合格した一方、保存領域内のファイル（`state/checkpoint-seal.key`）に未来の `mtime`（+1 時間）が残ったまま新しい保存を作らず `state/revision.json` の欠損が 2 回連続すると、両方の復旧が同じ `anchor_mtime_us + 1` を払い出して衝突することが示された。
+
+これを受け、I-3 の設計方針を**「発番記録 `state/revision.json` を信頼できる場合だけ復旧する（フェイルクローズ）」**へ改訂した（D-26）。§1〜§10 の記録は履歴として残し本節を追記する。NSAD 本体・wheel ピン・封印（`checkpoints.py`）・台本保存ロジックは一切変更していない。
+
+| 項目 | 改訂内容 | 主な変更 | PR #10 条件での挙動 |
+|---|---|---|---|
+| **I-3 改訂（時刻合成の廃止とフェイルクローズ停止）** | 未使用の新規保存領域のみ初回 `0` を発番し `state/.revision-initialized` と `state/revision.json` を `fsync` 永続化。使用済みの保存領域で `state/revision.json` の**欠損（`MISSING`）・破損／型不正（`CORRUPTED`）・検出可能な巻き戻り（`ROLLED_BACK`）**があれば、時刻や `mtime` から番号を合成せず、既存保存物をディスク上で無変更のまま保全し、全変更 POST 操作を HTTP 409（`RevisionStateError`）で拒否する | `session.py`（`RevisionCounter`・`RevisionStateError`）、`runner.py`、`app.py`、`docs/state_transition_model.md`（I-3）、`design_decisions.md`（D-26）、`api_contract.md` | 連続欠損（現在 `mtime`／+1 時間未来 `mtime` とも）：**新規リビジョン発番 0 件**、復元・開始・速度変更等の全操作 **HTTP 409**、`revision.json` 偽造なし、`checkpoint-seal.key`・`checkpoints/*` のバイト列および `mtime` 完全保持 |
+| **復旧不能理由の表示と UI ロックアウト** | `GET /api/system`・`GET /api/session`・WebSocket `status` に `revision_state`（`healthy`, `status`, `last_rev`, `recorded_max_rev`, `reason`）を追加し、不信時は画面上部の警報バナーと Panel G（SYSTEM INTEGRITY）に理由を表示して全操作・復元ボタンを無効化 | `frontend/src/types.ts`、`App.tsx`、`Controls.tsx`、`Integrity.tsx`、`styles.css` | `revision_state.healthy == false` 時に理由を即時表示・操作ボタン無効化；健全時（`healthy == true`）の既存画面・7 シナリオ表示は無変更 |
+| **健全な発番記録での別プロセス復元維持** | `state/revision.json` が健全な保存領域では、複数回の `SIGKILL` 再起動・未保存リビジョン発行後の別プロセス復元でも単調増加（`0 → 1 → 2`）を維持し、旧リビジョンの WebSocket 再接続を行 0 から全件再同期（`keep_until = 0, control_keep_until = 0`）、旧リビジョン指定操作を HTTP 409 で拒否 | `backend/tests/test_state_machine_properties.py`、`scripts/qa2_state_machine_scan.py` | 健全対照：復元 **HTTP 200**、WS `reset`（不一致 **0 行**）、旧操作 **HTTP 409** |
+
+### 11.1 検証結果（Standard、本ホスト）
+
+| 検証項目 | 結果 | 証拠 |
+|---|---|---|
+| PR #10 連続欠損条件（現在 `mtime`／+1 時間未来 `mtime`、2 回連続 `SIGKILL` 再起動）＋健全対照 | 連続欠損の両条件とも発番 **0 件**・全操作 **HTTP 409**・既存保存物の SHA-256／`mtime` 完全一致；健全対照は 2 回再起動復元 `[1, 2]`・WS `keep_until=0, control_keep_until=0`（不一致 **0 行**）・旧操作 **HTTP 409** | [`after-pr10-fail-closed-standard.json`](qa2/state-machine/after-pr10-fail-closed-standard.json) |
+| `scripts/qa2_state_machine_scan.py`（7 シナリオ状態機械走査＋健全再起動＋欠損／破損／巻き戻りフェイルクローズ） | 130 遷移、3 種全チェックポイント正規復元、再封印改ざん 6 種 400、健全再起動 WS 全件再同期 1 件、欠損（未来 `mtime` 2 回再起動）・破損・巻き戻りフェイルクローズ 4 件すべて合格、**失敗 0** | [`after-state-machine-scan.json`](qa2/state-machine/after-state-machine-scan.json) |
+| バックエンド・フロントエンド全試験および過去監査非回帰 | バックエンド **105 passed**（既存 91 ＋ 状態機械・I-3 フェイルクローズ 14）、フロントエンド **7 passed**＋`tsc && vite build`、Ruff・`pip check`、PR #7 `probe.py`（`manual`・`scripted` 同一／別プロセスとも **200／200**）合格 | CI / pytest / vitest |

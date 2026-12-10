@@ -18,6 +18,7 @@ from .jsonsafe import dumps
 from .provenance import REPO_ROOT, ProvenanceRefused
 from .runner import Runner, restart_allowed
 from .scenarios import SCENARIOS
+from .session import RevisionStateError
 
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 _WS_BATCH = 240
@@ -86,6 +87,8 @@ def create_app(storage: Path | None = None) -> FastAPI:
         async def wrapped(*args, **kwargs):
             try:
                 return await call(*args, **kwargs)
+            except RevisionStateError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
             except ProvenanceRefused as exc:
                 raise HTTPException(status_code=409, detail={
                     "reason": str(exc), "provenance_status": exc.provenance["status"],
@@ -111,6 +114,10 @@ def create_app(storage: Path | None = None) -> FastAPI:
         """Replace the backend process.  All in-memory engine state is lost."""
         if not restart_allowed():
             raise HTTPException(status_code=403, detail="restart is disabled")
+        try:
+            runner.revisions.require_healthy()
+        except RevisionStateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         previous = runner.boot_id
 
         def replace_process() -> None:

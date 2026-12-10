@@ -9,6 +9,7 @@ speed, on how many clients are connected, or on how often a client reconnects.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -103,102 +104,275 @@ def safe_id(value: str) -> str:
     return value
 
 
+class RevisionStateError(RuntimeError):
+    """The storage root's revision issuance record is missing, corrupted, or rolled back."""
+
+    def __init__(
+        self,
+        status: str,
+        reason: str,
+        *,
+        found_last_rev: int | None = None,
+        recorded_max_rev: int | None = None,
+    ) -> None:
+        self.status = status
+        self.reason = reason
+        self.found_last_rev = found_last_rev
+        self.recorded_max_rev = recorded_max_rev
+        super().__init__(reason)
+
+
+def _fsync_state_dir(path: Path) -> None:
+    with contextlib.suppress(OSError):
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def _recorded_max_rev(storage: Path) -> int:
-    """Highest revision recorded in any checkpoint or session auto-checkpoint manifest."""
+    """Highest revision recorded in any checkpoint manifest, checkpoint control log, or auto-checkpoint."""
     highest = -1
-    for item in list_checkpoints(storage):
-        highest = max(highest, int(item["rev"]))
+    checkpoints_root = storage / "checkpoints"
+    if checkpoints_root.is_dir():
+        for directory in checkpoints_root.iterdir():
+            if not directory.is_dir() or is_staging_name(directory.name):
+                continue
+            manifest_path = directory / MANIFEST
+            try:
+                data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                data = None
+            if isinstance(data, dict) and type(data.get("rev")) is int and data["rev"] >= 0:
+                highest = max(highest, data["rev"])
+            control_path = directory / "control.jsonl"
+            if control_path.is_file():
+                try:
+                    for line in control_path.read_text(encoding="utf-8").splitlines():
+                        if not line.strip():
+                            continue
+                        entry = json.loads(line)
+                        if isinstance(entry, dict) and type(entry.get("rev")) is int and entry["rev"] >= 0:
+                            highest = max(highest, entry["rev"])
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                    pass
     sessions_root = storage / "sessions"
     if sessions_root.is_dir():
         for auto_manifest in sessions_root.glob("*/auto/*/manifest.json"):
+            if is_staging_name(auto_manifest.parent.name):
+                continue
             try:
                 data = json.loads(auto_manifest.read_text(encoding="utf-8"))
             except (OSError, UnicodeDecodeError, json.JSONDecodeError):
                 continue
-            if isinstance(data, dict) and type(data.get("rev")) is int:
+            if isinstance(data, dict) and type(data.get("rev")) is int and data["rev"] >= 0:
                 highest = max(highest, data["rev"])
     return highest
 
 
-def _storage_mtime_us(storage: Path) -> int:
-    """Highest filesystem modification timestamp (in microseconds) across storage subtrees."""
-    latest_ns = 0
-    for subtree in (storage / "state", storage / "checkpoints", storage / "sessions"):
-        if not subtree.exists():
-            continue
+def _storage_has_prior_activity(storage: Path, *, include_boot_session_footprint: bool) -> bool:
+    """Whether ``storage`` shows evidence of prior revision issuance or saved session activity."""
+    state_dir = storage / "state"
+    if (state_dir / ".revision-initialized").exists():
+        return True
+    if state_dir.is_dir() and any(state_dir.glob(".revision-*.tmp")):
+        return True
+    checkpoints_root = storage / "checkpoints"
+    if checkpoints_root.is_dir() and any(
+        not is_staging_name(entry.name) for entry in checkpoints_root.iterdir()
+    ):
+        return True
+    sessions_root = storage / "sessions"
+    if sessions_root.is_dir():
+        for auto_root in sessions_root.glob("*/auto"):
+            if auto_root.is_dir() and any(
+                not is_staging_name(entry.name) for entry in auto_root.iterdir()
+            ):
+                return True
+    if include_boot_session_footprint:
+        key_path = state_dir / "checkpoint-seal.key"
         try:
-            latest_ns = max(latest_ns, subtree.stat().st_mtime_ns)
-            if subtree.is_dir():
-                for child in subtree.iterdir():
-                    latest_ns = max(latest_ns, child.stat().st_mtime_ns)
+            has_complete_key = key_path.is_file() and key_path.stat().st_size == 32
         except OSError:
-            continue
-    return latest_ns // 1000
+            has_complete_key = False
+        if has_complete_key and sessions_root.is_dir() and any(p.is_dir() for p in sessions_root.iterdir()):
+            return True
+    return False
 
 
 class RevisionCounter:
-    """Timeline revisions that never repeat within one storage root.
+    """Timeline revisions that never repeat within one storage root (Invariant I-3).
 
     Every new session object (start or restore) and every rewind takes the next
-    value, persisted so that a revision is not reissued after a restart.  A
-    client that presents a revision the current session did not issue is
-    therefore always fully resynchronised.
+    value, persisted with ``fsync`` + atomic rename so that a revision is never
+    reissued after a restart.
 
-    A genuinely fresh storage root (no ``state/``, ``checkpoints/`` or
-    ``sessions/`` footprint) issues ``0`` first, as the MVP did for its first
-    session.  If ``state/revision.json`` is unreadable, rolled back below a
-    saved manifest, or missing from an already-initialised storage root, it is
-    never taken to mean "nothing beyond the last checkpoint was issued":
-    numbering resumes above a clock- and mtime-derived floor that no earlier
-    uncheckpointed revision in that storage root could have reached, and
-    persists the recovered floor immediately.
+    Fail-closed recovery policy:
+    * A genuinely fresh storage root issues ``0`` first.
+    * An already-used storage root is recovered **only** when ``state/revision.json``
+      is present, well-formed (``{"last_rev": int >= 0}``), and not rolled back below
+      any revision recorded on disk or already issued by this process.
+    * If ``state/revision.json`` in a used storage root is missing, unreadable,
+      malformed, or detectably rolled back, no revision number is ever synthesized
+      from wall clock or ``mtime``: existing saved files are left untouched and all
+      mutating operations are refused with :class:`RevisionStateError`.
     """
 
     def __init__(self, storage: Path) -> None:
         self.storage = storage
         self.path = storage / "state" / "revision.json"
-        prior_footprint = any((storage / name).exists() for name in ("state", "checkpoints", "sessions"))
-        recorded = _recorded_max_rev(storage)
-        if self.path.parent.is_dir():
-            for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
-                stale_tmp.unlink(missing_ok=True)
+        self.marker_path = storage / "state" / ".revision-initialized"
+        self._boot_had_prior_activity = _storage_has_prior_activity(
+            storage, include_boot_session_footprint=True
+        )
+        self.value = -1
+        self._floor_issued = -1
+        self._recorded_max: int | None = None
+        self._status = "FRESH"
+        self._error: RevisionStateError | None = None
+        self._refresh_from_disk(initial=True)
 
-        if self.path.exists():
+    def _refresh_from_disk(self, *, initial: bool) -> None:
+        if self._error is not None:
+            return
+        recorded = _recorded_max_rev(self.storage)
+        self._recorded_max = recorded if recorded >= 0 else None
+        required_floor = max(recorded, self._floor_issued)
+
+        if self.path.exists() or self.path.is_symlink():
+            if not self.path.is_file():
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json が通常ファイルではないため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
             try:
                 payload = json.loads(self.path.read_text(encoding="utf-8"))
-                last_rev = payload["last_rev"] if isinstance(payload, dict) else None
-                if type(last_rev) is not int or last_rev < 0 or last_rev < recorded:
-                    raise ValueError("invalid or stale revision record")
-                self.value = last_rev
-            except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-                self.value = self._recover_floor(recorded)
-                self._persist()
-        elif prior_footprint:
-            self.value = self._recover_floor(recorded)
-            self._persist()
-        else:
-            self.value = -1
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json が破損しており読み取れないため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
+            if (
+                not isinstance(payload, dict)
+                or set(payload) != {"last_rev"}
+                or type(payload.get("last_rev")) is not int
+                or payload["last_rev"] < 0
+            ):
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json の形式が不正なため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
+            last_rev = payload["last_rev"]
+            if last_rev < required_floor:
+                self._error = RevisionStateError(
+                    "ROLLED_BACK",
+                    f"発番記録 state/revision.json の巻き戻りを検出したため復旧できません"
+                    f"（記録値 last_rev={last_rev} < 既知の到達リビジョン {required_floor}）。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    found_last_rev=last_rev,
+                    recorded_max_rev=required_floor,
+                )
+                self._status = self._error.status
+                return
+            self.value = last_rev
+            self._floor_issued = max(self._floor_issued, last_rev)
+            self._status = "HEALTHY"
+            if initial and self.path.parent.is_dir():
+                for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
+                    stale_tmp.unlink(missing_ok=True)
+            return
 
-    def _recover_floor(self, recorded: int) -> int:
-        return max(time.time_ns() // 1000, _storage_mtime_us(self.storage), recorded)
+        used = (
+            self._boot_had_prior_activity
+            or self._floor_issued >= 0
+            or recorded >= 0
+            or _storage_has_prior_activity(self.storage, include_boot_session_footprint=False)
+        )
+        if used:
+            self._error = RevisionStateError(
+                "MISSING",
+                "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません"
+                "（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。"
+                "既存の保存物は保護され、操作は受け付けません。",
+                recorded_max_rev=self._recorded_max,
+            )
+            self._status = self._error.status
+            return
+
+        self.value = -1
+        self._status = "FRESH"
+
+    @property
+    def healthy(self) -> bool:
+        self._refresh_from_disk(initial=False)
+        return self._error is None
+
+    @property
+    def error(self) -> RevisionStateError | None:
+        self._refresh_from_disk(initial=False)
+        return self._error
+
+    def require_healthy(self) -> None:
+        self._refresh_from_disk(initial=False)
+        if self._error is not None:
+            raise self._error
+
+    def describe(self) -> dict[str, Any]:
+        self._refresh_from_disk(initial=False)
+        if self._error is not None:
+            return {
+                "healthy": False,
+                "status": self._error.status,
+                "last_rev": self._error.found_last_rev,
+                "recorded_max_rev": self._error.recorded_max_rev,
+                "reason": self._error.reason,
+            }
+        return {
+            "healthy": True,
+            "status": self._status,
+            "last_rev": self.value if self.value >= 0 else None,
+            "recorded_max_rev": self._recorded_max,
+            "reason": None,
+        }
 
     def _persist(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        state_dir = self.path.parent
+        state_dir.mkdir(parents=True, exist_ok=True)
+        if not self.marker_path.exists():
+            marker_tmp = state_dir / f".revision-init-{os.getpid()}-{time.time_ns()}.tmp"
+            with marker_tmp.open("w", encoding="utf-8") as handle:
+                handle.write("initialized\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(marker_tmp, self.marker_path)
         temporary = self.path.with_name(f".revision-{os.getpid()}-{time.time_ns()}.tmp")
         with temporary.open("w", encoding="utf-8") as handle:
             handle.write(json.dumps({"last_rev": self.value}))
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, self.path)
+        _fsync_state_dir(state_dir)
 
     def next(self, min_rev: int = 0) -> int:
+        self.require_healthy()
         candidate = max(self.value + 1, int(min_rev))
-        now_us = time.time_ns() // 1000
-        if 0 < candidate - now_us <= 1_000:
-            while time.time_ns() // 1000 < candidate:
-                pass
         self.value = candidate
         self._persist()
+        self._floor_issued = candidate
+        self._status = "HEALTHY"
         return self.value
 
 

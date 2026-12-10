@@ -121,6 +121,7 @@ class Runner:
         if scenario_id not in SCENARIOS:
             raise KeyError(scenario_id)
         async with self.lock:
+            self.revisions.require_healthy()
             # Refused before anything changes: the running session stays as it is.
             await self.run_sync(require_verified_provenance)
             session = await self.run_sync(Session.start, scenario_id, self.storage)
@@ -134,6 +135,7 @@ class Runner:
 
     async def restore(self, checkpoint_id: str) -> dict:
         async with self.lock:
+            self.revisions.require_healthy()
             # Acceptance (provenance, members, positions) runs before the swap; a
             # refusal raises here and leaves the running session untouched.
             await self.run_sync(require_verified_provenance)
@@ -169,6 +171,7 @@ class Runner:
         if speed is not None:
             self._check_speed(speed)
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             if speed is not None:
                 self.speed = float(speed)
@@ -182,6 +185,7 @@ class Runner:
 
     async def pause(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             self.playing = False
             session.log_control("playback", action="pause")
@@ -200,6 +204,7 @@ class Runner:
                         expected_rev: int | None = None) -> dict:
         self._check_speed(speed)
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             self.speed = float(speed)
             session.log_control("playback", action="speed", speed=self.speed)
@@ -211,6 +216,7 @@ class Runner:
 
     async def seek(self, row: int, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             self.playing = False
             try:
@@ -231,6 +237,7 @@ class Runner:
     async def set_comm_loss(self, active: bool, expected: str | None = None,
                             expected_rev: int | None = None) -> dict:
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             session.set_comm_loss(bool(active))
             self._publish()
@@ -240,6 +247,7 @@ class Runner:
 
     async def save_checkpoint(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
+            self.revisions.require_healthy()
             session = self._target(expected, expected_rev)
             try:
                 manifest = await self.run_sync(session.save_checkpoint, "manual")
@@ -292,31 +300,40 @@ class Runner:
                 credit -= count
             if count <= 0:
                 continue
+            halted_unhealthy = False
             async with self.lock:
                 if self.session is not session or not self.playing:
                     continue
-                try:
-                    produced = await self.run_sync(session.advance, count)
-                except Exception as exc:  # noqa: BLE001 - never let the pump die silently
+                if not self.revisions.healthy:
                     self.playing = False
-                    session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
-                    self._refresh_checkpoints()
+                    session.log_control("playback_stopped", reason=str(self.revisions.error))
                     self._publish()
-                    continue
-                for record in produced:
-                    if record["kind"] == "frame":
-                        for name in ENGINES:
-                            self._latency[name].append(record["latency_ms"][name])
-                self._rate_window.append((time.monotonic(), len(produced)))
-                if time.monotonic() - self._summary_time > 1.0 or session.finished:
-                    await self.run_sync(self._refresh_summaries)
-                saved = sum(1 for entry in session.control_log if entry["type"] == "checkpoint_saved")
-                if saved != self._checkpoint_events:
-                    self._refresh_checkpoints()
-                if session.finished:
-                    self.playing = False
-                self._publish()
+                    halted_unhealthy = True
+                else:
+                    try:
+                        produced = await self.run_sync(session.advance, count)
+                    except Exception as exc:  # noqa: BLE001 - never let the pump die silently
+                        self.playing = False
+                        session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
+                        self._refresh_checkpoints()
+                        self._publish()
+                        continue
+                    for record in produced:
+                        if record["kind"] == "frame":
+                            for name in ENGINES:
+                                self._latency[name].append(record["latency_ms"][name])
+                    self._rate_window.append((time.monotonic(), len(produced)))
+                    if time.monotonic() - self._summary_time > 1.0 or session.finished:
+                        await self.run_sync(self._refresh_summaries)
+                    saved = sum(1 for entry in session.control_log if entry["type"] == "checkpoint_saved")
+                    if saved != self._checkpoint_events:
+                        self._refresh_checkpoints()
+                    if session.finished:
+                        self.playing = False
+                    self._publish()
             await self.touch()
+            if halted_unhealthy:
+                continue
 
     # ------------------------------------------------------------------- status
     def _latency_stats(self) -> dict:
@@ -368,6 +385,7 @@ class Runner:
                                          "memory": None}
         return {
             "server": self.server_info(),
+            "revision_state": self.revisions.describe(),
             "playback": {**published["playback"], "effective_rows_per_second": self._effective_rate(),
                          "speeds": list(SPEEDS), "speed_max": SPEED_MAX},
             "session": published["session"],
@@ -379,6 +397,7 @@ class Runner:
     def system(self) -> dict:
         return {
             "server": self.server_info(),
+            "revision_state": self.revisions.describe(),
             "nsad": nsad_provenance(),
             "scenarios": [scenario.describe() for scenario in SCENARIOS.values()],
             "default_scenario": DEFAULT_SCENARIO,

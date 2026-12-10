@@ -309,8 +309,17 @@ export interface CheckpointInfo {
   [key: string]: unknown;
 }
 
+export interface RevisionState {
+  healthy: boolean;
+  status: "FRESH" | "HEALTHY" | "MISSING" | "CORRUPTED" | "ROLLED_BACK" | string;
+  last_rev: number | null;
+  recorded_max_rev: number | null;
+  reason: string | null;
+}
+
 export interface Status {
   server: ServerInfo;
+  revision_state?: RevisionState;
   playback: {
     playing: boolean;
     speed: number;
@@ -329,6 +338,7 @@ export interface Status {
 
 export interface SystemInfo {
   server: ServerInfo;
+  revision_state?: RevisionState;
   nsad: {
     installed: boolean;
     distribution: string;

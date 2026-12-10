@@ -16,11 +16,22 @@ export function Integrity({ system, status, meta, onRestore }: Props) {
   const perf = status?.performance;
   const session = status?.session;
   const restored = session?.restored_from;
+  const revisionState = status?.revision_state ?? system?.revision_state;
+  const revisionUnrecoverable = Boolean(revisionState && !revisionState.healthy);
+  const revisionLabel = !revisionState
+    ? "—"
+    : revisionState.healthy
+      ? revisionState.last_rev !== null
+        ? `${revisionState.status} (last_rev ${revisionState.last_rev})`
+        : revisionState.status
+      : `${revisionState.status} — 復旧不可`;
   return (
     <Panel code="G" title="SYSTEM INTEGRITY" subtitle="PROVENANCE · IDENTITY · RUNTIME" className="integrity"
-      tone={nsad && nsad.status !== "VERIFIED" ? "alarm" : undefined}>
+      tone={(nsad && nsad.status !== "VERIFIED") || revisionUnrecoverable ? "alarm" : undefined}>
       <div className="kv-grid two">
         <KV k="NSAD 由来" v={nsad?.status ?? "—"} tone={nsad?.status === "VERIFIED" ? "normal" : "alarm"} />
+        <KV k="発番記録" v={revisionLabel} tone={revisionState ? (revisionState.healthy ? "normal" : "alarm") : undefined}
+          title={revisionState?.reason ?? ""} />
         <KV k="ソースコミット" v={shortHash(nsad?.source_commit, 16)} full={nsad?.source_commit}
           title={`${nsad?.source_commit ?? ""}\n${nsad?.source_commit_basis ?? ""}`} />
         <KV k="WHEEL SHA-256" v={shortHash(nsad?.installed_wheel_sha256, 16)} full={nsad?.installed_wheel_sha256} />
@@ -49,6 +60,11 @@ export function Integrity({ system, status, meta, onRestore }: Props) {
           復元: {restored.checkpoint_id} · 指紋一致 core {String(restored.identity_match.core)} / phase2 {String(restored.identity_match.phase2)} · 台帳ビット一致 {String(restored.phase2_ledger_bit_identical)} · wheel一致 {String(restored.wheel_sha256_match)}
         </div>
       )}
+      {revisionUnrecoverable && revisionState?.reason && (
+        <div className="restore-report bad" role="alert">
+          {revisionState.reason}
+        </div>
+      )}
       <div className="checkpoints">
         <span className="cap">チェックポイント（信頼済みローカル保存のみ）</span>
         {(status?.checkpoints ?? []).length === 0 && <span className="muted">なし</span>}
@@ -57,7 +73,7 @@ export function Integrity({ system, status, meta, onRestore }: Props) {
             <span title={c.checkpoint_id}>{c.stream.scenario} · row {c.position.next_row} · {c.kind}</span>
             <span className="muted">{wallTime(c.created_utc).slice(11, 19)}</span>
             {/* The primary action stays the row's first button; copying the full ID follows it. */}
-            <button onClick={() => onRestore(c)}>復元</button>
+            <button disabled={revisionUnrecoverable} onClick={() => onRestore(c)}>復元</button>
             <CopyButton value={c.checkpoint_id} />
           </div>
         ))}
