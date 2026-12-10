@@ -1,0 +1,8 @@
+normal 901 {}
+load_switch 1201 {}
+unknown_tag_hold 901 {}
+structural_deviation 1101 {}
+comm_loss 901 {'basis_added': 18, 'estimate_flag_corrected': 4}
+checkpoint_restart 901 {}
+full_tour 1801 {'basis_added': 12, 'estimate_flag_corrected': 2}
+matrix exit=0
