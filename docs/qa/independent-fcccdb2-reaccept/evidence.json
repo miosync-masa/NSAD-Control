@@ -1,0 +1,988 @@
+{
+  "schema": "nsad_control_fcccdb2_independent_reaccept_v1",
+  "date_jst": "2026-12-10",
+  "target": "fcccdb22c8ea959ad442d290da02fc57f86ff915",
+  "previous_candidate": "7c72fc9c93791b5463acccb1a294623fa1cbf39c",
+  "numeric_baseline": "a102b11e05c1d615e3d07041467a7640fc89b54d",
+  "verdict": "NO-GO",
+  "findings": {
+    "original_pr9_single_loss": "PASS",
+    "ordinary_mtime_repeated_loss": "PASS",
+    "future_mtime_repeated_loss": {
+      "outcome": "FAIL",
+      "severity": "Major",
+      "invariant": "I-3",
+      "mismatched_rows": 35,
+      "reason": "The same future mtime floor yields the same issued revision after two losses."
+    }
+  },
+  "environment": {
+    "CPU": "AMD EPYC 9V74",
+    "vCPU_quota": 4,
+    "Python": "3.13.18",
+    "Node": "22.24.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "numba": "0.68.1",
+    "llvmlite": "0.50.0",
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1
+  },
+  "wheel": {
+    "source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+    "sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+  },
+  "target_ci": {
+    "run_id": 48508262868,
+    "backend": "SUCCESS",
+    "frontend": "SUCCESS"
+  },
+  "frontend_tests_passed": 7,
+  "harness_sha256": {
+    "pr2_oracle": "90605e85846cd55b500d9ff792651fdb57c8b52cf40e7a07e86bf71ae6c5fead",
+    "pr2_backend": "c9542bf00bdfe21f0b4fbc4884600faa720caf91ba81dcd8cc6fa1068f9ffb81",
+    "pr4_matrix": "61b0ac743355e018eb51f62f1642c88962fc42ee419502230cb97ffd792136e1",
+    "pr4_browser": "e02ea14cc8c71d5a23e939bee84d4a88b2d633336b1d2571f9d8904c852a4872",
+    "pr7_probe": "418502aca307c658058b9412f9ac0d30bcb8cfe32880654dc01fc2cc529cc917",
+    "pr9_probe": "38e71ef831b27c7a507131c526a43a62bc895bf12377b5fee47087f5265b9877",
+    "repeated_loss": "e456a2fd1671eed5568292f1f421350c6f4a9a508a5caa1e56d713b287a5b861"
+  },
+  "routes": {
+    "Standard": {
+      "original_pr9_single_loss": {
+        "intact": {
+          "counter": "intact",
+          "old_target_http": 409,
+          "speed_before": 8.0,
+          "speed_after": 8.0,
+          "actual_route": "Standard",
+          "checkpoint_revision": 0,
+          "client_revision_before_restart": 1,
+          "restored_revision": 2,
+          "same_session_id": true,
+          "restore_http": 200,
+          "cached_count": 55,
+          "restored_count": 90,
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_control_keep_until": 0,
+          "first_record_index": 0,
+          "mismatched_client_rows": [],
+          "first_mismatched_kind": null,
+          "restored_records_sha256": "1956de26450a431be483168e87d772fcf2551c1cd2b1dd8bfb7480cf7fc0950e"
+        },
+        "missing": {
+          "counter": "missing",
+          "old_target_http": 409,
+          "speed_before": 8.0,
+          "speed_after": 8.0,
+          "actual_route": "Standard",
+          "checkpoint_revision": 0,
+          "client_revision_before_restart": 1,
+          "restored_revision": 1796893135733088,
+          "same_session_id": true,
+          "restore_http": 200,
+          "cached_count": 55,
+          "restored_count": 90,
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_control_keep_until": 0,
+          "first_record_index": 0,
+          "mismatched_client_rows": [],
+          "first_mismatched_kind": null,
+          "restored_records_sha256": "1956de26450a431be483168e87d772fcf2551c1cd2b1dd8bfb7480cf7fc0950e"
+        }
+      },
+      "additional_repeated_loss": {
+        "current_mtime": {
+          "route": "Standard",
+          "two_revision_file_losses": true,
+          "future_mtime_fixture": false,
+          "mtime_source": "state/checkpoint-seal.key",
+          "anchor_mtime_us": 1796893159180759,
+          "wallclock_us_after_second_restore": 1796893184578096,
+          "checkpoint_revision": 0,
+          "revisions_after_first_and_second_loss": [
+            1796893168676341,
+            1796893179193451
+          ],
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_first_record_index": 0,
+          "client_rows_mismatching_rest": [],
+          "first_mismatching_kind": null,
+          "stale_action_http": 409,
+          "speed_before_and_after_stale_action": [
+            8.0,
+            8.0
+          ]
+        },
+        "future_mtime": {
+          "route": "Standard",
+          "two_revision_file_losses": true,
+          "future_mtime_fixture": true,
+          "mtime_source": "state/checkpoint-seal.key",
+          "anchor_mtime_us": 1796896792076384,
+          "wallclock_us_after_second_restore": 1796893205397742,
+          "checkpoint_revision": 0,
+          "revisions_after_first_and_second_loss": [
+            1796896792076385,
+            1796896792076385
+          ],
+          "websocket_types": [
+            "hello",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 55,
+          "websocket_first_record_index": 55,
+          "client_rows_mismatching_rest": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54
+          ],
+          "first_mismatching_kind": [
+            "lost",
+            "frame"
+          ],
+          "stale_action_http": 200,
+          "speed_before_and_after_stale_action": [
+            8.0,
+            32.0
+          ]
+        }
+      },
+      "unchanged_pr7_checkpoint_regression": {
+        "manual": {
+          "route": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "saved_row": 250,
+          "listed_after_save": true,
+          "seek_method": "checkpoint_restore_and_recompute",
+          "manifest_revision": 1,
+          "saved_control": [
+            {
+              "index": 0,
+              "type": "session_started",
+              "row": 0,
+              "rev": 0
+            },
+            {
+              "index": 1,
+              "type": "seek",
+              "row": 310,
+              "rev": 0
+            },
+            {
+              "index": 2,
+              "type": "seek",
+              "row": 250,
+              "rev": 1
+            }
+          ],
+          "prefix_sha256": "4e626e73285e58e6ad2dd653812e6b0239793980d9e248ed93d4dbba6d6a7443",
+          "continued_sha256": "12f7aa1030ba4f00c938c368f4d3a86def03e201a0c0c4797411fac12a3c142b",
+          "continued_through": 320,
+          "warm": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "cold": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "different_process": true,
+          "python_hash_seed": [
+            11,
+            29
+          ]
+        },
+        "scripted": {
+          "route": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "saved_row": 360,
+          "listed_after_save": true,
+          "seek_method": "epoch_start_full_replay",
+          "manifest_revision": 2,
+          "saved_control": [
+            {
+              "index": 0,
+              "type": "session_started",
+              "row": 0,
+              "rev": 0
+            },
+            {
+              "index": 1,
+              "type": "restored",
+              "row": 360,
+              "rev": 1
+            },
+            {
+              "index": 2,
+              "type": "ledger_continuity",
+              "row": 361,
+              "rev": 1
+            },
+            {
+              "index": 3,
+              "type": "ledger_continuity",
+              "row": 361,
+              "rev": 1
+            },
+            {
+              "index": 4,
+              "type": "seek",
+              "row": 700,
+              "rev": 1
+            }
+          ],
+          "prefix_sha256": "aa14e581a3c1d6781feb30fdde2de6d646af189c60590a16516f895a75040adb",
+          "continued_sha256": "ef13df32f21bdcb30f533ff24cc09e87b7efc03f2d98285eb6f6f33030949cf1",
+          "continued_through": 720,
+          "warm": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "cold": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "different_process": true,
+          "python_hash_seed": [
+            11,
+            29
+          ]
+        }
+      },
+      "state_machine_scan": {
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "counts": {
+          "transitions": 130,
+          "manual_restored": 37,
+          "scripted_restored": 3,
+          "scripted_sparse_rev_restored": 1,
+          "auto_verified": 63,
+          "negative_mutations_refused": 6,
+          "revision_loss_recoveries_verified": 1
+        },
+        "failures": [],
+        "seconds": 200.49
+      },
+      "matrix": {
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatch_count": 0,
+        "scenarios": {
+          "normal": {
+            "rows": 901,
+            "comparisons": 10824,
+            "sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3",
+            "matches_previous": true
+          },
+          "load_switch": {
+            "rows": 1201,
+            "comparisons": 14519,
+            "sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e",
+            "matches_previous": true
+          },
+          "unknown_tag_hold": {
+            "rows": 901,
+            "comparisons": 10883,
+            "sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c",
+            "matches_previous": true
+          },
+          "structural_deviation": {
+            "rows": 1101,
+            "comparisons": 13444,
+            "sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c",
+            "matches_previous": true
+          },
+          "comm_loss": {
+            "rows": 901,
+            "comparisons": 10339,
+            "sha256": "b401577f4dfe9e4a4395d60a1a2ffd2cc8ebcfc555e07d65056c0455ae8ec374",
+            "matches_previous": true
+          },
+          "checkpoint_restart": {
+            "rows": 901,
+            "comparisons": 10877,
+            "sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c",
+            "matches_previous": true
+          },
+          "full_tour": {
+            "rows": 1801,
+            "comparisons": 21559,
+            "sha256": "c7568f1e028f1eb3b3d01679b7a80e2cd7606064240b106091d6865b16c146b3",
+            "matches_previous": true
+          }
+        },
+        "stage2_checks": [
+          {
+            "scenario": "checkpoint_restart",
+            "engine": "core",
+            "row": 640,
+            "valid_index": 639,
+            "ratio_hex": "0x1.48527b98a783ap+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.3197190876054312,
+            "stage2_ratio": 1.2825085876170434,
+            "realtime_ratio": 1.3197190876054312,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "checkpoint_restart",
+            "engine": "phase2",
+            "row": 640,
+            "valid_index": 639,
+            "ratio_hex": "0x1.4664ea8616c3ap+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.3224519116170141,
+            "stage2_ratio": 1.2749773576131376,
+            "realtime_ratio": 1.3224519116170141,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "phase2",
+            "row": 432,
+            "valid_index": 431,
+            "ratio_hex": "0x1.1b297fa10ab6bp+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 0.7422420675826268,
+            "stage2_ratio": 1.1061019676369266,
+            "realtime_ratio": 1.1061019676369266,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "core",
+            "row": 672,
+            "valid_index": 671,
+            "ratio_hex": "0x1.4e3cecea6c5fep+2",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.7288700727765853,
+            "stage2_ratio": 5.222468594483415,
+            "realtime_ratio": 5.222468594483415,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 0,
+            "dominant_sensor": 1,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "core",
+            "row": 1561,
+            "valid_index": 1519,
+            "ratio_hex": "0x1.3556076ff4933p+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.070908619718453,
+            "stage2_ratio": 1.2083439491585295,
+            "realtime_ratio": 1.2083439491585295,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": -1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "phase2",
+            "row": 1571,
+            "valid_index": 1439,
+            "ratio_hex": "0x1.360f503be0392p+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 0.9562324223841698,
+            "stage2_ratio": 1.2111711641484573,
+            "realtime_ratio": 1.2111711641484573,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": -1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          }
+        ]
+      },
+      "browser": {
+        "version": "Chrome/156.0.8078.79",
+        "errors": [],
+        "scenario_ws_rest_match": {
+          "normal": true,
+          "load_switch": true,
+          "unknown_tag_hold": true,
+          "structural_deviation": true,
+          "comm_loss": true,
+          "checkpoint_restart": true,
+          "full_tour": true
+        },
+        "stage2_display_checks": 6
+      },
+      "pytest": "103 passed, 1 warning in 388.05s (0:06:28)"
+    },
+    "Optimized": {
+      "original_pr9_single_loss": {
+        "intact": {
+          "counter": "intact",
+          "old_target_http": 409,
+          "speed_before": 8.0,
+          "speed_after": 8.0,
+          "actual_route": "Optimized",
+          "checkpoint_revision": 0,
+          "client_revision_before_restart": 1,
+          "restored_revision": 2,
+          "same_session_id": true,
+          "restore_http": 200,
+          "cached_count": 55,
+          "restored_count": 90,
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_control_keep_until": 0,
+          "first_record_index": 0,
+          "mismatched_client_rows": [],
+          "first_mismatched_kind": null,
+          "restored_records_sha256": "1956de26450a431be483168e87d772fcf2551c1cd2b1dd8bfb7480cf7fc0950e"
+        },
+        "missing": {
+          "counter": "missing",
+          "old_target_http": 409,
+          "speed_before": 8.0,
+          "speed_after": 8.0,
+          "actual_route": "Optimized",
+          "checkpoint_revision": 0,
+          "client_revision_before_restart": 1,
+          "restored_revision": 1796893138113434,
+          "same_session_id": true,
+          "restore_http": 200,
+          "cached_count": 55,
+          "restored_count": 90,
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_control_keep_until": 0,
+          "first_record_index": 0,
+          "mismatched_client_rows": [],
+          "first_mismatched_kind": null,
+          "restored_records_sha256": "1956de26450a431be483168e87d772fcf2551c1cd2b1dd8bfb7480cf7fc0950e"
+        }
+      },
+      "additional_repeated_loss": {
+        "current_mtime": {
+          "route": "Optimized",
+          "two_revision_file_losses": true,
+          "future_mtime_fixture": false,
+          "mtime_source": "state/checkpoint-seal.key",
+          "anchor_mtime_us": 1796893161217854,
+          "wallclock_us_after_second_restore": 1796893183243656,
+          "checkpoint_revision": 0,
+          "revisions_after_first_and_second_loss": [
+            1796893171519486,
+            1796893178300356
+          ],
+          "websocket_types": [
+            "hello",
+            "reset",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 0,
+          "websocket_first_record_index": 0,
+          "client_rows_mismatching_rest": [],
+          "first_mismatching_kind": null,
+          "stale_action_http": 409,
+          "speed_before_and_after_stale_action": [
+            8.0,
+            8.0
+          ]
+        },
+        "future_mtime": {
+          "route": "Optimized",
+          "two_revision_file_losses": true,
+          "future_mtime_fixture": true,
+          "mtime_source": "state/checkpoint-seal.key",
+          "anchor_mtime_us": 1796896793073757,
+          "wallclock_us_after_second_restore": 1796893204258850,
+          "checkpoint_revision": 0,
+          "revisions_after_first_and_second_loss": [
+            1796896793073758,
+            1796896793073758
+          ],
+          "websocket_types": [
+            "hello",
+            "records",
+            "control",
+            "status"
+          ],
+          "websocket_keep_until": 55,
+          "websocket_first_record_index": 55,
+          "client_rows_mismatching_rest": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54
+          ],
+          "first_mismatching_kind": [
+            "lost",
+            "frame"
+          ],
+          "stale_action_http": 200,
+          "speed_before_and_after_stale_action": [
+            8.0,
+            32.0
+          ]
+        }
+      },
+      "unchanged_pr7_checkpoint_regression": {
+        "manual": {
+          "route": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "saved_row": 250,
+          "listed_after_save": true,
+          "seek_method": "checkpoint_restore_and_recompute",
+          "manifest_revision": 1,
+          "saved_control": [
+            {
+              "index": 0,
+              "type": "session_started",
+              "row": 0,
+              "rev": 0
+            },
+            {
+              "index": 1,
+              "type": "seek",
+              "row": 310,
+              "rev": 0
+            },
+            {
+              "index": 2,
+              "type": "seek",
+              "row": 250,
+              "rev": 1
+            }
+          ],
+          "prefix_sha256": "4e626e73285e58e6ad2dd653812e6b0239793980d9e248ed93d4dbba6d6a7443",
+          "continued_sha256": "12f7aa1030ba4f00c938c368f4d3a86def03e201a0c0c4797411fac12a3c142b",
+          "continued_through": 320,
+          "warm": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "cold": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "different_process": true,
+          "python_hash_seed": [
+            11,
+            29
+          ]
+        },
+        "scripted": {
+          "route": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "saved_row": 360,
+          "listed_after_save": true,
+          "seek_method": "epoch_start_full_replay",
+          "manifest_revision": 2,
+          "saved_control": [
+            {
+              "index": 0,
+              "type": "session_started",
+              "row": 0,
+              "rev": 0
+            },
+            {
+              "index": 1,
+              "type": "restored",
+              "row": 360,
+              "rev": 1
+            },
+            {
+              "index": 2,
+              "type": "ledger_continuity",
+              "row": 361,
+              "rev": 1
+            },
+            {
+              "index": 3,
+              "type": "ledger_continuity",
+              "row": 361,
+              "rev": 1
+            },
+            {
+              "index": 4,
+              "type": "seek",
+              "row": 700,
+              "rev": 1
+            }
+          ],
+          "prefix_sha256": "aa14e581a3c1d6781feb30fdde2de6d646af189c60590a16516f895a75040adb",
+          "continued_sha256": "ef13df32f21bdcb30f533ff24cc09e87b7efc03f2d98285eb6f6f33030949cf1",
+          "continued_through": 720,
+          "warm": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "cold": {
+            "http": 200,
+            "prefix_equal": true,
+            "control_prefix_equal": true,
+            "continued_equal": true
+          },
+          "different_process": true,
+          "python_hash_seed": [
+            11,
+            29
+          ]
+        }
+      },
+      "state_machine_scan": {
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "counts": {
+          "transitions": 130,
+          "manual_restored": 37,
+          "scripted_restored": 3,
+          "scripted_sparse_rev_restored": 1,
+          "auto_verified": 63,
+          "negative_mutations_refused": 6,
+          "revision_loss_recoveries_verified": 1
+        },
+        "failures": [],
+        "seconds": 189.91
+      },
+      "matrix": {
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatch_count": 0,
+        "scenarios": {
+          "normal": {
+            "rows": 901,
+            "comparisons": 10824,
+            "sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3",
+            "matches_previous": true
+          },
+          "load_switch": {
+            "rows": 1201,
+            "comparisons": 14519,
+            "sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e",
+            "matches_previous": true
+          },
+          "unknown_tag_hold": {
+            "rows": 901,
+            "comparisons": 10883,
+            "sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c",
+            "matches_previous": true
+          },
+          "structural_deviation": {
+            "rows": 1101,
+            "comparisons": 13444,
+            "sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c",
+            "matches_previous": true
+          },
+          "comm_loss": {
+            "rows": 901,
+            "comparisons": 10339,
+            "sha256": "b401577f4dfe9e4a4395d60a1a2ffd2cc8ebcfc555e07d65056c0455ae8ec374",
+            "matches_previous": true
+          },
+          "checkpoint_restart": {
+            "rows": 901,
+            "comparisons": 10877,
+            "sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c",
+            "matches_previous": true
+          },
+          "full_tour": {
+            "rows": 1801,
+            "comparisons": 21559,
+            "sha256": "c7568f1e028f1eb3b3d01679b7a80e2cd7606064240b106091d6865b16c146b3",
+            "matches_previous": true
+          }
+        },
+        "stage2_checks": [
+          {
+            "scenario": "checkpoint_restart",
+            "engine": "core",
+            "row": 640,
+            "valid_index": 639,
+            "ratio_hex": "0x1.48527b98a783ap+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.3197190876054312,
+            "stage2_ratio": 1.2825085876170434,
+            "realtime_ratio": 1.3197190876054312,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "checkpoint_restart",
+            "engine": "phase2",
+            "row": 640,
+            "valid_index": 639,
+            "ratio_hex": "0x1.4664ea8616c3ap+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.3224519116170141,
+            "stage2_ratio": 1.2749773576131376,
+            "realtime_ratio": 1.3224519116170141,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "phase2",
+            "row": 432,
+            "valid_index": 431,
+            "ratio_hex": "0x1.1b297fa10ab6bp+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 0.7422420675826268,
+            "stage2_ratio": 1.1061019676369266,
+            "realtime_ratio": 1.1061019676369266,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "core",
+            "row": 672,
+            "valid_index": 671,
+            "ratio_hex": "0x1.4e3cecea6c5fep+2",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.7288700727765853,
+            "stage2_ratio": 5.222468594483415,
+            "realtime_ratio": 5.222468594483415,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 0,
+            "dominant_sensor": 1,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "core",
+            "row": 1561,
+            "valid_index": 1519,
+            "ratio_hex": "0x1.3556076ff4933p+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 1.070908619718453,
+            "stage2_ratio": 1.2083439491585295,
+            "realtime_ratio": 1.2083439491585295,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": -1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          {
+            "scenario": "full_tour",
+            "engine": "phase2",
+            "row": 1571,
+            "valid_index": 1439,
+            "ratio_hex": "0x1.360f503be0392p+0",
+            "retrospective_spans": 1,
+            "stage1_ratio": 0.9562324223841698,
+            "stage2_ratio": 1.2111711641484573,
+            "realtime_ratio": 1.2111711641484573,
+            "flagged": true,
+            "stage2_flagged": true,
+            "audit_flagged": true,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": -1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          }
+        ]
+      },
+      "browser": {
+        "version": "Chrome/156.0.8078.79",
+        "errors": [],
+        "scenario_ws_rest_match": {
+          "normal": true,
+          "load_switch": true,
+          "unknown_tag_hold": true,
+          "structural_deviation": true,
+          "comm_loss": true,
+          "checkpoint_restart": true,
+          "full_tour": true
+        },
+        "stage2_display_checks": 6
+      },
+      "pytest": "103 passed, 1 warning in 385.22s (0:06:25)"
+    }
+  }
+}
