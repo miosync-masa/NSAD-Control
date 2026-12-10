@@ -9,8 +9,9 @@
     "scripted_restored": 3,
     "scripted_sparse_rev_restored": 1,
     "auto_verified": 63,
-    "negative_mutations_refused": 6
+    "negative_mutations_refused": 6,
+    "revision_loss_recoveries_verified": 1
   },
   "failures": [],
-  "seconds": 162.46
+  "seconds": 159.33
 }

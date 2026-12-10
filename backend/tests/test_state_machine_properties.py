@@ -680,20 +680,129 @@ def test_multi_scripted_checkpoint_schedule_with_hold_outage_and_save_failures(s
             sm.seek(min(target_row + 35, multi_scripted.rows))
 
 
-def test_missing_revision_file_never_rewinds_below_existing_checkpoints(storage):
-    """If state/revision.json is absent while checkpoints exist, RevisionCounter floors above them."""
+def test_missing_revision_file_after_uncheckpointed_revisions_resyncs_ws_and_refuses_stale_commands(storage):
+    """Audit PR #9 Major (I-3): save at rev 0, issue uncheckpointed rev 1 with diverging outage rows,
+    kill backend, delete state/revision.json, restore in a new backend process; reconnecting WS client
+    presenting stale rev 1 must be reset to row 0 (0 mismatched rows) and stale rev 1 commands must be 409."""
+    from urllib.parse import urlencode
+
+    from websockets.sync.client import connect
+
+    port_a = _free_port()
+    writer, base_a, health_a = _launch_real_backend(storage, port_a, hash_seed=11)
+    try:
+        assert _http_json(base_a, "/api/session/start", {"scenario": "normal"})[0] == 200
+        assert _http_json(base_a, "/api/session/seek", {"row": 90})[0] == 200
+        code, ckpt = _http_json(base_a, "/api/checkpoints", {})
+        assert code == 200 and ckpt["rev"] == 0
+        assert _http_json(base_a, "/api/session/seek", {"row": 20})[0] == 200
+        assert _http_json(base_a, "/api/session/comm-loss", {"active": True})[0] == 200
+        code, moved = _http_json(base_a, "/api/session/seek", {"row": 55})
+        assert code == 200
+        cur_sess = moved["session"]
+        assert cur_sess["rev"] == 1 > ckpt["rev"]
+        cached = [canonical(r) for r in _http_json(base_a, "/api/session/records")[1]["records"]]
+        assert len(cached) == 55 and json.loads(cached[20])["kind"] == "lost"
+        ctrl_len = len(_http_json(base_a, "/api/session/control-log")[1]["entries"])
+    finally:
+        writer.send_signal(signal.SIGKILL)
+        assert writer.wait(timeout=10) == -signal.SIGKILL
+
+    rev_file = storage / "state" / "revision.json"
+    assert json.loads(rev_file.read_text(encoding="utf-8"))["last_rev"] == 1
+    rev_file.unlink()
+
+    port_b = _free_port()
+    reader, base_b, health_b = _launch_real_backend(storage, port_b, hash_seed=29)
+    try:
+        assert health_b["boot_id"] != health_a["boot_id"]
+        code, restored = _http_json(base_b, f"/api/checkpoints/{ckpt['checkpoint_id']}/restore", {})
+        assert code == 200
+        restored_sess = restored["session"]
+        assert restored_sess["session_id"] == cur_sess["session_id"]
+        assert restored_sess["head"] == 90
+        assert restored_sess["rev"] > cur_sess["rev"]
+        authoritative = [canonical(r) for r in _http_json(base_b, "/api/session/records")[1]["records"]]
+        assert len(authoritative) == 90 and json.loads(authoritative[20])["kind"] == "frame"
+
+        query = urlencode(
+            {"session": cur_sess["session_id"], "rev": cur_sess["rev"], "cursor": len(cached), "control": ctrl_len}
+        )
+        ws_url = base_b.replace("http:", "ws:") + f"/ws?{query}"
+        messages = []
+        with connect(ws_url, proxy=None, open_timeout=15) as sock:
+            while not messages or messages[-1]["type"] != "status":
+                messages.append(json.loads(sock.recv(timeout=15)))
+        resets = [m for m in messages if m["type"] == "reset"]
+        assert len(resets) == 1
+        assert resets[0]["keep_until"] == 0 and resets[0]["control_keep_until"] == 0
+        rebuilt = cached[: resets[0]["keep_until"]]
+        for msg in (m for m in messages if m["type"] == "records"):
+            assert msg["start"] == len(rebuilt)
+            rebuilt.extend(canonical(r) for r in msg["records"])
+        assert rebuilt == authoritative
+
+        before_status = _http_json(base_b, "/api/session")[1]
+        for endpoint, payload in (
+            ("/api/session/play", {}),
+            ("/api/session/pause", {}),
+            ("/api/session/speed", {"speed": 32}),
+            ("/api/session/seek", {"row": 10}),
+            ("/api/session/comm-loss", {"active": True}),
+            ("/api/checkpoints", {}),
+        ):
+            stale_code, _ = _http_json(
+                base_b,
+                endpoint,
+                {**payload, "session_id": cur_sess["session_id"], "rev": cur_sess["rev"]},
+            )
+            assert stale_code == 409, endpoint
+        after_status = _http_json(base_b, "/api/session")[1]
+        assert after_status["playback"]["speed"] == before_status["playback"]["speed"] == 8.0
+        assert after_status["session"] == before_status["session"]
+    finally:
+        reader.terminate()
+        reader.wait(timeout=10)
+
+
+def test_repeated_revision_file_loss_corruption_and_rollback_never_reissue_any_revision(storage):
+    """Property (I-3): across arbitrary sequences of uncheckpointed revisions and repeated loss,
+    corruption, boolean/negative tampering or stale rollback of state/revision.json, issued
+    revisions remain strictly increasing and never repeat."""
+    from nsad_control.session import RevisionCounter
+
     session = Session.start("normal", storage)
     for row in (120, 60, 90, 30, 45):
         session.seek(row)
-    assert session.rev == 2
     saved = session.save_checkpoint()
-    assert not (storage / "state" / "revision.json").exists()
+    assert saved["rev"] == 2
 
+    issued: list[int] = [0, 1, 2]
+    rev_path = storage / "state" / "revision.json"
+    faults = [
+        lambda: rev_path.unlink(missing_ok=True),
+        lambda: rev_path.write_text("{corrupted", encoding="utf-8"),
+        lambda: rev_path.write_text(json.dumps({"last_rev": False}), encoding="utf-8"),
+        lambda: rev_path.write_text(json.dumps({"last_rev": -7}), encoding="utf-8"),
+        lambda: rev_path.write_text(json.dumps({"last_rev": 0}), encoding="utf-8"),
+        lambda: rev_path.unlink(missing_ok=True),
+    ]
+    for fault in faults:
+        fault()
+        counter = RevisionCounter(storage)
+        for _ in range(3):
+            nxt = counter.next()
+            assert nxt > issued[-1]
+            issued.append(nxt)
+
+    with _http_client(storage) as client:
+        rev_path.unlink(missing_ok=True)
+        # Re-create app after unlinking revision.json again to exercise Runner boot recovery:
     with _http_client(storage) as client:
         sm = ReferenceControlStateMachine(client, storage)
         sm.checkpoints_seen[saved["checkpoint_id"]] = saved
         restored = sm.restore(saved["checkpoint_id"])
-        assert restored["session"]["rev"] > saved["rev"]
+        assert restored["session"]["rev"] > issued[-1]
         follow_up = sm.manual_save()
         assert follow_up is not None
         sm.restore(follow_up["checkpoint_id"])

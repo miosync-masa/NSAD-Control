@@ -223,3 +223,23 @@ NSAD 本体・数学・閾値・wheel ピンは変更していない。
 | PR #2 `oracle.py`（無変更、7 シナリオ公開 API 数値オラクル） | 7 シナリオ・**7,707 レコード・92,445 比較、不一致 0** | [`after-oracle-standard.json`](qa2/state-machine/after-oracle-standard.json) |
 
 実 Optimized 経路は適格 CPU（AMD EPYC 9V74）を備えた独立再監査環境での確認対象とする（本ホストは Intel Xeon のため Standard で検証。観測アダプター・NSAD wheel ピン・依存ロックは `5905371` と完全バイト一致）。
+
+## 10. `7c72fc9` の独立再監査（NO-GO、[miosync-masa/NSAD-Control#9](https://github.com/miosync-masa/NSAD-Control/pull/9)）への対応 — 発番ファイル欠損時の未保存リビジョン追い越し（I-3）
+
+再監査（PR #9、HEAD `7c72fc9`）で、PR #7 の台本保存拒否解消・途中保存即時公開・状態機械走査 130 遷移（Standard／実 Optimized 双方で失敗 0）・数値オラクル 92,445 比較不一致 0 が確認された一方、保存領域で `rev=0` 保存後に**未保存の `rev=1`** を発行して停止し `state/revision.json` を削除すると、保存済み最大 `rev=0` のみから再開して復元時に `rev=1` を再発行する残存 Major（I-3）が報告された。
+
+§1〜§9 の記録・証拠は変更せず本節を追記する。NSAD 本体・数学・閾値・wheel ピン・観測アダプター・フロントエンド・依存ロックは引き続き無変更。
+
+| 項目 | 原因と修正 | 主な変更 | PR #9 `revision_recovery.py`（無変更）：`7c72fc9` → 修正後 |
+|---|---|---|---|
+| **残存 Major（I-3：発番ファイル欠損時の未保存リビジョン再使用）** | `state/revision.json` が存在しない場合に「完全新規の保存領域（`state/`・`checkpoints/`・`sessions/` のいずれも未作成 → 初回 `0`）」と「既使用の保存領域で発番ファイルが失われた状態」を区別していなかった。既使用の保存領域での欠損・破損・型不正（真偽値・負値）・保存済みマニフェスト（`checkpoints/` および `sessions/*/auto/`）未満への逆行はすべて破損時と同等に扱い、マイクロ秒時計・保存領域最大 `mtime`・保存済み最大 `rev` の上界を `fsync` 永続化してから次の番号を発番する（D-25） | `session.py`（`RevisionCounter`）、`docs/state_transition_model.md`（I-3）、`design_decisions.md`（D-25）、`api_contract.md` | `missing` 条件：復元 `rev=1` 再発行・WS `reset` なし（不一致 **35 行**）・旧 `rev=1` 速度変更 **200（8→32）** → 復元 `rev` 時計下限超え・WS **`reset`（`keep_until=0, control_keep_until=0`、不一致 0 行）**・旧 `rev=1` 速度変更 **409（8 のまま）** |
+
+### 10.1 実行結果（Standard、本ホスト）
+
+| ハーネス／試験 | 結果 | 証拠 |
+|---|---|---|
+| PR #9 `audit/state-model-recheck/revision_recovery.py`（無変更、修正前 `7c72fc9`） | `intact` は不一致 0・旧操作 409；`missing` は `restored_revision=1`、WS `reset` なし・不一致 **35 行（行 20〜54）**、旧操作 **200** を再現 | [`before-7c72fc9-revision-recovery-standard.json`](qa2/state-machine/before-7c72fc9-revision-recovery-standard.json) |
+| PR #9 `audit/state-model-recheck/revision_recovery.py`（無変更、修正後） | `intact`・`missing` とも WS **`reset`（`keep_until=0, control_keep_until=0`）・不一致 0 行**、旧 `rev=1` 速度変更 **409（速度 8.0 維持）**、復元タイムライン SHA-256 完全一致 | [`after-revision-recovery-standard.json`](qa2/state-machine/after-revision-recovery-standard.json) |
+| PR #9 `audit/state-model-recheck/publication.py`（無変更、修正後） | 手動保存 0 回で後方シーク直後に新しい行 360 台本保存がシーク応答・`GET /api/session`・`GET /api/checkpoints` の全一覧へ即時掲載 | [`after-publication-standard.json`](qa2/state-machine/after-publication-standard.json) |
+| `backend/tests/test_state_machine_properties.py`（全 **103 passed**） | 別プロセス（`SIGKILL`＋`state/revision.json` 削除＋実 WebSocket 再接続＋6 操作すべて 409）試験および連続欠損・破損・真偽値・負値・逆行に対する単調増加プロパティ試験を追加（既存 91 ＋ 状態機械 12 ＝ **103 passed**） | CI / pytest |
+| `scripts/qa2_state_machine_scan.py`（Phase 4 追加） | 130 遷移＋3 種全チェックポイント正規復元＋再封印改ざん 6 種 400＋未保存リビジョン発行後の `revision.json` 欠損復旧（WS `reset`・旧操作 409）、**失敗 0** | [`after-state-machine-scan.json`](qa2/state-machine/after-state-machine-scan.json) |

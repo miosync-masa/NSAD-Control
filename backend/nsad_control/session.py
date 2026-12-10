@@ -103,6 +103,39 @@ def safe_id(value: str) -> str:
     return value
 
 
+def _recorded_max_rev(storage: Path) -> int:
+    """Highest revision recorded in any checkpoint or session auto-checkpoint manifest."""
+    highest = -1
+    for item in list_checkpoints(storage):
+        highest = max(highest, int(item["rev"]))
+    sessions_root = storage / "sessions"
+    if sessions_root.is_dir():
+        for auto_manifest in sessions_root.glob("*/auto/*/manifest.json"):
+            try:
+                data = json.loads(auto_manifest.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if isinstance(data, dict) and type(data.get("rev")) is int:
+                highest = max(highest, data["rev"])
+    return highest
+
+
+def _storage_mtime_us(storage: Path) -> int:
+    """Highest filesystem modification timestamp (in microseconds) across storage subtrees."""
+    latest_ns = 0
+    for subtree in (storage / "state", storage / "checkpoints", storage / "sessions"):
+        if not subtree.exists():
+            continue
+        try:
+            latest_ns = max(latest_ns, subtree.stat().st_mtime_ns)
+            if subtree.is_dir():
+                for child in subtree.iterdir():
+                    latest_ns = max(latest_ns, child.stat().st_mtime_ns)
+        except OSError:
+            continue
+    return latest_ns // 1000
+
+
 class RevisionCounter:
     """Timeline revisions that never repeat within one storage root.
 
@@ -111,29 +144,61 @@ class RevisionCounter:
     client that presents a revision the current session did not issue is
     therefore always fully resynchronised.
 
-    A fresh storage root issues 0 first, as the MVP did for its first session.
-    An unreadable record is never taken to mean "nothing issued": numbering then
-    resumes above a clock-derived floor that no earlier value can reach.
+    A genuinely fresh storage root (no ``state/``, ``checkpoints/`` or
+    ``sessions/`` footprint) issues ``0`` first, as the MVP did for its first
+    session.  If ``state/revision.json`` is unreadable, rolled back below a
+    saved manifest, or missing from an already-initialised storage root, it is
+    never taken to mean "nothing beyond the last checkpoint was issued":
+    numbering resumes above a clock- and mtime-derived floor that no earlier
+    uncheckpointed revision in that storage root could have reached, and
+    persists the recovered floor immediately.
     """
 
     def __init__(self, storage: Path) -> None:
+        self.storage = storage
         self.path = storage / "state" / "revision.json"
-        self.value = -1
+        prior_footprint = any((storage / name).exists() for name in ("state", "checkpoints", "sessions"))
+        recorded = _recorded_max_rev(storage)
+        if self.path.parent.is_dir():
+            for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
+                stale_tmp.unlink(missing_ok=True)
+
         if self.path.exists():
             try:
-                self.value = int(json.loads(self.path.read_text(encoding="utf-8"))["last_rev"])
-            except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-                self.value = time.time_ns() // 1000
-        existing = [item["rev"] for item in list_checkpoints(storage)]
-        if existing:
-            self.value = max(self.value, max(existing))
+                payload = json.loads(self.path.read_text(encoding="utf-8"))
+                last_rev = payload["last_rev"] if isinstance(payload, dict) else None
+                if type(last_rev) is not int or last_rev < 0 or last_rev < recorded:
+                    raise ValueError("invalid or stale revision record")
+                self.value = last_rev
+            except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+                self.value = self._recover_floor(recorded)
+                self._persist()
+        elif prior_footprint:
+            self.value = self._recover_floor(recorded)
+            self._persist()
+        else:
+            self.value = -1
+
+    def _recover_floor(self, recorded: int) -> int:
+        return max(time.time_ns() // 1000, _storage_mtime_us(self.storage), recorded)
+
+    def _persist(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_name(f".revision-{os.getpid()}-{time.time_ns()}.tmp")
+        with temporary.open("w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"last_rev": self.value}))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, self.path)
 
     def next(self, min_rev: int = 0) -> int:
-        self.value = max(self.value + 1, int(min_rev))
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_name(f".revision-{os.getpid()}.tmp")
-        temporary.write_text(json.dumps({"last_rev": self.value}), encoding="utf-8")
-        os.replace(temporary, self.path)
+        candidate = max(self.value + 1, int(min_rev))
+        now_us = time.time_ns() // 1000
+        if 0 < candidate - now_us <= 1_000:
+            while time.time_ns() // 1000 < candidate:
+                pass
+        self.value = candidate
+        self._persist()
         return self.value
 
 

@@ -267,6 +267,53 @@ def main(out: Path) -> int:
             shutil.copytree(backup, target_dir)
             shutil.rmtree(backup)
 
+            # 4. Revision-file loss after uncheckpointed revisions (I-3 recovery)
+            client.post("/api/session/start", json={"scenario": "normal"}).raise_for_status()
+            client.post("/api/session/seek", json={"row": 90}).raise_for_status()
+            early_ckpt = client.post("/api/checkpoints", json={}).raise_for_status().json()
+            client.post("/api/session/seek", json={"row": 20}).raise_for_status()
+            client.post("/api/session/comm-loss", json={"active": True}).raise_for_status()
+            stale_session = client.post("/api/session/seek", json={"row": 55}).raise_for_status().json()["session"]
+            stale_cached = [comparable(r) for r in client.get("/api/session/records").json()["records"]]
+            stale_ctrl_len = len(client.get("/api/session/control-log").json()["entries"])
+
+        # Simulate restart after loss of state/revision.json
+        (storage / "state" / "revision.json").unlink()
+        with TestClient(create_app(storage), base_url=BASE, client=("127.0.0.1", 50000)) as recovered_client:
+            restored = (
+                recovered_client.post(f"/api/checkpoints/{early_ckpt['checkpoint_id']}/restore")
+                .raise_for_status()
+                .json()["session"]
+            )
+            authoritative = [comparable(r) for r in recovered_client.get("/api/session/records").json()["records"]]
+            ws_query = (
+                f"ws://127.0.0.1:8765/ws?session={stale_session['session_id']}"
+                f"&rev={stale_session['rev']}&cursor={len(stale_cached)}&control={stale_ctrl_len}"
+            )
+            with recovered_client.websocket_connect(ws_query) as ws:
+                msgs = []
+                while not msgs or msgs[-1]["type"] != "status":
+                    msgs.append(ws.receive_json())
+            resets = [m for m in msgs if m["type"] == "reset"]
+            rebuilt = stale_cached[: resets[0]["keep_until"]] if resets else list(stale_cached)
+            for msg in (m for m in msgs if m["type"] == "records"):
+                rebuilt.extend(comparable(r) for r in msg["records"])
+            stale_resp = recovered_client.post(
+                "/api/session/speed",
+                json={"session_id": stale_session["session_id"], "rev": stale_session["rev"], "speed": 32},
+            )
+            if (
+                restored["rev"] <= stale_session["rev"]
+                or not resets
+                or resets[0]["keep_until"] != 0
+                or resets[0]["control_keep_until"] != 0
+                or rebuilt != authoritative
+                or stale_resp.status_code != 409
+            ):
+                failures.append({"step": "revision_file_loss_recovery", "restored_rev": restored["rev"]})
+            else:
+                counts["revision_loss_recoveries_verified"] = 1
+
     report = {
         "routes": routes,
         "counts": counts,
