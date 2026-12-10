@@ -22,7 +22,7 @@ from nsad_control import provenance
 from nsad_control.checkpoints import CheckpointRejected
 from nsad_control.observer import sha256_file
 from nsad_control.runner import Runner
-from nsad_control.session import Session, list_checkpoints
+from nsad_control.session import RevisionCounter, Session, list_checkpoints
 
 from .conftest import canonical
 
@@ -436,6 +436,14 @@ def test_damaged_key_is_replaced_for_saving_and_lost_key_keeps_old_saves_refused
     key.write_bytes(b"")  # what an interrupted first save of an earlier version left behind
     with pytest.raises(CheckpointRejected, match="damaged"):
         Session.restore(saved["checkpoint_id"], storage)
+    # Without a trusted revision record, start-up is strictly read-only and never touches the key.
+    stopped = Runner(storage)
+    assert stopped.revisions.healthy is False and stopped.seal_key_replaced is None
+    assert key.read_bytes() == b"" and not list(key.parent.glob(f"{key.name}.damaged-*"))
+    stopped.executor.shutdown(wait=True)
+    # With a trusted revision record, start-up moves the damaged key aside and prepares a fresh one.
+    (storage / "state" / "revision.json").write_text(json.dumps({"last_rev": 0}), encoding="utf-8")
+    RevisionCounter(storage)
     runner = Runner(storage)
     assert runner.seal_key_replaced and (key.parent / runner.seal_key_replaced).exists()
     with pytest.raises(CheckpointRejected, match="seal"):

@@ -41,10 +41,16 @@ class Runner:
     def __init__(self, storage: Path) -> None:
         self.storage = storage
         self.session: Session | None = None
+        # Start-up reads the storage root first.  Directory creation, temporary
+        # cleanup and seal-key preparation/replacement run only after the revision
+        # record is confirmed trustworthy; in stop mode storage is strictly read-only.
         self.revisions = RevisionCounter(storage)
-        remove_stale_staging(storage / "checkpoints")
-        # Created (or a damaged one replaced) before any session exists; see ensure_seal_key.
-        _, self.seal_key_replaced = ensure_seal_key(storage)
+        self.seal_key_replaced: str | None = None
+        if self.revisions.healthy:
+            storage.mkdir(parents=True, exist_ok=True)
+            self.revisions.cleanup_temporaries()
+            remove_stale_staging(storage / "checkpoints")
+            _, self.seal_key_replaced = ensure_seal_key(storage)
         self.lock = asyncio.Lock()
         self.changed = asyncio.Condition()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nsad-engine")

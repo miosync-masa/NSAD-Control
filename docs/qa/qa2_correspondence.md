@@ -263,3 +263,21 @@ NSAD 本体・数学・閾値・wheel ピンは変更していない。
 | PR #10 連続欠損条件（現在 `mtime`／+1 時間未来 `mtime`、2 回連続 `SIGKILL` 再起動）＋健全対照 | 連続欠損の両条件とも発番 **0 件**・全操作 **HTTP 409**・既存保存物の SHA-256／`mtime` 完全一致；健全対照は 2 回再起動復元 `[1, 2]`・WS `keep_until=0, control_keep_until=0`（不一致 **0 行**）・旧操作 **HTTP 409** | [`after-pr10-fail-closed-standard.json`](qa2/state-machine/after-pr10-fail-closed-standard.json) |
 | `scripts/qa2_state_machine_scan.py`（7 シナリオ状態機械走査＋健全再起動＋欠損／破損／巻き戻りフェイルクローズ） | 130 遷移、3 種全チェックポイント正規復元、再封印改ざん 6 種 400、健全再起動 WS 全件再同期 1 件、欠損（未来 `mtime` 2 回再起動）・破損・巻き戻りフェイルクローズ 4 件すべて合格、**失敗 0** | [`after-state-machine-scan.json`](qa2/state-machine/after-state-machine-scan.json) |
 | バックエンド・フロントエンド全試験および過去監査非回帰 | バックエンド **105 passed**（既存 91 ＋ 状態機械・I-3 フェイルクローズ 14）、フロントエンド **7 passed**＋`tsc && vite build`、Ruff・`pip check`、PR #7 `probe.py`（`manual`・`scripted` 同一／別プロセスとも **200／200**）合格 | CI / pytest / vitest |
+
+## 12. `556b346` の独立再監査（NO-GO、[miosync-masa/NSAD-Control#11](https://github.com/miosync-masa/NSAD-Control/pull/11)）への対応 — 停止状態での完全読み取り専用起動（保存領域全体の差分ゼロ）
+
+再監査（PR #11、HEAD `556b346`）において、発番記録の欠損・破損・巻き戻り時の再発番停止と全 9 操作の 409 拒否、1280 幅 Chromium での停止画面・ボタン無効化（クリック時 POST 0 件）、健全な発番記録での手動／台本保存の別プロセス復元・全件再同期・旧 6 操作 409 拒否、および製品差分範囲（固定 wheel・ピン・`observer.py`・`checkpoints.py`・`Session` クラス構文木一致）が Standard／実 Optimized 双方で合格した一方、`state/revision.json` の欠損と既存の封印鍵 `state/checkpoint-seal.key` の破損（16 バイト）を同時に模擬した起動で、`Runner.__init__` が無条件に `ensure_seal_key` を実行したため破損鍵が `.damaged-*` へ退避され新しい鍵が生成される残存 Major が報告された。
+
+これを受け、起動順序を**「起動はまず読み取りだけを行い、発番記録が信頼できる（`revisions.healthy == True`）と判定した後にだけ、ディレクトリの作成・一時ファイル／ステージングの掃除・封印鍵の準備および破損鍵退避を行う。停止時は診断画面のみを提供し、保存領域では作成・削除・移動を一切行わない」**構成へ改めた（D-27）。§1〜§11 の記録はそのまま残し本節を追記する。NSAD 本体・wheel ピン・封印（`checkpoints.py`）・`Session` クラス（台本保存を含む）・フロントエンドは無変更。
+
+| 項目 | 修正内容 | 主な変更 | PR #11 `probe.py`（無変更）：`556b346` → 修正後 |
+|---|---|---|---|
+| **停止状態での起動時読み取り専用化（保存領域全体の差分ゼロ）** | `create_app` の無条件 `storage.mkdir`、`RevisionCounter` 検査時の一時ファイル削除、`Runner.__init__` の `remove_stale_staging` および `ensure_seal_key` をすべて `self.revisions.healthy == True` の判定後へ移動。停止状態（`MISSING` / `CORRUPTED` / `ROLLED_BACK`）では保存領域に対する作成・削除・移動を一切行わない | `app.py`、`runner.py`、`session.py`（`RevisionCounter`）、`docs/state_transition_model.md`（I-3）、`design_decisions.md`（D-27）、`api_contract.md` | `missing_with_damaged_key`：16B 鍵が `.damaged-*` へ移動し 32B 新規鍵を作成 → **`artifact_changes == {}`（SHA-256・サイズ・モード・`mtime` とも完全一致、差分ゼロ）**。他の全異常条件（`missing`・`missing_future_mtime`・`corrupted`・`rolled_back`）もすべて `artifact_changes == {}` |
+
+### 12.1 検証結果（Standard、本ホスト）
+
+| 検証項目 | 結果 | 証拠 |
+|---|---|---|
+| PR #11 `audit/pr8-556b346/probe.py`＋`stop.cjs`（無変更、実 Chromium 併用） | `healthy`（手動・台本とも別プロセス復元 200・WS 0 から全件再送・旧 6 操作 409）および `unhealthy` 全 5 条件（`missing` 2 回・`missing_future_mtime` 2 回・`corrupted`・`rolled_back`・`missing_with_damaged_key`）すべてで **`artifact_changes == {}`（保存領域差分ゼロ）**、全 9 操作 409、Chromium POST 0 件 | [`after-pr11-read-only-stop-standard.json`](qa2/state-machine/after-pr11-read-only-stop-standard.json) |
+| PR #11 `audit/pr8-556b346/verify_scope.py`（無変更） | `fcccdb2..HEAD` で固定 wheel・ピン・`checkpoints.py`・`observer.py`・`scenarios.py` 等 9 パス完全バイト一致、`Session` クラス AST 完全一致 | `session_class_ast_equal: true` |
+| バックエンド・フロントエンド全試験 | 複合障害（欠損／破損／巻き戻り × 16B 破損鍵／鍵欠損 × 未完一時ファイル／ステージング残存）で保存領域全エントリ（ディレクトリ・ファイル）差分ゼロを検証する別プロセス試験 4 条件を追加、バックエンド **109 passed**、フロントエンド **7 passed**＋build、Ruff・`pip check` 合格 | CI / pytest |

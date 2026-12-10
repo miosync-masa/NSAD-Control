@@ -913,6 +913,123 @@ def test_corrupted_rolled_back_and_runtime_lost_revision_records_fail_closed_and
         assert rev_path.read_text(encoding="utf-8") == json.dumps({"last_rev": 2})
 
 
+@pytest.mark.parametrize(
+    ("fault_kind", "expected_status"),
+    [
+        ("missing_with_damaged_16b_key_and_staging", "MISSING"),
+        ("missing_with_missing_key", "MISSING"),
+        ("corrupted_with_damaged_16b_key_and_staging", "CORRUPTED"),
+        ("rolled_back_with_damaged_16b_key_and_staging", "ROLLED_BACK"),
+    ],
+)
+def test_stop_mode_startup_produces_zero_storage_diff_even_with_damaged_seal_key_and_staging(
+    storage, fault_kind, expected_status
+):
+    """Audit PR #11 Major: when state/revision.json is untrusted (missing, corrupted, or rolled
+    back), start-up is strictly read-only.  Even if state/checkpoint-seal.key is simultaneously
+    damaged (16 bytes) or missing and temporary/staging entries exist, booting the real backend
+    subprocess, serving REST/WS diagnostics, and rejecting all 9 mutating POST commands must
+    produce ZERO diff (no create, delete, rename, mode, size, mtime, or content change) across the
+    entire storage tree."""
+    import stat
+
+    from websockets.sync.client import connect
+
+    port_0 = _free_port()
+    fresh, base_0, _ = _launch_real_backend(storage, port_0, hash_seed=11)
+    try:
+        assert _http_json(base_0, "/api/session/start", {"scenario": "normal"})[0] == 200
+        assert _http_json(base_0, "/api/session/seek", {"row": 90})[0] == 200
+        assert _http_json(base_0, "/api/session/seek", {"row": 30})[0] == 200
+        code, ckpt = _http_json(base_0, "/api/checkpoints", {})
+        assert code == 200 and ckpt["rev"] == 1
+    finally:
+        fresh.send_signal(signal.SIGKILL)
+        assert fresh.wait(timeout=10) == -signal.SIGKILL
+
+    rev_file = storage / "state" / "revision.json"
+    key_file = storage / "state" / "checkpoint-seal.key"
+    if fault_kind == "missing_with_damaged_16b_key_and_staging":
+        rev_file.unlink()
+        key_file.write_bytes(key_file.read_bytes()[:16])
+    elif fault_kind == "missing_with_missing_key":
+        rev_file.unlink()
+        key_file.unlink()
+    elif fault_kind == "corrupted_with_damaged_16b_key_and_staging":
+        rev_file.write_text("{damaged", encoding="utf-8")
+        key_file.write_bytes(key_file.read_bytes()[:16])
+    elif fault_kind == "rolled_back_with_damaged_16b_key_and_staging":
+        rev_file.write_text('{"last_rev": 0}', encoding="utf-8")
+        key_file.write_bytes(key_file.read_bytes()[:16])
+
+    # Also leave unfinished temporary/staging files to verify stop-mode boot deletes nothing.
+    (storage / "state" / ".checkpoint-seal.key.stale.tmp").write_bytes(b"partial")
+    (storage / "state" / ".revision-stale.tmp").write_text("partial", encoding="utf-8")
+    stale_stage = storage / "checkpoints" / ".normal-r000040-x.staging-deadbeef0123"
+    stale_stage.mkdir(parents=True, exist_ok=True)
+    (stale_stage / "manifest.json").write_text("{}", encoding="utf-8")
+
+    def full_tree_snapshot(root: Path) -> dict[str, dict[str, object]]:
+        tree: dict[str, dict[str, object]] = {}
+        for entry in sorted([root, *root.rglob("*")]):
+            st = entry.lstat()
+            rel = "." if entry == root else entry.relative_to(root).as_posix()
+            info: dict[str, object] = {
+                "is_dir": stat.S_ISDIR(st.st_mode),
+                "is_file": stat.S_ISREG(st.st_mode),
+                "mode": stat.S_IMODE(st.st_mode),
+                "mtime_ns": st.st_mtime_ns,
+                "bytes": st.st_size if stat.S_ISREG(st.st_mode) else 0,
+            }
+            if stat.S_ISREG(st.st_mode):
+                info["sha256"] = sha256_file(entry)
+            tree[rel] = info
+        return tree
+
+    before = full_tree_snapshot(storage)
+
+    for seed in (23, 31):
+        port = _free_port()
+        proc, base, _ = _launch_real_backend(storage, port, hash_seed=seed)
+        try:
+            sess_code, sess_body = _http_json(base, "/api/session")
+            sys_code, sys_body = _http_json(base, "/api/system")
+            ckpts_code, ckpts_body = _http_json(base, "/api/checkpoints")
+            assert sess_code == 200 and sys_code == 200 and ckpts_code == 200
+            status = sess_body["revision_state"]
+            assert status["healthy"] is False and status["status"] == expected_status
+            assert sys_body["revision_state"] == status
+            assert sess_body["session"] is None
+            assert [c["checkpoint_id"] for c in ckpts_body["checkpoints"]] == [ckpt["checkpoint_id"]]
+
+            ws_url = base.replace("http:", "ws:") + "/ws"
+            ws_msgs = []
+            with connect(ws_url, proxy=None, open_timeout=15) as sock:
+                while not ws_msgs or ws_msgs[-1]["type"] != "status":
+                    ws_msgs.append(json.loads(sock.recv(timeout=15)))
+            assert ws_msgs[-1]["revision_state"] == status
+
+            for endpoint, payload in (
+                (f"/api/checkpoints/{ckpt['checkpoint_id']}/restore", {}),
+                ("/api/session/start", {"scenario": "normal"}),
+                ("/api/session/play", {}),
+                ("/api/session/pause", {}),
+                ("/api/session/speed", {"speed": 32}),
+                ("/api/session/seek", {"row": 10}),
+                ("/api/session/comm-loss", {"active": True}),
+                ("/api/checkpoints", {}),
+                ("/api/system/restart", {}),
+            ):
+                op_code, op_body = _http_json(base, endpoint, payload)
+                assert op_code == 409 and op_body["detail"] == status["reason"]
+        finally:
+            proc.send_signal(signal.SIGKILL)
+            assert proc.wait(timeout=10) == -signal.SIGKILL
+
+        after = full_tree_snapshot(storage)
+        assert after == before
+
+
 # -------------------------------- 4. Bidirectional negative / adversarial mutation matrix
 
 

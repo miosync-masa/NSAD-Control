@@ -62,7 +62,6 @@ def default_storage() -> Path:
 
 def create_app(storage: Path | None = None) -> FastAPI:
     storage = (storage or default_storage()).resolve()
-    storage.mkdir(parents=True, exist_ok=True)
     runner = Runner(storage)
 
     @asynccontextmanager

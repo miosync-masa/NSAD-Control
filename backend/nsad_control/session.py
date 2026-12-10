@@ -221,9 +221,9 @@ class RevisionCounter:
         self._recorded_max: int | None = None
         self._status = "FRESH"
         self._error: RevisionStateError | None = None
-        self._refresh_from_disk(initial=True)
+        self._refresh_from_disk()
 
-    def _refresh_from_disk(self, *, initial: bool) -> None:
+    def _refresh_from_disk(self) -> None:
         if self._error is not None:
             return
         recorded = _recorded_max_rev(self.storage)
@@ -280,9 +280,6 @@ class RevisionCounter:
             self.value = last_rev
             self._floor_issued = max(self._floor_issued, last_rev)
             self._status = "HEALTHY"
-            if initial and self.path.parent.is_dir():
-                for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
-                    stale_tmp.unlink(missing_ok=True)
             return
 
         used = (
@@ -305,23 +302,29 @@ class RevisionCounter:
         self.value = -1
         self._status = "FRESH"
 
+    def cleanup_temporaries(self) -> None:
+        """Remove unfinished revision temporary files only when the storage root is healthy."""
+        if self.healthy and self.path.parent.is_dir():
+            for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
+                stale_tmp.unlink(missing_ok=True)
+
     @property
     def healthy(self) -> bool:
-        self._refresh_from_disk(initial=False)
+        self._refresh_from_disk()
         return self._error is None
 
     @property
     def error(self) -> RevisionStateError | None:
-        self._refresh_from_disk(initial=False)
+        self._refresh_from_disk()
         return self._error
 
     def require_healthy(self) -> None:
-        self._refresh_from_disk(initial=False)
+        self._refresh_from_disk()
         if self._error is not None:
             raise self._error
 
     def describe(self) -> dict[str, Any]:
-        self._refresh_from_disk(initial=False)
+        self._refresh_from_disk()
         if self._error is not None:
             return {
                 "healthy": False,
