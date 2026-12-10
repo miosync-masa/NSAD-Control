@@ -1,0 +1,236 @@
+{
+  "members": {
+    "mixes": {
+      "earlier_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor stands at frame 99, timeline at frame 109; preprocessor timestamp differs from the timeline; preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "earlier_core": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core engine stands at frame 99, timeline at 109; core engine timestamp differs from the timeline; core engine counted 99 valid frames, timeline 109",
+        "running_state_unchanged": true
+      },
+      "earlier_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 engine stands at frame 99, timeline at 109; phase2 engine timestamp differs from the timeline; phase2 engine counted 99 valid frames, timeline 109; phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "earlier_clock": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core valid clock has 99 entries, timeline 109; phase2 valid clock has 99 entries, timeline 109",
+        "running_state_unchanged": true
+      },
+      "other_stream_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "other_stream_core": {
+        "http": 200,
+        "detail": null,
+        "accepted_session": "normal-20261210T034432083369Z",
+        "next_rows": [
+          {
+            "row": 110,
+            "expected_core_score": 0.8125809748499008,
+            "restored_core_score": 0.8125809748499008,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.041457556773319804,
+            "restored_stage1_ratio": 0.009315026751167969,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 111,
+            "expected_core_score": 0.8230680124538892,
+            "restored_core_score": 0.8230680124538892,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.04909406332325165,
+            "restored_stage1_ratio": 0.022204844340761008,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 112,
+            "expected_core_score": 0.8176145421744194,
+            "restored_core_score": 0.8176145421744194,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.054881492486707276,
+            "restored_stage1_ratio": 0.022398823549318613,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 113,
+            "expected_core_score": 0.8241985668945752,
+            "restored_core_score": 0.8241985668945752,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.06589224434283276,
+            "restored_stage1_ratio": 0.033571988750131045,
+            "core_equal": false,
+            "phase2_equal": true
+          }
+        ]
+      },
+      "other_stream_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "other_stream_timeline": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      }
+    },
+    "manifest": {
+      "missing_timeline_digest": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_wheel": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_source": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_engine_payload_digest": {
+        "http": 200,
+        "running_state_unchanged": false
+      },
+      "missing_member": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "malformed_member_entry": {
+        "http": 500,
+        "running_state_unchanged": true
+      }
+    }
+  },
+  "revision_target": {
+    "old_revision": 6,
+    "active_revision": 7,
+    "http": 200,
+    "speed_before": 8.0,
+    "speed_after": 32.0
+  },
+  "access": {
+    "labels": [
+      "foreign_origin",
+      "nonlocal_host",
+      "same_origin"
+    ],
+    "http": [
+      403,
+      403,
+      200
+    ],
+    "ws_labels": [
+      "foreign_origin",
+      "same_origin"
+    ],
+    "ws": [
+      403,
+      101
+    ]
+  },
+  "genuine_positions": {
+    "640": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "950": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "970": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "971": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    }
+  },
+  "revisions": {
+    "initial_revision": 0,
+    "rescans": [
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 1,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 2,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 3,
+        "types": [
+          "hello",
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      }
+    ],
+    "outage_tail_equal": true
+  },
+  "concurrency": {
+    "start_published_atomically": true,
+    "untargeted_save_uses_new_session": true,
+    "stale_id_http": 409
+  },
+  "interruption": {
+    "stage_members_at_kill": [
+      "adapter.json",
+      "control.jsonl",
+      "core.ckpt",
+      "manifest.json",
+      "phase2.ckpt",
+      "rates.pkl",
+      "timeline.jsonl"
+    ],
+    "staging_left_by_kill": true,
+    "removed_on_boot": true,
+    "public_list": [],
+    "restore_http": 400
+  }
+}

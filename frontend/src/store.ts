@@ -247,12 +247,17 @@ export const store = new ObservationStore();
 
 // ------------------------------------------------------------------ API calls
 /**
- * A command on the active session.  It names the session this screen shows, so a
- * command issued just before another operator (or tab) replaced the session is
- * refused by the backend (409) instead of acting on the new one.
+ * A command on the active session.  It names the session and the timeline revision
+ * this screen shows, so a command issued just before another operator (or tab)
+ * replaced the session, or rewound / restored its timeline, is refused by the
+ * backend (409) instead of acting on what is running now.
  */
+export function commandTarget(): { session_id: string | null; rev?: number } {
+  return store.rev >= 0 ? { session_id: store.sessionId, rev: store.rev } : { session_id: store.sessionId };
+}
+
 export async function command<T = unknown>(path: string, body: Record<string, unknown> = {}): Promise<T> {
-  return api<T>(path, { ...body, session_id: store.sessionId });
+  return api<T>(path, { ...body, ...commandTarget() });
 }
 
 export async function api<T = unknown>(path: string, body?: unknown): Promise<T> {

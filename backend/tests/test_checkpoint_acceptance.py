@@ -1,8 +1,13 @@
 """C01 / M02 / M08: a checkpoint is one transaction and is accepted only as a whole.
 
-Every negative case recomputes the manifest hashes of the member it swaps, so
-the refusal must come from the decoded state itself (its position and its
-agreement with the timeline), not from a file hash or a shared identifier.
+Acceptance is layered: the manifest seal (a keyed MAC over the whole manifest,
+member entries included) refuses anything combined or edited after the save,
+and the decoded state must still agree with the timeline. Most negative cases
+below re-hash the swapped member and then *re-seal* the manifest with the
+storage's own key, i.e. they model an attacker who holds the key, so the
+refusal must come from the decoded state itself (its position, its stream and
+its own history totals), not from a file hash, the seal or a shared identifier.
+The seal layer is tested separately without re-sealing.
 """
 from __future__ import annotations
 
@@ -35,7 +40,14 @@ def _directory(storage: Path, manifest: dict) -> Path:
     return storage / "checkpoints" / manifest["checkpoint_id"]
 
 
-def _swap_member(storage: Path, donor: dict, target: dict, member: str) -> None:
+def _reseal(storage: Path, manifest_path: Path) -> None:
+    """Re-seal an edited manifest with the storage key, as only the server itself could."""
+    manifest = json.loads(manifest_path.read_text())
+    manifest["seal"] = ck.seal_manifest(manifest, ck.seal_key(storage))
+    manifest_path.write_text(json.dumps(manifest))
+
+
+def _swap_member(storage: Path, donor: dict, target: dict, member: str, *, reseal: bool = True) -> None:
     """Put the donor's genuine member into the target and re-hash it in the target manifest."""
     source, destination = _directory(storage, donor) / member, _directory(storage, target) / member
     shutil.copyfile(source, destination)
@@ -46,6 +58,8 @@ def _swap_member(storage: Path, donor: dict, target: dict, member: str) -> None:
     if member in ("core.ckpt", "phase2.ckpt"):
         manifest["files"][member]["nsad_payload_sha256"] = donor["files"][member]["nsad_payload_sha256"]
     manifest_path.write_text(json.dumps(manifest))
+    if reseal:
+        _reseal(storage, manifest_path)
 
 
 @pytest.mark.parametrize("member", ["rates.pkl", "core.ckpt", "phase2.ckpt", "adapter.json"])
@@ -83,11 +97,13 @@ def test_consistent_checkpoint_restores_bit_identically(storage):
     assert [canonical(r) for r in restored.records] == [canonical(r) for r in original.records]
 
 
-def _rewrite_manifest(storage: Path, manifest: dict, change) -> None:
+def _rewrite_manifest(storage: Path, manifest: dict, change, *, reseal: bool = True) -> None:
     path = _directory(storage, manifest) / "manifest.json"
     data = json.loads(path.read_text())
     change(data)
     path.write_text(json.dumps(data))
+    if reseal and isinstance(data, dict):
+        _reseal(storage, path)
 
 
 @pytest.mark.parametrize("case", [
@@ -223,3 +239,83 @@ def test_staging_names_cannot_be_checkpoint_ids():
     with pytest.raises(ValueError):
         from nsad_control.session import safe_id
         safe_id(".hidden")
+
+
+# ------------------------------------------------------------- QA#2 re-audit
+
+
+def test_unsealed_combination_is_refused_by_the_seal(storage):
+    """C01 re-audit: copying a member *and* its manifest entry from another save breaks the seal."""
+    _, (early, late) = _save_at(storage, "normal", [100, 110])
+    _swap_member(storage, early, late, "core.ckpt", reseal=False)
+    with pytest.raises(CheckpointRejected, match="checkpoint seal rejected"):
+        Session.restore(late["checkpoint_id"], storage)
+
+
+@pytest.mark.parametrize("seal", [None, "x", {}, {"algorithm": "hmac-sha256", "key_id": "0" * 16, "mac": "0" * 64}])
+def test_missing_or_forged_seal_is_refused(storage, seal):
+    _, (saved,) = _save_at(storage, "normal", [120])
+    _rewrite_manifest(storage, saved, lambda m: m.update(seal=seal), reseal=False)
+    with pytest.raises(CheckpointRejected):
+        Session.restore(saved["checkpoint_id"], storage)
+
+
+@pytest.mark.parametrize("member", ["core.ckpt", "phase2.ckpt"])
+def test_engine_state_from_another_scenario_at_the_same_row_is_refused(storage, member):
+    """C01 re-audit: a genuine CORE/PHASE2 state of another stream, saved at the same row,
+    re-hashed and re-sealed. Position and clocks coincide; its own history totals do not."""
+    _, (normal,) = _save_at(storage, "normal", [110])
+    _, (foreign,) = _save_at(storage, "structural_deviation", [110])
+    _swap_member(storage, foreign, normal, member)
+    with pytest.raises(CheckpointRejected, match="differs from the timeline|differ from the timeline"):
+        Session.restore(normal["checkpoint_id"], storage)
+
+
+def test_declared_payload_digest_must_match_the_engine_file(storage):
+    """M02 re-audit: a sealed manifest whose NSAD payload digest is not the file's own is refused."""
+    _, (saved,) = _save_at(storage, "normal", [120])
+    _rewrite_manifest(storage, saved,
+                      lambda m: m["files"]["core.ckpt"].update(nsad_payload_sha256="0" * 64))
+    with pytest.raises(CheckpointRejected, match="NSAD payload rejected"):
+        Session.restore(saved["checkpoint_id"], storage)
+
+
+@pytest.mark.parametrize("entry", [None, "x", 3, []])
+def test_malformed_member_entry_is_a_rejection_not_a_crash(storage, entry):
+    """M02 re-audit: a verification entry of the wrong type is refused as such (HTTP 400)."""
+    _, (saved,) = _save_at(storage, "normal", [120])
+    _rewrite_manifest(storage, saved, lambda m: m["files"].update({"rates.pkl": entry}))
+    with pytest.raises(CheckpointRejected, match="not an object"):
+        Session.restore(saved["checkpoint_id"], storage)
+
+
+def test_seal_key_is_private_and_stable(storage):
+    key = ck.seal_key(storage)
+    path = storage / ck.SEAL_KEY_PATH
+    assert len(key) == 32 and ck.seal_key(storage) == key
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+def test_malformed_checkpoint_is_refused_over_http_with_400(storage):
+    """M02 re-audit: no malformed manifest reaches an unhandled error (was HTTP 500)."""
+    from fastapi.testclient import TestClient
+
+    from nsad_control.app import create_app
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as client:
+        client.post("/api/session/start", json={"scenario": "normal"})
+        client.post("/api/session/seek", json={"row": 120})
+        saved = client.post("/api/checkpoints", json={}).json()
+        before = client.get("/api/session").json()["session"]
+        path = _directory(storage, saved) / "manifest.json"
+        original = path.read_text()
+        for change, reseal in ((lambda m: m["files"].update({"rates.pkl": None}), True),
+                               (lambda m: m["files"]["core.ckpt"].update(nsad_payload_sha256="0" * 64), True),
+                               (lambda m: m.update(seal="x"), False)):
+            path.write_text(original)
+            _rewrite_manifest(storage, saved, change, reseal=reseal)
+            response = client.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore")
+            assert response.status_code == 400, response.text
+            assert client.get("/api/session").json()["session"] == before
+        path.write_text(original)
+        assert client.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 200

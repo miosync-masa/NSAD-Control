@@ -161,6 +161,32 @@ def test_stale_session_commands_are_refused_over_http(storage):
         assert client.get("/api/session").json()["session"]["head"] == 0
 
 
+
+def test_stale_revision_commands_are_refused_and_change_nothing(storage):
+    """M03 re-audit: the same session after a rewind; a command naming the old revision is refused."""
+    with _client(storage) as client:
+        sid = client.post("/api/session/start", json={"scenario": "normal"}).json()["session"]["session_id"]
+        client.post("/api/session/seek", json={"row": 24, "session_id": sid})
+        old_rev = client.get("/api/session").json()["session"]["rev"]
+        client.post("/api/session/seek", json={"row": 12, "session_id": sid, "rev": old_rev})
+        before = client.get("/api/session").json()
+        saved_before = client.get("/api/checkpoints").json()
+        assert before["session"]["rev"] != old_rev
+        for path, body in (("/api/session/play", {}), ("/api/session/pause", {}), ("/api/session/seek", {"row": 3}),
+                           ("/api/session/speed", {"speed": 32}), ("/api/session/comm-loss", {"active": True}),
+                           ("/api/checkpoints", {})):
+            response = client.post(path, json=dict(body, session_id=sid, rev=old_rev))
+            assert response.status_code == 409, path
+            assert "no longer current" in response.json()["detail"]
+        after = client.get("/api/session").json()
+        assert after["session"] == before["session"] and after["playback"] == before["playback"]
+        assert client.get("/api/checkpoints").json() == saved_before  # nothing was saved either
+        # The current revision is accepted.
+        current = after["session"]["rev"]
+        ok = client.post("/api/session/speed", json={"speed": 32, "session_id": sid, "rev": current})
+        assert ok.status_code == 200 and ok.json()["playback"]["speed"] == 32
+
+
 # ------------------------------------------------------------------- M07
 def test_rest_and_ws_share_one_local_boundary(storage):
     with _client(storage) as client:

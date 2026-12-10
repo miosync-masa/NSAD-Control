@@ -8,6 +8,7 @@ import {
   episodesKnownAt,
   incidentsKnownAt,
   knownRow,
+  phase2AlarmRowsAt,
   stage2Reading,
   stage2Work,
   staleNotice,
@@ -91,4 +92,22 @@ test("Gate 2: look-back work never decides whether the current frame was evaluat
   const row432 = g2(1.1061019676369266, 0);
   assert.deepEqual(stage2Reading(row432, true), { kind: "value", value: 1.1061019676369266, realtime: "evaluated" });
   assert.deepEqual(stage2Work(row432), { stage2: 0, audit: 0 });
+});
+
+test("D panel alarm rows are counted up to the inspected row, not over the session", () => {
+  // load_switch row 3 case from the re-audit: the session holds later alarm rows, but at
+  // row 3 none had been returned, so the INSPECT view must show 0 / 0.
+  const frame = (row: number, alarm: boolean, inWindow: boolean, observable = true) => ({
+    row, kind: "frame", in_transition_window: inWindow, events: [],
+    phase2: { observable, status: alarm ? "OBSERVED_ALARM" : "OBSERVED_NORMAL" },
+  }) as never;
+  const records = [
+    frame(0, false, false), frame(1, false, false), frame(2, false, false), frame(3, false, true),
+    frame(4, true, true), frame(5, true, false), frame(6, true, false, false),
+    { row: 7, kind: "lost", events: [] } as never, frame(8, true, false),
+  ];
+  assert.deepEqual(phase2AlarmRowsAt(records, 3), { transition: 0, steady: 0, transitionRows: 1, steadyRows: 3 });
+  assert.deepEqual(phase2AlarmRowsAt(records, 5), { transition: 1, steady: 1, transitionRows: 2, steadyRows: 4 });
+  // Unobservable and lost rows are not counted (same basis as the session tallies).
+  assert.deepEqual(phase2AlarmRowsAt(records, 99), { transition: 1, steady: 2, transitionRows: 2, steadyRows: 5 });
 });

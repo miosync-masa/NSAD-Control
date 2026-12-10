@@ -1,0 +1,970 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "route": "Standard",
+  "stage2": [
+    {
+      "scenario": "checkpoint_restart",
+      "row": 640,
+      "engine": "core",
+      "ratios": [
+        "1.320",
+        "1.283",
+        "1.320"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 5 · 返却 row 634 · DEVIATION",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "4.82",
+          "location_norm: z = 4.817097018318571",
+          1
+        ],
+        [
+          "5.06",
+          "location_max: z = 5.0588185254375135",
+          2
+        ],
+        [
+          "-1.09",
+          "variance_frob: z = -1.093228738540987",
+          1
+        ],
+        [
+          "5.08",
+          "variance_element_peak: z = 5.083707346076991",
+          2
+        ],
+        [
+          "6.75",
+          "coupling_frob: z = 6.752698079734582",
+          1
+        ],
+        [
+          "1.49",
+          "coupling_pair_peak: z = 1.4863581364614515",
+          2
+        ],
+        [
+          "4.32",
+          "temporal_peak: z = 4.323999223279382",
+          1
+        ],
+        [
+          "5.06",
+          "temporal_roughness_peak: z = 5.062669234286655",
+          2
+        ]
+      ],
+      "incidents": [],
+      "notification_returns": [
+        "row 634",
+        "row 634",
+        "row 558",
+        "row 502",
+        "row 390",
+        "row 390",
+        "row 390",
+        "row 334",
+        "row 334",
+        "row 334"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 640 — 各パネルは row 640 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "77.43",
+        "373.97",
+        "60.52",
+        "2.44",
+        "58.47",
+        "63.39"
+      ],
+      "transition_tally": "41 / 0"
+    },
+    {
+      "scenario": "checkpoint_restart",
+      "row": 640,
+      "engine": "phase2",
+      "ratios": [
+        "1.322",
+        "1.275",
+        "1.322"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 2 · 返却 row 634 · DEVIATION",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "2.74",
+          "location_norm: z = 2.741537121914194",
+          1
+        ],
+        [
+          "3.22",
+          "location_max: z = 3.220441826000643",
+          2
+        ],
+        [
+          "-2.00",
+          "variance_frob: z = -2.00419319324254",
+          1
+        ],
+        [
+          "4.72",
+          "variance_element_peak: z = 4.716374163487761",
+          2
+        ],
+        [
+          "3.80",
+          "coupling_frob: z = 3.800007120521045",
+          1
+        ],
+        [
+          "-2.61",
+          "coupling_cov_frob: z = -2.6118992521656006",
+          2
+        ],
+        [
+          "3.66",
+          "temporal_peak: z = 3.661979491833944",
+          1
+        ],
+        [
+          "4.98",
+          "temporal_roughness_peak: z = 4.984436792355623",
+          2
+        ]
+      ],
+      "incidents": [],
+      "notification_returns": [
+        "row 634",
+        "row 634",
+        "row 558",
+        "row 502",
+        "row 390",
+        "row 390",
+        "row 390",
+        "row 334",
+        "row 334",
+        "row 334"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 640 — 各パネルは row 640 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "77.43",
+        "373.97",
+        "60.52",
+        "2.44",
+        "58.47",
+        "63.39"
+      ],
+      "transition_tally": "41 / 0"
+    },
+    {
+      "scenario": "full_tour",
+      "row": 432,
+      "engine": "phase2",
+      "ratios": [
+        "0.742",
+        "1.106",
+        "1.106"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 5 · 返却 row 410 · CONSISTENT",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "-0.54",
+          "location_norm: z = -0.5446012642956711",
+          1
+        ],
+        [
+          "-0.77",
+          "location_norm: z = -0.7671039393556859",
+          2
+        ],
+        [
+          "-0.76",
+          "variance_max: z = -0.7628464454382899",
+          1
+        ],
+        [
+          "-0.88",
+          "variance_element_peak: z = -0.8766375723562926",
+          2
+        ],
+        [
+          "-0.78",
+          "coupling_max: z = -0.7778236592300013",
+          1
+        ],
+        [
+          "-1.47",
+          "coupling_pair_peak: z = -1.4748977241950514",
+          2
+        ],
+        [
+          "-1.11",
+          "temporal_frob: z = -1.1121546347116242",
+          1
+        ],
+        [
+          "-1.37",
+          "temporal_roughness_peak: z = -1.373680346363267",
+          2
+        ]
+      ],
+      "incidents": [],
+      "notification_returns": [
+        "row 410",
+        "row 400",
+        "row 385",
+        "row 356",
+        "row 344",
+        "row 330",
+        "row 330",
+        "row 330",
+        "row 330",
+        "row 300",
+        "row 274",
+        "row 274",
+        "row 274",
+        "row 274"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 432 — 各パネルは row 432 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "71.17",
+        "362.85",
+        "63.11",
+        "2.38",
+        "55.46",
+        "59.81"
+      ],
+      "transition_tally": "10 / 0"
+    },
+    {
+      "scenario": "full_tour",
+      "row": 672,
+      "engine": "core",
+      "ratios": [
+        "1.729",
+        "5.222",
+        "5.222"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 6 · 返却 row 476 · CONSISTENT",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "1.30",
+          "location_norm: z = 1.2967894924270011",
+          1
+        ],
+        [
+          "2.56",
+          "location_norm: z = 2.56364290537064",
+          2
+        ],
+        [
+          "-1.35",
+          "variance_max: z = -1.3524836241647666",
+          1
+        ],
+        [
+          "1.80",
+          "variance_element_peak: z = 1.8030724980662787",
+          2
+        ],
+        [
+          "3.98",
+          "coupling_frob: z = 3.9751058627666915",
+          1
+        ],
+        [
+          "-1.74",
+          "coupling_cov_frob: z = -1.737955625365484",
+          2
+        ],
+        [
+          "1.84",
+          "temporal_frob: z = 1.8353042599118594",
+          1
+        ],
+        [
+          "1.42",
+          "temporal_roughness_frob: z = 1.4232299792674314",
+          2
+        ]
+      ],
+      "incidents": [],
+      "notification_returns": [
+        "row 532",
+        "row 510",
+        "row 507",
+        "row 476",
+        "row 466",
+        "row 456",
+        "row 454",
+        "row 454",
+        "row 454",
+        "row 441",
+        "row 410",
+        "row 400",
+        "row 385",
+        "row 356",
+        "row 344",
+        "row 330",
+        "row 330",
+        "row 330",
+        "row 330",
+        "row 300",
+        "row 274",
+        "row 274",
+        "row 274",
+        "row 274"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 672 — 各パネルは row 672 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "14.81",
+        "297.02",
+        "49.89",
+        "1.57",
+        "27.73",
+        "24.29"
+      ],
+      "transition_tally": "11 / 0"
+    },
+    {
+      "scenario": "full_tour",
+      "row": 1561,
+      "engine": "core",
+      "ratios": [
+        "1.071",
+        "1.208",
+        "1.208"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 26 · 返却 row 1534 · DEVIATION",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "0.16",
+          "location_norm: z = 0.16291658718149166",
+          1
+        ],
+        [
+          "0.34",
+          "location_max: z = 0.33585729102853784",
+          2
+        ],
+        [
+          "-1.79",
+          "variance_frob: z = -1.7947801575228826",
+          1
+        ],
+        [
+          "3.61",
+          "variance_element_peak: z = 3.6128196860706283",
+          2
+        ],
+        [
+          "0.30",
+          "coupling_frob: z = 0.3041192543362815",
+          1
+        ],
+        [
+          "2.15",
+          "coupling_pair_peak: z = 2.1501233380746285",
+          2
+        ],
+        [
+          "3.92",
+          "temporal_peak: z = 3.9165664665987534",
+          1
+        ],
+        [
+          "4.24",
+          "temporal_roughness_peak: z = 4.2400962807660845",
+          2
+        ]
+      ],
+      "incidents": [
+        "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+        "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+        "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+      ],
+      "notification_returns": [
+        "row 1534",
+        "row 1534",
+        "row 1534",
+        "row 1440",
+        "row 1440",
+        "row 1384",
+        "row 1384",
+        "row 1358",
+        "row 1358",
+        "row 1351",
+        "row 1350",
+        "row 1340",
+        "row 1340",
+        "row 1327",
+        "row 1327",
+        "row 1323",
+        "row 1319",
+        "row 1319",
+        "row 1305",
+        "row 1302",
+        "row 1302",
+        "row 1296",
+        "row 1295",
+        "row 1294",
+        "row 1287",
+        "row 1286",
+        "row 1284",
+        "row 1284",
+        "row 1282",
+        "row 1274",
+        "row 1271",
+        "row 1271",
+        "row 1270",
+        "row 1270",
+        "row 1267",
+        "row 1263",
+        "row 1263",
+        "row 1249",
+        "row 1240",
+        "row 1231",
+        "row 1230",
+        "row 1226",
+        "row 1226",
+        "row 1226",
+        "row 1218",
+        "row 1217",
+        "row 1214",
+        "row 1214",
+        "row 1208",
+        "row 1198",
+        "row 1193",
+        "row 1185",
+        "row 1175",
+        "row 1170",
+        "row 1170",
+        "row 1161",
+        "row 1156",
+        "row 1152",
+        "row 1142",
+        "row 1137",
+        "row 1137",
+        "row 1137",
+        "row 1132",
+        "row 1129",
+        "row 1119",
+        "row 1100"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 1561 — 各パネルは row 1561 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "73.69",
+        "368.53",
+        "59.89",
+        "2.35",
+        "57.05",
+        "61.18"
+      ],
+      "transition_tally": "41 / 164"
+    },
+    {
+      "scenario": "full_tour",
+      "row": 1571,
+      "engine": "phase2",
+      "ratios": [
+        "0.956",
+        "1.211",
+        "1.211"
+      ],
+      "judgment": "判定あり · true",
+      "audit": "判定 true",
+      "work": "0 / 0 フレーム",
+      "diagnosis": "EP 36 · 返却 row 1569 · CONSISTENT",
+      "diag_headers": [
+        "AXIS",
+        "PATH A z|z|最大成分 · 符号付き",
+        "PATH B z|z|最大成分 · 符号付き",
+        "逸脱成分"
+      ],
+      "diag_cells": [
+        [
+          "2.36",
+          "location_norm: z = 2.357854394884907",
+          1
+        ],
+        [
+          "2.18",
+          "location_norm: z = 2.1765748553916904",
+          2
+        ],
+        [
+          "-1.14",
+          "variance_max: z = -1.141298844100336",
+          1
+        ],
+        [
+          "-1.41",
+          "variance_max: z = -1.413363617596134",
+          2
+        ],
+        [
+          "-1.31",
+          "coupling_frob: z = -1.3055833177203364",
+          1
+        ],
+        [
+          "1.82",
+          "coupling_pair_peak: z = 1.823161144657035",
+          2
+        ],
+        [
+          "-0.41",
+          "temporal_peak: z = -0.4066480048167851",
+          1
+        ],
+        [
+          "0.49",
+          "temporal_roughness_peak: z = 0.48585403337623256",
+          2
+        ]
+      ],
+      "incidents": [
+        "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+        "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+        "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+      ],
+      "notification_returns": [
+        "row 1570",
+        "row 1569",
+        "row 1534",
+        "row 1534",
+        "row 1534",
+        "row 1440",
+        "row 1440",
+        "row 1384",
+        "row 1384",
+        "row 1358",
+        "row 1358",
+        "row 1351",
+        "row 1350",
+        "row 1340",
+        "row 1340",
+        "row 1327",
+        "row 1327",
+        "row 1323",
+        "row 1319",
+        "row 1319",
+        "row 1305",
+        "row 1302",
+        "row 1302",
+        "row 1296",
+        "row 1295",
+        "row 1294",
+        "row 1287",
+        "row 1286",
+        "row 1284",
+        "row 1284",
+        "row 1282",
+        "row 1274",
+        "row 1271",
+        "row 1271",
+        "row 1270",
+        "row 1270",
+        "row 1267",
+        "row 1263",
+        "row 1263",
+        "row 1249",
+        "row 1240",
+        "row 1231",
+        "row 1230",
+        "row 1226",
+        "row 1226",
+        "row 1226",
+        "row 1218",
+        "row 1217",
+        "row 1214",
+        "row 1214",
+        "row 1208",
+        "row 1198",
+        "row 1193",
+        "row 1185",
+        "row 1175",
+        "row 1170",
+        "row 1170",
+        "row 1161",
+        "row 1156",
+        "row 1152",
+        "row 1142",
+        "row 1137",
+        "row 1137",
+        "row 1137",
+        "row 1132",
+        "row 1129",
+        "row 1119",
+        "row 1100"
+      ],
+      "statuses": [
+        "逸脱検知"
+      ],
+      "header": "INSPECT row 1571 — 各パネルは row 1571 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "stale": null,
+      "history_panels": 0,
+      "wave": [
+        "71.44",
+        "361.62",
+        "59.61",
+        "2.39",
+        "55.32",
+        "58.70"
+      ],
+      "transition_tally": "41 / 170"
+    }
+  ],
+  "scenarios": {
+    "normal": {
+      "rows": 901,
+      "websocket_matches_rest": true,
+      "zero": {
+        "ratios": [
+          "0.000",
+          "0.000",
+          "0.000"
+        ],
+        "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+        "audit": "判定 false",
+        "work": "0 / 0 フレーム",
+        "diagnosis": null,
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [],
+        "incidents": [],
+        "notification_returns": [],
+        "statuses": [
+          "観測正常",
+          "観測正常"
+        ],
+        "header": "INSPECT row 18 — 各パネルは row 18 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "70.06",
+          "359.96",
+          "59.44",
+          "2.35",
+          "55.08",
+          "58.26"
+        ],
+        "transition_tally": "0 / 0"
+      }
+    },
+    "load_switch": {
+      "rows": 1201,
+      "websocket_matches_rest": true,
+      "early_inspect_transition_tally": "0 / 0",
+      "actual_alarm_frames_through_row_3": 0
+    },
+    "unknown_tag_hold": {
+      "rows": 901,
+      "websocket_matches_rest": true,
+      "terminal_notification": 900
+    },
+    "structural_deviation": {
+      "rows": 1101,
+      "websocket_matches_rest": true,
+      "diagnosis": {
+        "row421": null,
+        "row428": "EP 0 · 返却 row 428 · DEVIATION",
+        "axis_cells": [
+          [
+            "0.54",
+            "location_norm: z = 0.5379196573218873",
+            1
+          ],
+          [
+            "-0.56",
+            "location_norm: z = -0.5643023831858318",
+            2
+          ],
+          [
+            "-2.64",
+            "variance_frob: z = -2.6440552706214575",
+            1
+          ],
+          [
+            "0.65",
+            "variance_max: z = 0.6480422571755744",
+            2
+          ],
+          [
+            "2.80",
+            "coupling_frob: z = 2.8021889257784536",
+            1
+          ],
+          [
+            "7.34",
+            "coupling_pair_peak: z = 7.342386932350666",
+            2
+          ],
+          [
+            "0.85",
+            "temporal_frob: z = 0.8471284713591904",
+            1
+          ],
+          [
+            "0.35",
+            "temporal_roughness_peak: z = 0.35171523448997827",
+            2
+          ]
+        ]
+      }
+    },
+    "comm_loss": {
+      "rows": 901,
+      "websocket_matches_rest": true,
+      "incident": {
+        "row315": [
+          "preprocessor · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+          "core · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+          "phase2 · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧"
+        ],
+        "row345": [
+          "preprocessor · rows 303–345 · 46 s · 欠落 45 (frame ID 差分) · 復旧確認 @row 345",
+          "core · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345",
+          "phase2 · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345"
+        ]
+      },
+      "full_identifier_at_1280": {
+        "tooltip": "完全値をコピー: synthetic:comm_loss:seed1105",
+        "copied": "synthetic:comm_loss:seed1105"
+      }
+    },
+    "checkpoint_restart": {
+      "rows": 901,
+      "websocket_matches_rest": true
+    },
+    "full_tour": {
+      "rows": 1801,
+      "websocket_matches_rest": true,
+      "disconnected": {
+        "ratios": [
+          "0.032",
+          "0.000",
+          "0.032"
+        ],
+        "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+        "audit": "判定 false",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 37 · 返却 row 1579 · CONSISTENT",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "2.06",
+            "location_norm: z = 2.0559311230429187",
+            1
+          ],
+          [
+            "2.50",
+            "location_max: z = 2.495087023402177",
+            2
+          ],
+          [
+            "-1.08",
+            "variance_max: z = -1.0816892079583131",
+            1
+          ],
+          [
+            "-1.37",
+            "variance_max: z = -1.3741237126691532",
+            2
+          ],
+          [
+            "1.16",
+            "coupling_max: z = 1.1632764991174895",
+            1
+          ],
+          [
+            "-0.45",
+            "coupling_fisher_frob: z = -0.45141157304497304",
+            2
+          ],
+          [
+            "1.29",
+            "temporal_frob: z = 1.2944551666098658",
+            1
+          ],
+          [
+            "1.47",
+            "temporal_roughness_peak: z = 1.472068983036654",
+            2
+          ]
+        ],
+        "incidents": [
+          "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+          "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+          "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+        ],
+        "notification_returns": [
+          "row 1626",
+          "row 1625",
+          "row 1590",
+          "row 1590",
+          "row 1579",
+          "row 1570",
+          "row 1569",
+          "row 1534",
+          "row 1534",
+          "row 1534",
+          "row 1440",
+          "row 1440",
+          "row 1384",
+          "row 1384",
+          "row 1358",
+          "row 1358",
+          "row 1351",
+          "row 1350",
+          "row 1340",
+          "row 1340",
+          "row 1327",
+          "row 1327",
+          "row 1323",
+          "row 1319",
+          "row 1319",
+          "row 1305",
+          "row 1302",
+          "row 1302",
+          "row 1296",
+          "row 1295",
+          "row 1294",
+          "row 1287",
+          "row 1286",
+          "row 1284",
+          "row 1284",
+          "row 1282",
+          "row 1274",
+          "row 1271",
+          "row 1271",
+          "row 1270",
+          "row 1270",
+          "row 1267",
+          "row 1263",
+          "row 1263",
+          "row 1249",
+          "row 1240",
+          "row 1231",
+          "row 1230",
+          "row 1226",
+          "row 1226",
+          "row 1226",
+          "row 1218",
+          "row 1217",
+          "row 1214",
+          "row 1214",
+          "row 1208",
+          "row 1198",
+          "row 1193",
+          "row 1185",
+          "row 1175",
+          "row 1170",
+          "row 1170",
+          "row 1161",
+          "row 1156",
+          "row 1152",
+          "row 1142",
+          "row 1137",
+          "row 1137",
+          "row 1137",
+          "row 1132",
+          "row 1129"
+        ],
+        "statuses": [
+          "接続断"
+        ],
+        "header": null,
+        "stale": "接続断 — 表示は履歴（最終受信 row 1800 · 返却 2026-12-10 03:58:13Z）。現在の設備状態ではありません",
+        "history_panels": 7,
+        "wave": [
+          "70.80",
+          "363.28",
+          "59.69",
+          "2.49",
+          "55.75",
+          "59.17"
+        ],
+        "transition_tally": "41 / 170"
+      }
+    }
+  },
+  "errors": []
+}

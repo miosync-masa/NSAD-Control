@@ -144,24 +144,30 @@ class Runner:
         await self.touch()
         return result
 
-    def _target(self, expected: str | None) -> Session:
+    def _target(self, expected: str | None, expected_rev: int | None = None) -> Session:
         """The active session, resolved with the lock held.
 
-        ``expected`` is the session the client is looking at; a command aimed at
-        a session that has since been replaced is refused instead of being
-        applied to the new one.
+        ``expected`` is the session the client is looking at and ``expected_rev``
+        the timeline revision it shows; a command aimed at a session that has
+        since been replaced, or at an older revision of the same session (the
+        timeline was rewound or restored since), is refused instead of being
+        applied to what is running now.
         """
         if self.session is None:
             raise LookupError("no active session")
         if expected is not None and expected != self.session.session_id:
             raise StaleTarget(f"session {expected!r} is no longer active (active: {self.session.session_id!r})")
+        if expected_rev is not None and expected_rev != self.session.rev:
+            raise StaleTarget(f"revision {expected_rev} of session {self.session.session_id!r} is no longer "
+                              f"current (current: {self.session.rev})")
         return self.session
 
-    async def play(self, speed: float | None = None, expected: str | None = None) -> dict:
+    async def play(self, speed: float | None = None, expected: str | None = None,
+                   expected_rev: int | None = None) -> dict:
         if speed is not None:
             self._check_speed(speed)
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             if speed is not None:
                 self.speed = float(speed)
             if not session.finished:
@@ -172,9 +178,9 @@ class Runner:
         await self.touch()
         return result
 
-    async def pause(self, expected: str | None = None) -> dict:
+    async def pause(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             self.playing = False
             session.log_control("playback", action="pause")
             await self.run_sync(self._refresh_summaries)
@@ -188,10 +194,11 @@ class Runner:
         if float(speed) != SPEED_MAX and float(speed) not in SPEEDS:
             raise ValueError(f"speed must be one of {SPEEDS} or {SPEED_MAX} for maximum")
 
-    async def set_speed(self, speed: float, expected: str | None = None) -> dict:
+    async def set_speed(self, speed: float, expected: str | None = None,
+                        expected_rev: int | None = None) -> dict:
         self._check_speed(speed)
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             self.speed = float(speed)
             session.log_control("playback", action="speed", speed=self.speed)
             self._rate_window.clear()
@@ -200,9 +207,9 @@ class Runner:
         await self.touch()
         return result
 
-    async def seek(self, row: int, expected: str | None = None) -> dict:
+    async def seek(self, row: int, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             self.playing = False
             result = await self.run_sync(session.seek, row)
             self._clear_measurements()
@@ -212,18 +219,19 @@ class Runner:
         await self.touch()
         return dict(status, seek=result)
 
-    async def set_comm_loss(self, active: bool, expected: str | None = None) -> dict:
+    async def set_comm_loss(self, active: bool, expected: str | None = None,
+                            expected_rev: int | None = None) -> dict:
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             session.set_comm_loss(bool(active))
             self._publish()
             result = self.status()
         await self.touch()
         return result
 
-    async def save_checkpoint(self, expected: str | None = None) -> dict:
+    async def save_checkpoint(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            session = self._target(expected)
+            session = self._target(expected, expected_rev)
             manifest = await self.run_sync(session.save_checkpoint, "manual")
             self._refresh_checkpoints()
             self._publish()

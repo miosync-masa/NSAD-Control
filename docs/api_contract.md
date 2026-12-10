@@ -20,15 +20,15 @@
 | GET | `/api/session` | 状態 `Status`（下記） | — |
 | GET | `/api/session/meta` | セッションのメタ情報 `Meta` | 409 セッションなし |
 | POST | `/api/session/start` | `{"scenario": id}` 由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 由来不一致 |
-| POST | `/api/session/play` | `{"speed"?: number, "session_id"?: id}` | 409 |
-| POST | `/api/session/pause` | `{"session_id"?: id}`（本文省略可） | 409 |
-| POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0, "session_id"?: id}`（0 = MAX） | 400 / 409 |
-| POST | `/api/session/seek` | `{"row": n, "session_id"?: id}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 |
-| POST | `/api/session/comm-loss` | `{"active": bool, "session_id"?: id}` 現在行からの受信途絶を模擬／復旧 | 409 |
+| POST | `/api/session/play` | `{"speed"?: number, "session_id"?: id, "rev"?: n}` | 409 |
+| POST | `/api/session/pause` | `{"session_id"?: id, "rev"?: n}`（本文省略可） | 409 |
+| POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0, "session_id"?: id, "rev"?: n}`（0 = MAX） | 400 / 409 |
+| POST | `/api/session/seek` | `{"row": n, "session_id"?: id, "rev"?: n}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 |
+| POST | `/api/session/comm-loss` | `{"active": bool, "session_id"?: id, "rev"?: n}` 現在行からの受信途絶を模擬／復旧 | 409 |
 | GET | `/api/session/records?start=&end=` | タイムライン行の範囲取得 | 409 |
 | GET | `/api/session/control-log` | 制御ログ（操作・保存・復元・連続性検査） | 409 |
 | GET | `/api/checkpoints` | 保存済みチェックポイント（信頼済みローカル保存のみ） | — |
-| POST | `/api/checkpoints` | `{"session_id"?: id}` 現在位置で保存（一つのトランザクション、下記） | 400 終了済み / 409 |
+| POST | `/api/checkpoints` | `{"session_id"?: id, "rev"?: n}` 現在位置で保存（一つのトランザクション、下記） | 400 終了済み / 409 |
 | POST | `/api/checkpoints/{id}/restore` | 由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 由来不一致 |
 | POST | `/api/system/restart` | プロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 |
 | GET | `/api/export/records.jsonl` | 観測ログ（1 行 1 JSON、タイムライン全行） | 409 |
@@ -40,7 +40,10 @@
 
 * 操作対象のセッションはロック内で確定する。本文の `session_id` が現在のセッションと異なれば **409**
   （差し替え直前の画面から出た操作を新しいセッションに適用しない）。`session_id` 省略時は、ロック取得時点の
-  現在セッションが対象（差し替え前のセッションを保存することはない）。フロントエンドは常に `session_id` を送る。
+  現在セッションが対象（差し替え前のセッションを保存することはない）。
+* 本文の `rev` が現在のセッションのリビジョンと異なれば **409**（再監査 M03）。同じセッションでも、後方シークや
+  復元でタイムラインが書き換わった後に、古い画面から出た操作（速度変更・保存など）を現在の状態に適用しない。
+  `rev` 省略時は従来どおり検査しない（既存クライアント互換）。フロントエンドは常に `session_id` と、受信済みなら `rev` を送る。
 * `GET /api/session` と WebSocket の `status` は、ロック内で各操作の完了時に公開したスナップショットを返す。
   シーク等の実行途中の位置は見えない。
 
@@ -54,16 +57,28 @@
 
 * 保存は隠しステージングディレクトリ（`.<id>.staging-*`、ID としては無効な名前）に全メンバーとマニフェストを書き、
   fsync 後に改名する。中断した保存は一覧にも復元にも現れず、起動時に削除される。
-* マニフェスト形式 `nsad_control_checkpoint_v2`。必須：`files` が厳密に
+* マニフェスト形式 `nsad_control_checkpoint_v3`（再監査で v2 から更新。v1 / v2 は受理しない）。必須：`files` が厳密に
   `core.ckpt, phase2.ckpt, rates.pkl, adapter.json, timeline.jsonl, control.jsonl` で、各 `sha256`, `bytes`
-  （エンジン 2 本は `nsad_payload_sha256` も）を持つこと、`nsad.wheel_sha256` / `source_commit`、`state`（各メンバーの自己申告位置）。
-  ディレクトリに余分なファイルがあっても拒否。v1 は受理しない。
+  （エンジン 2 本は `nsad_payload_sha256` も）を持つこと、`nsad.wheel_sha256` / `source_commit`、`state`（各メンバーの自己申告位置）、
+  `seal`。`files` の各項目がオブジェクトでなければ拒否（再監査 M02：従来は HTTP 500）。ディレクトリに余分なファイルがあっても拒否。
+* **封印 `seal`**（再監査 C01）：`{"algorithm": "hmac-sha256", "key_id", "mac"}`。`seal` を除くマニフェスト全体
+  （各メンバーの `sha256`・`bytes`・`nsad_payload_sha256` を含む）の正規化 JSON に対する HMAC-SHA256。鍵は保存領域の
+  `state/checkpoint-seal.key`（32 バイト、0600、初回保存時に生成、チェックポイントには含めない）。別の保存からメンバーと
+  その検証項目を一緒に持ち込む、保存後に項目を書き換える、のいずれも封印の不一致で 400。pickle を開く前に検査する。
+* **NSAD ペイロード**（再監査 M02）：`core.ckpt` / `phase2.ckpt` の外装を読み、`sha256(payload_bytes)`・外装の `sha256`・
+  マニフェストの `nsad_payload_sha256` の 3 つが一致しなければ 400。
+* 受理検査中に内容が不正形式（型・欠落・pickle 破損等）と判明した場合も、すべて受理拒否（400）として返す。
 * 受理検査（すべて稼働セッションを変更する前）：① マニフェスト構造 ② NSAD 同一性（検証済み・ピン・導入 wheel・コミットの一致）
   ③ 配備マニフェスト ④ 各メンバーのサイズと SHA-256 ⑤ モデル同一性（マニフェストと、この配備が学習する参照の両方と一致）
   ⑥ **位置の相互整合**：前処理（`get_state()` の `last_id`・時刻・直前フレーム・途絶保留）、両エンジン
   （`operational_summary()` の `last_frame_id`・`last_timestamp`・`cumulative_valid_frames`・`n_comm_loss_events`、
   Phase 2 の `last_context_tag`・台帳）、有効観測時計の全エントリ、タイムライン（行番号・種別・入力フレーム・エポック）、
   途絶計画、制御ログが同一の入力位置を指すこと。個々のファイルハッシュが正しくても、別位置のメンバーが混ざれば 400。
+  ⑦ **履歴の整合**（再監査 C01）：各エンジンの `get_state_dict()` が持つ自分の履歴の集計 — 状態別処理件数 `op_counts`、
+  累積台帳 `cusum_state.frozen_cum_ledger`、累積 Stage 2／監査計算件数、リアルタイム／遡及ライフサイクルの診断数・通知数 —
+  がタイムラインの各行・各イベントから数えた値と一致すること。同じ行で保存した別シナリオのエンジン状態は、位置や時刻が
+  一致しても履歴が一致しないため、封印を作り直されても 400。
+* 受理順：構造 → メンバーのサイズと SHA-256 → 封印 → NSAD 同一性 → 配備 → NSAD ペイロード → 読込 → モデル同一性 → 位置 → 履歴。
 * シークに使う自動チェックポイントも同じ検査を通す。通らなければ使わず（制御ログ `auto_checkpoint_rejected`）、
   より古い基点またはエポック先頭から再演算する。
 

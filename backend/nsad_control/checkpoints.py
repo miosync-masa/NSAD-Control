@@ -13,17 +13,42 @@ the input position, the timeline and the outage plan.  Two rules follow.
   checkpoint whose members come from different positions is refused, even when
   every file hash matches its manifest.
 
-Nothing here reads a private engine attribute: positions come from the public
-``operational_summary()`` of each engine and ``get_state()`` of the
-preprocessor (``docs/nsad_field_mapping.md``).
+Acceptance runs in layers, each sufficient on its own for the mixes it covers
+(independent QA #2 re-audit, C01 / M02):
+
+1. **Structure** of the manifest, with a 4xx refusal for any malformed field.
+2. **Members**: exactly the required files, each with its recorded size and
+   SHA-256.
+3. **Seal**: an HMAC-SHA256, under a key kept in the storage root, over the
+   whole manifest (stream digest, position, every member digest).  A member
+   and its manifest entry copied from another checkpoint, or any edited
+   manifest field, breaks the seal.  It is checked before any member is
+   unpickled.
+4. **NSAD payload**: the digest NSAD wrote inside each engine file is
+   recomputed and must equal the manifest's declaration.
+5. **State content**: what every decoded member reports about its own history
+   must equal the timeline it is restored with: positions and clocks, and for
+   each engine the CUSUM cumulative ledger, the per-status operation counts,
+   the cumulative Stage 2 / audit work and the episode and notification totals
+   of both lifecycle channels.  Two streams at the same row differ here even
+   when their counters coincide.
+
+Positions come from the public ``operational_summary()`` of each engine and
+``get_state()`` of the preprocessor; the history totals come from the engine's
+public ``get_state_dict()`` for the pinned state formats only
+(``docs/nsad_field_mapping.md``).
 """
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import hmac
 import json
 import os
+import pickle
 import shutil
 import uuid
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -33,13 +58,18 @@ import numpy as np
 from .observer import ENGINES, PHASE2, ObservationHost, sha256_file
 from .provenance import runtime_provenance
 
-CHECKPOINT_FORMAT = "nsad_control_checkpoint_v2"
+CHECKPOINT_FORMAT = "nsad_control_checkpoint_v3"
 #: Members written by :meth:`ObservationHost.save`.
 HOST_FILES = ("core.ckpt", "phase2.ckpt", "rates.pkl", "adapter.json")
 #: A restorable checkpoint also carries the integrator's timeline and control log.
 SESSION_FILES = (*HOST_FILES, "timeline.jsonl", "control.jsonl")
 MANIFEST = "manifest.json"
 _ENGINE_FILES = {"core.ckpt", "phase2.ckpt"}
+#: Storage-local key of the checkpoint seal (created on first use, owner-only).
+SEAL_KEY_PATH = Path("state") / "checkpoint-seal.key"
+SEAL_ALGORITHM = "hmac-sha256"
+#: Engine state formats whose history totals acceptance knows how to read.
+STATE_FORMATS = {"core": "nsad_stateful_streaming_v3", "phase2": "nsad_phase2_context_streaming_v2"}
 
 
 class CheckpointRejected(ValueError):
@@ -130,7 +160,7 @@ def validate_manifest(manifest: Any, *, required_files: tuple[str, ...], name: s
                       ("stream", dict), ("epoch_id", int), ("rev", int), ("position", dict),
                       ("outages", list), ("outage_prefix", str), ("deployment", dict), ("files", dict),
                       ("identity", dict), ("execution", dict), ("ledger", dict), ("nsad", dict),
-                      ("state", dict)):
+                      ("state", dict), ("seal", dict)):
         _require(isinstance(manifest.get(key), kind) and (kind is not int or _is_int(manifest.get(key))),
                  failures, f"manifest field {key!r} is missing or not a {kind.__name__}")
     if failures:
@@ -142,7 +172,10 @@ def validate_manifest(manifest: Any, *, required_files: tuple[str, ...], name: s
              f"file list {sorted(files)} differs from the required set {sorted(required_files)}")
     for member in required_files:
         entry = files.get(member)
+        if member not in files:
+            continue  # reported by the set comparison above
         if not isinstance(entry, dict):
+            failures.append(f"{member}: verification entry is not an object")
             continue
         _require(_is_hex64(entry.get("sha256")), failures, f"{member}: sha256 missing or malformed")
         _require(_is_int(entry.get("bytes")) and entry["bytes"] >= 0, failures, f"{member}: byte size missing")
@@ -153,6 +186,10 @@ def validate_manifest(manifest: Any, *, required_files: tuple[str, ...], name: s
         _require(not extra, failures, f"{member}: unexpected verification fields {sorted(extra)}")
     position = manifest["position"]
     _require(_is_int(position.get("next_row")) and position["next_row"] >= 0, failures, "position.next_row")
+    stream = manifest["stream"]
+    for key in ("stream_id", "scenario", "stream_digest", "reference_digest"):
+        _require(isinstance(stream.get(key), str), failures, f"stream.{key} missing")
+    _require(isinstance(manifest["outage_prefix"], str), failures, "outage_prefix")
     for name_ in ENGINES:
         _require(isinstance(manifest["identity"].get(name_), dict)
                  and _is_hex64(manifest["identity"][name_].get("composite_sha256")), failures,
@@ -183,6 +220,85 @@ def verify_members(directory: Path, files: dict, required_files: tuple[str, ...]
             failures.append(f"checkpoint file {member} does not match its manifest")
     if failures:
         raise CheckpointRejected("checkpoint files rejected", failures)
+
+
+# ---------------------------------------------------------------------- seal
+def seal_key(storage: Path) -> bytes:
+    """The storage root's seal key, created once (32 random bytes, owner-only)."""
+    path = storage / SEAL_KEY_PATH
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            pass  # another writer created it first
+        else:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(os.urandom(32))
+                stream.flush()
+                os.fsync(stream.fileno())
+            _fsync_dir(path.parent)
+    key = path.read_bytes()
+    if len(key) != 32:
+        raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
+    return key
+
+
+def _sealed_body(manifest: dict) -> bytes:
+    body = {key: value for key, value in manifest.items() if key != "seal"}
+    # Normalise through JSON so that the in-memory manifest and the file agree.
+    return json.dumps(json.loads(json.dumps(body)), sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def seal_manifest(manifest: dict, key: bytes) -> dict:
+    """Bind every member, the stream and the position into one keyed digest."""
+    return {
+        "algorithm": SEAL_ALGORITHM,
+        "key_id": hashlib.sha256(key).hexdigest()[:16],
+        "mac": hmac.new(key, _sealed_body(manifest), hashlib.sha256).hexdigest(),
+    }
+
+
+def verify_seal(manifest: dict, key: bytes) -> None:
+    """Refuse a manifest whose members or metadata were combined or edited after the save."""
+    seal = manifest["seal"]
+    failures: list[str] = []
+    _require(set(seal) == {"algorithm", "key_id", "mac"} and seal.get("algorithm") == SEAL_ALGORITHM
+             and isinstance(seal.get("key_id"), str) and _is_hex64(seal.get("mac")), failures,
+             "seal is malformed")
+    if failures:
+        raise CheckpointRejected("checkpoint seal rejected", failures)
+    if seal["key_id"] != hashlib.sha256(key).hexdigest()[:16]:
+        raise CheckpointRejected("checkpoint seal rejected",
+                                 ["the checkpoint was sealed under another storage's key"])
+    if not hmac.compare_digest(seal["mac"], seal_manifest(manifest, key)["mac"]):
+        raise CheckpointRejected("checkpoint seal rejected", [
+            "the manifest or a member entry was combined from another save or edited after the save"])
+
+
+def verify_engine_payloads(directory: Path, files: dict) -> None:
+    """The NSAD payload digest declared in the manifest must be the one inside each engine file.
+
+    Run only after the seal has been verified: the envelope is unpickled here.
+    """
+    failures: list[str] = []
+    for member in sorted(_ENGINE_FILES):
+        try:
+            envelope = pickle.loads((directory / member).read_bytes())
+        except Exception as exc:  # noqa: BLE001 - any decoding failure refuses the checkpoint
+            failures.append(f"{member}: NSAD envelope is unreadable ({type(exc).__name__})")
+            continue
+        payload = envelope.get("payload_bytes") if isinstance(envelope, dict) else None
+        if not isinstance(payload, bytes):
+            failures.append(f"{member}: NSAD envelope carries no payload")
+            continue
+        actual = hashlib.sha256(payload).hexdigest()
+        _require(actual == envelope.get("sha256"), failures,
+                 f"{member}: NSAD payload differs from the digest inside its envelope")
+        _require(actual == files[member]["nsad_payload_sha256"], failures,
+                 f"{member}: NSAD payload differs from the digest declared in the manifest")
+    if failures:
+        raise CheckpointRejected("NSAD payload rejected", failures)
 
 
 def require_runtime_identity(manifest: dict) -> dict:
@@ -231,6 +347,56 @@ def state_positions(host: ObservationHost) -> dict:
                   "last_finite_time": rates["last_finite_time"], "pending_loss": rates["pending_loss"]},
         "engines": engines,
     }
+
+
+def _history_failures(host: ObservationHost, records: list[dict], name: str, losses: int,
+                      failures: list[str]) -> None:
+    """What an engine's state says about its own history must equal the timeline.
+
+    These totals are fed by every frame the engine processed, so a state taken
+    from another stream (or another position) at the same row disagrees even
+    when frame counters and clocks coincide.
+    """
+    state = host.engines[name].get_state_dict()
+    if state.get("format_version") != STATE_FORMATS[name]:
+        failures.append(f"{name} state format {state.get('format_version')!r} is not the pinned one")
+        return
+    frames = [record for record in records if record["kind"] == "frame"]
+    operations = Counter(record[name]["status"] for record in frames)
+    if losses:
+        operations["COMM_LOSS_GAP"] += losses
+    reported = {status: int(count) for status, count in sorted(state["op_counts"].items()) if count}
+    expected = dict(sorted(operations.items()))
+    _require(reported == expected, failures,
+             f"{name} engine's per-status counts {reported} differ from the timeline {expected}")
+
+    cusum = state["cusum_state"]
+    ledgers = [record[name]["ledger"] for record in frames if record[name]["ledger"] is not None]
+    expected_ledger = float(ledgers[-1]) if ledgers else 0.0
+    _require(float(cusum["frozen_cum_ledger"]).hex() == expected_ledger.hex(), failures,
+             f"{name} engine's cumulative ledger {float(cusum['frozen_cum_ledger'])!r} differs from the "
+             f"timeline {expected_ledger!r}")
+
+    gate2 = [record[name]["gate2"] or {} for record in frames]
+    if all(item.get("stage2_evaluations") is not None and item.get("audit_evaluations") is not None
+           for item in gate2):
+        stage2 = sum(item["stage2_evaluations"] for item in gate2)
+        audit = sum(item["audit_evaluations"] for item in gate2)
+        _require(int(cusum["cumulative_stage2_eval_frames"]) == stage2, failures,
+                 f"{name} engine's cumulative Stage 2 work differs from the timeline")
+        _require(int(cusum["cumulative_extra_audit_frames"]) == audit, failures,
+                 f"{name} engine's cumulative audit work differs from the timeline")
+
+    events = [event for record in records for event in record["events"] if event.get("engine") == name]
+    for channel, key in (("realtime", "lifecycle_realtime_state"), ("retrospective", "lifecycle_retro_v51_state")):
+        lifecycle = state[key]
+        episodes = sum(1 for event in events if event["type"] == "episode" and event.get("channel") == channel)
+        notices = sum(1 for event in events if event["type"] == "decision" and event.get("channel") == channel
+                      and event.get("emits_notification"))
+        _require(int(lifecycle["total_diagnosed_episodes"]) == episodes, failures,
+                 f"{name} engine's {channel} episode total differs from the timeline")
+        _require(int(lifecycle["total_emitted_notifications"]) == notices, failures,
+                 f"{name} engine's {channel} notification total differs from the timeline")
 
 
 def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, trace: Any,
@@ -316,6 +482,7 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
                         or not _same_float(clock.timestamps[k], record["timestamp"])):
                     failures.append(f"{name} valid clock entry {k} does not map to its timeline frame")
                     break
+        _history_failures(host, records, name, losses, failures)
         if name == PHASE2:
             expected_tag = None if last_observable is None else trace.tags[last_observable]
             _require(engine["last_context_tag"] == expected_tag, failures,
@@ -326,7 +493,7 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
                 _require(float(ledgers[-1]).hex() == engine["frozen_cumulative_ledger_hex"], failures,
                          "phase2 ledger differs from the timeline")
     if failures:
-        raise CheckpointRejected("checkpoint members stand at different positions", failures)
+        raise CheckpointRejected("checkpoint members disagree on their position or history", failures)
 
 
 def verify_identity(host: ObservationHost, manifest: dict, expected: dict[str, str]) -> None:

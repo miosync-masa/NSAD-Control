@@ -13,6 +13,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import pickle
 import re
 import shutil
 import time
@@ -33,11 +34,15 @@ from .checkpoints import (
     read_manifest,
     remove_stale_staging,
     require_runtime_identity,
+    seal_key,
+    seal_manifest,
     state_positions,
     transaction,
     validate_manifest,
+    verify_engine_payloads,
     verify_identity,
     verify_members,
+    verify_seal,
     verify_state,
 )
 from .incidents import IncidentLedger
@@ -429,6 +434,7 @@ class Session:
         with transaction(final) as staging:
             files = self.host.save(staging)
             manifest = self._manifest("auto", final.name, files)
+            manifest["seal"] = seal_manifest(manifest, seal_key(self.storage))
             validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
             (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.auto_checkpoints[self.next_row] = manifest
@@ -451,6 +457,7 @@ class Session:
                         stream.write(dumps(row) + "\n")
                 files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
             manifest = self._manifest(kind, checkpoint_id, files)
+            manifest["seal"] = seal_manifest(manifest, seal_key(self.storage))
             validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
             (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
@@ -462,8 +469,19 @@ class Session:
         """Accept a trusted local checkpoint only if all its members agree.
 
         Nothing outside the returned object is modified, so a refused restore
-        leaves the running session exactly as it was.
+        leaves the running session exactly as it was.  Any malformed content is
+        a refusal (4xx), never an internal error.
         """
+        try:
+            return cls._accept(checkpoint_id, storage)
+        except CheckpointRejected:
+            raise
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError, EOFError,
+                pickle.UnpicklingError) as exc:
+            raise CheckpointRejected(f"malformed checkpoint content ({type(exc).__name__}: {exc})") from exc
+
+    @classmethod
+    def _accept(cls, checkpoint_id: str, storage: Path) -> Session:
         if is_staging_name(checkpoint_id):
             raise CheckpointRejected("an unfinished save cannot be restored")
         directory = child_dir(storage / "checkpoints", checkpoint_id)
@@ -471,6 +489,8 @@ class Session:
             raise CheckpointRejected(f"no checkpoint {checkpoint_id!r} in trusted storage")
         manifest = read_manifest(directory)
         validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
+        verify_members(directory, manifest["files"], SESSION_FILES)
+        verify_seal(manifest, seal_key(storage))  # before anything is unpickled
         require_runtime_identity(manifest)
         scenario = SCENARIOS.get(manifest["stream"].get("scenario"))
         if scenario is None:
@@ -478,7 +498,7 @@ class Session:
         deployment = synthetic_deployment()
         if deployment.describe() != manifest["deployment"]:
             raise CheckpointRejected("the checkpoint was saved under a different deployment manifest")
-        verify_members(directory, manifest["files"], SESSION_FILES)
+        verify_engine_payloads(directory, manifest["files"])
         records = _read_jsonl(directory / "timeline.jsonl")
         control = _read_jsonl(directory / "control.jsonl")
         host = ObservationHost.load(deployment, directory, manifest["files"])
@@ -561,18 +581,21 @@ class Session:
             directory = self.session_dir / "auto" / f"{base:08d}"
             try:
                 validate_manifest(manifest, required_files=HOST_FILES, name=directory.name)
+                verify_members(directory, manifest["files"], HOST_FILES)
+                verify_seal(manifest, seal_key(self.storage))
                 require_runtime_identity(manifest)
                 if manifest["stream"]["stream_digest"] != self.stream_digest or int(manifest["epoch_id"]) \
                         != self.epoch_id or manifest["deployment"] != self.deployment.describe():
                     raise CheckpointRejected("auto checkpoint belongs to another stream or deployment")
-                verify_members(directory, manifest["files"], HOST_FILES)
+                verify_engine_payloads(directory, manifest["files"])
                 host = ObservationHost.load(self.deployment, directory, manifest["files"])
                 verify_identity(host, manifest, expected_identity(self.deployment))
                 verify_state(host, self.records[:base], next_row=base, trace=self.trace,
                              is_lost=self.is_lost, epoch_id=self.epoch_id)
                 if state_positions(host) != manifest["state"]:
                     raise CheckpointRejected("auto checkpoint member positions differ from its manifest")
-            except (CheckpointRejected, OSError, ValueError) as exc:
+            except (CheckpointRejected, OSError, ValueError, KeyError, TypeError, AttributeError,
+                    EOFError, pickle.UnpicklingError) as exc:
                 del self.auto_checkpoints[base]
                 self.log_control("auto_checkpoint_rejected", base_row=base, reason=str(exc))
                 continue

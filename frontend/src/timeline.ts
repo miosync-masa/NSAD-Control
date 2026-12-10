@@ -6,7 +6,7 @@
 // not exist yet at that point.  These helpers are pure (no React, no DOM) so that they
 // can be tested directly with `node --test`.
 
-import type { DecisionEvent, EngineName, EpisodeEvent, Gate2View, IncidentEvent } from "./types";
+import type { DecisionEvent, EngineName, EpisodeEvent, Gate2View, IncidentEvent, TimelineRecord } from "./types";
 
 export interface EpisodeEntry {
   key: string;
@@ -124,4 +124,31 @@ export function staleNotice(connected: boolean, lastRow: number | null, lastWall
   const row = lastRow === null ? "—" : String(lastRow);
   const wall = lastWall ? lastWall.replace("T", " ").slice(0, 19) + "Z" : "—";
   return `接続断 — 表示は履歴（最終受信 row ${row} · 返却 ${wall}）。現在の設備状態ではありません`;
+}
+
+/**
+ * Phase 2 alarm rows up to and including row `known`, split by the display-only
+ * transition window: the same basis as the session tallies, but at the inspected
+ * row instead of the whole session (an INSPECT view must not show later rows).
+ */
+export function phase2AlarmRowsAt(
+  records: readonly TimelineRecord[],
+  known: number,
+): { transition: number; steady: number; transitionRows: number; steadyRows: number } {
+  const out = { transition: 0, steady: 0, transitionRows: 0, steadyRows: 0 };
+  const last = Math.min(known, records.length - 1);
+  for (let row = 0; row <= last; row += 1) {
+    const record = records[row];
+    const view = record?.kind === "frame" ? record.phase2 : undefined;
+    if (!view?.observable) continue;
+    const alarm = view.status === "OBSERVED_ALARM" ? 1 : 0;
+    if (record.in_transition_window) {
+      out.transitionRows += 1;
+      out.transition += alarm;
+    } else {
+      out.steadyRows += 1;
+      out.steady += alarm;
+    }
+  }
+  return out;
 }

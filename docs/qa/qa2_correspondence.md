@@ -86,3 +86,42 @@
   同スクリプトは「起動拒否」を確認する形に変わる（`test_cli_refuses_a_non_loopback_bind` で同等を確認）。
 * `wheel_audit.sh` は wheel・ピン無変更のため再実行していない。
 * 従来の失敗記録・監査証拠（PR #2、`docs/screenshots/` ほか既存結果）は変更していない。
+
+## 6. 独立再監査（NO-GO）への対応
+
+再監査（[miosync-masa/NSAD-Control#4](https://github.com/miosync-masa/NSAD-Control/pull/4)、HEAD `923b475` に対し 14 件中 11 件解消）で
+残った C01・M02・M03 と、追加の Minor（D パネル集計）を直した。§1〜§5 の記録・証拠は残したまま、本節に追記する。
+NSAD 本体・数学・閾値・wheel ピンは変更していない。再監査のハーネス（PR #4 の `audit/reaudit/`）は無変更で使った。
+
+| ID | 再監査の指摘 | 修正 | 回帰試験 | 再監査ハーネス：`923b475` → 修正後 |
+|---|---|---|---|---|
+| **C01** | 同じ行で保存した別シナリオの CORE 状態（とその検証項目）を混ぜると受理され、直後の Stage 1 比 `0.04146→0.00932`、累積台帳 `5.76746→6.20268` | ① **封印**：マニフェスト全体（各メンバーの `sha256`・`bytes`・`nsad_payload_sha256` を含む）への HMAC-SHA256。鍵は保存領域 `state/checkpoint-seal.key`（0600、チェックポイント外）。pickle を開く前に検査 ② **履歴整合**：エンジン状態 `get_state_dict()` の状態別処理件数・累積台帳・累積 Stage 2／監査計算件数・診断数・通知数をタイムラインと照合（鍵を持つ者が封印を作り直しても拒否）。形式 v3 | `test_unsealed_combination_is_refused_by_the_seal`、`test_missing_or_forged_seal_is_refused`、`test_engine_state_from_another_scenario_at_the_same_row_is_refused`（core／phase2、封印を作り直した上で拒否）、既存の混在試験も封印を作り直して内容層で拒否されることを確認 | `other_stream_core` **200**（Stage 1 比・台帳が変化）→ **400**、稼働状態不変。他 7 種の混在も 400 |
+| **M02** | 実体と異なる `nsad_payload_sha256` を宣言しても受理／検証項目の型不正で HTTP 500 | エンジンファイルの外装から `sha256(payload_bytes)` を再計算し、外装・マニフェストと 3 者一致を要求。`files` 項目がオブジェクトでなければ拒否。受理検査中の不正形式（型・欠落・pickle 破損）はすべて 400 | `test_declared_payload_digest_must_match_the_engine_file`、`test_malformed_member_entry_is_a_rejection_not_a_crash`、`test_malformed_checkpoint_is_refused_over_http_with_400` | `wrong_engine_payload_digest` **200**（稼働状態変化）→ **400**、`malformed_member_entry` **500** → **400** |
+| **M03** | 同一セッションの旧リビジョンを指定した速度変更が受理され、設定が変化 | 本文の `rev` をロック内で現在値と照合し、不一致は 409 で何も変えない（`rev` 省略は従来どおり）。画面は受信済みの `rev` を常に送る（`store.ts` `commandTarget()`） | `test_stale_revision_commands_are_refused_and_change_nothing`（再生・一時停止・シーク・速度・途絶・保存の 6 操作、現在の `rev` は受理） | `revision_target` **200**・速度 8→32 → **409**・速度 8 のまま |
+| Minor | load_switch row 3 の INSPECT で D パネルの警報行 遷移/定常がセッション全体の `73 / 21` | 表示中の行までのタイムラインから数える（`timeline.ts` `phase2AlarmRowsAt`）。見出しに「row N まで」、ツールチップに母数を表示 | `timeline.test.ts`：D panel alarm rows are counted up to the inspected row | ブラウザ `early_inspect_transition_tally` **`73 / 21`** → **`0 / 0`**（row 3 までの実警報行 0） |
+
+### 6.1 再監査ハーネスの実行（Standard、本ホスト）
+
+| ハーネス | 結果 | 証拠 |
+|---|---|---|
+| `operations.py`（修正前 `923b475`） | 3 件を再現：`other_stream_core` 200、`wrong_engine_payload_digest` 200、`malformed_member_entry` 500、`revision_target` 200 | [`before-923b475-operations-standard.json`](qa2/reaudit/before-923b475-operations-standard.json)（500 のトレースバックは [`.log`](qa2/reaudit/before-923b475-operations-standard.log)） |
+| `operations.py`（修正後） | 混在 8 種・マニフェスト 6 種すべて 400 かつ稼働状態不変、`revision_target` 409。アクセス境界・正規位置の復元・リビジョン・同時実行・中断は修正前と同一 | [`after-operations-standard.json`](qa2/reaudit/after-operations-standard.json) |
+| `matrix.py`（基準 `a102b11` ↔ 修正後、独立オラクル） | exit 0。両経路とも 7 シナリオ **7,707 レコード・92,445 比較**が一致、基準との差は m02 の派生メタデータのみ（comm_loss 22、full_tour 14 項目）、Gate 2「作業 0・Stage 2 正値」6 件 | [`after-matrix-standard.json`](qa2/reaudit/after-matrix-standard.json) |
+| `browser.cjs`（実 Chromium、修正後） | exit 0、ページエラー 0。D パネル row 3 は `0 / 0`、row 432 の Stage 2 表示は従来どおり | [`after-browser-standard.json`](qa2/reaudit/after-browser-standard.json)、[`after-stage2-row432.jpg`](qa2/reaudit/after-stage2-row432.jpg) |
+| `scripts/qa2_resealed_mix.py`（追加） | 再監査と同じ混在を、**封印を鍵で作り直した上で** HTTP から復元：8 種すべて 400・稼働状態不変、正規の復元は 200。`other_stream_core` の拒否理由は「core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702」（再監査の観測値そのもの） | [`after-resealed-mixes.json`](qa2/reaudit/after-resealed-mixes.json) |
+
+再監査ハーネスの混在は、メンバーと一緒にマニフェストの検証項目も持ち込むため、修正後は**封印**で拒否される。内容層
+（位置・履歴）が単独でも拒否することは、封印を作り直す上記スクリプトと回帰試験で示した。マトリクスの基準は再監査と
+同じ `a102b11`。最初に `923b475` を基準にした試行は、両者とも m02 を含むためハーネスの「m02 のみ」比較の前提外となり、
+comm_loss row 303 で停止した（exit 1、[`failed-baseline-923b475-matrix.log`](qa2/reaudit/failed-baseline-923b475-matrix.log)。製品の不一致ではなく比較元の選択誤り）。
+
+全体は **74 passed**（既存 59 ＋ 新規 15。既存試験の期待値は維持、封印導入に伴い混在試験は封印を作り直す補助を通す）、
+ruff・`tsc`・`npm test`（7）・`npm run build` も成功。実 Optimized は本ホストで実行できない（§5 と同じ）。
+
+### 6.2 既知の制約（新たに生じるもの）
+
+* 封印の鍵は保存領域ごと。チェックポイントを別の保存領域へコピーしても受理しない（再保存が必要）。鍵を消すと既存の
+  保存はすべて受理されない（拒否されるだけで、稼働状態は変わらない）。
+* v2 以前の保存は受理しない（`nsad_control_checkpoint_v3`）。
+* 鍵を読める者は封印を作り直せる。その場合も履歴整合で拒否するが、エンジン状態のうちタイムラインに対応記録が無い
+  内部値（`x_hist`、CUSUM のリング）は照合していない。

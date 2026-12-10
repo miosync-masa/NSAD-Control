@@ -1,6 +1,7 @@
 import type { Meta, Status, TimelineRecord } from "../types";
 import type { TagSwitch } from "../store";
 import { flag, num, rowStatus } from "../format";
+import { phase2AlarmRowsAt } from "../timeline";
 import { KV, Panel } from "./Panel";
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 }
 
 /** D. Phase 2: command-conditioned observation, HOLD and the side-by-side comparison with the core. */
-export function Phase2({ records, meta, status, focus, switches, onRow }: Props) {
+export function Phase2({ records, meta, focus, switches, onRow }: Props) {
   const record = records[focus];
   const core = record?.kind === "frame" ? record.core : undefined;
   const p2 = record?.kind === "frame" ? record.phase2 : undefined;
@@ -21,7 +22,10 @@ export function Phase2({ records, meta, status, focus, switches, onRow }: Props)
   const hold = p2?.status === "CONTEXT_UNSEEN_OR_THIN_HOLD";
   const sCore = rowStatus(record, "core");
   const sP2 = rowStatus(record, "phase2");
-  const tallies = status?.session?.tallies;
+  // Counted up to the inspected row, not the session totals (re-audit Minor: INSPECT must
+  // not show alarm rows that had not been returned yet).
+  // Not memoised: the record array is mutated in place by rewinds, so identity is no key.
+  const alarms = phase2AlarmRowsAt(records, focus);
   const window = meta?.transition_window_rows ?? 60;
   const regimeTag = p2?.gate1.regime !== null && p2?.gate1.regime !== undefined
     ? meta?.boundaries.phase2.regime_to_tag?.[String(p2.gate1.regime)] : undefined;
@@ -63,7 +67,8 @@ export function Phase2({ records, meta, status, focus, switches, onRow }: Props)
         <KV k="切替後経過行" v={record?.rows_since_supported_switch ?? "—"} />
         <KV k={`遷移窓 (${window}行)`} v={record?.in_transition_window ? "遷移窓内" : "定常"} tone={record?.in_transition_window ? "hold" : undefined}
           title="エンジンには切替直後のデバウンスがない（仕様 §10.10/10.11）。表示上の集計区分のみ。" />
-        <KV k="Phase 2 警報行 遷移/定常" v={tallies ? `${tallies.phase2.transition_window_alarm_rows ?? 0} / ${tallies.phase2.steady_alarm_rows ?? 0}` : "—"} />
+        <KV k={`Phase 2 警報行 遷移/定常 (row ${focus}まで)`} v={record ? `${alarms.transition} / ${alarms.steady}` : "—"}
+          title={`row 0–${focus} の観測可能行のうち OBSERVED_ALARM の行数（遷移窓内 ${alarms.transitionRows} 行 / 定常 ${alarms.steadyRows} 行中）`} />
       </div>
       <table className="compare">
         <thead><tr><th>同一入力 row {focus}</th><th>CORE (K=3)</th><th>PHASE 2</th></tr></thead>

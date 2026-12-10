@@ -29,9 +29,14 @@ class StartRequest(BaseModel):
 
 
 class Targeted(BaseModel):
-    """``session_id``: the session the client is acting on; a stale one is refused (409)."""
+    """``session_id`` / ``rev``: the session and timeline revision the client is acting on.
+
+    A command naming a session that is no longer active, or an older revision of
+    the active one, is refused (409) and changes nothing.
+    """
 
     session_id: str | None = None
+    rev: int | None = None
 
 
 class PlayRequest(Targeted):
@@ -133,23 +138,23 @@ def create_app(storage: Path | None = None) -> FastAPI:
 
     @app.post("/api/session/play")
     async def session_play(body: PlayRequest) -> dict:
-        return await guard(runner.play)(body.speed, body.session_id)
+        return await guard(runner.play)(body.speed, body.session_id, body.rev)
 
     @app.post("/api/session/pause")
     async def session_pause(body: Targeted | None = None) -> dict:
-        return await guard(runner.pause)(body.session_id if body else None)
+        return await guard(runner.pause)(body.session_id if body else None, body.rev if body else None)
 
     @app.post("/api/session/speed")
     async def session_speed(body: SpeedRequest) -> dict:
-        return await guard(runner.set_speed)(body.speed, body.session_id)
+        return await guard(runner.set_speed)(body.speed, body.session_id, body.rev)
 
     @app.post("/api/session/seek")
     async def session_seek(body: SeekRequest) -> dict:
-        return await guard(runner.seek)(body.row, body.session_id)
+        return await guard(runner.seek)(body.row, body.session_id, body.rev)
 
     @app.post("/api/session/comm-loss")
     async def session_comm_loss(body: CommLossRequest) -> dict:
-        return await guard(runner.set_comm_loss)(body.active, body.session_id)
+        return await guard(runner.set_comm_loss)(body.active, body.session_id, body.rev)
 
     @app.get("/api/session/records")
     async def session_records(start: int = Query(0, ge=0), end: int | None = Query(None, ge=0)) -> dict:
@@ -175,7 +180,8 @@ def create_app(storage: Path | None = None) -> FastAPI:
 
     @app.post("/api/checkpoints")
     async def checkpoint_save(body: Targeted | None = None) -> dict:
-        return await guard(runner.save_checkpoint)(body.session_id if body else None)
+        return await guard(runner.save_checkpoint)(body.session_id if body else None,
+                                             body.rev if body else None)
 
     @app.post("/api/checkpoints/{checkpoint_id}/restore")
     async def checkpoint_restore(checkpoint_id: str) -> dict:
