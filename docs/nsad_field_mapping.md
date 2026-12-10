@@ -79,3 +79,10 @@
 | `lifecycle_realtime_state` / `lifecycle_retro_v51_state` の `total_diagnosed_episodes`・`total_emitted_notifications` | 該当エンジン・チャネルの `episode` イベント数、`emits_notification` の `decision` イベント数 |
 
 `x_hist` や CUSUM のリングバッファは前処理後の内部値で、タイムラインに対応する記録が無いため照合に使わない。
+
+### 再演算照合で比べる状態（独立再々監査 C01）
+
+集計値の照合に加え、復元時は `get_state_dict()` の**全体**（両エンジン）、前処理 `get_state()`、統合側の有効観測時計を、
+同じ入力を行 0 から再演算した結果とビット単位で比べる（`checkpoints.state_fingerprint`）。読取と公開 API による再演算のみで、
+NSAD の状態への書込は無い。状態内に入れ子の pickle として格納された部分（ライフサイクルのリングバッファ等）は、復号した
+中身を比べる。

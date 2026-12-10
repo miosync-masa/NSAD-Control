@@ -30,12 +30,14 @@ from .checkpoints import (
     MANIFEST,
     SESSION_FILES,
     CheckpointRejected,
+    ensure_seal_key,
     is_staging_name,
     read_manifest,
     remove_stale_staging,
     require_runtime_identity,
     seal_key,
     seal_manifest,
+    state_fingerprint,
     state_positions,
     transaction,
     validate_manifest,
@@ -172,6 +174,9 @@ class Session:
         #: Outage intervals ``[first_lost_row, first_delivered_row | None, source]``.
         self.outages: list[list[Any]] = [[a, b, "scenario"] for a, b in scenario.outages]
         self.auto_checkpoints: dict[int, dict] = {}
+        #: Bit-exact state fingerprints of the auto checkpoints this process saved, held only in
+        #: memory: a seek base must decode to exactly the state that was saved (re-check C01).
+        self._auto_fingerprints: dict[int, dict[str, str]] = {}
         self.pending_continuity: dict[str, float] = {}
         self.restored_from: dict | None = None
         self.created_utc = utc_now()
@@ -326,28 +331,53 @@ class Session:
             count -= 1
         return produced
 
+    def _source_record(self, host: ObservationHost, row: int) -> dict:
+        """Feed source row ``row`` (a frame or a silent row) to ``host``; the engines' record."""
+        if self.is_lost(row):
+            events: list[dict] = []
+            silent = row - (self._last_delivered_row if self._last_delivered_row is not None else -1)
+            first = silent == self.threshold_rows
+            repeat = silent > self.threshold_rows and (silent - self.threshold_rows) % HEARTBEAT_PERIOD_ROWS == 0
+            if self._last_delivered_row is not None and (first or repeat):
+                events = host.notify_comm_loss(float(self.trace.timestamps[row]), reason="receiver_timeout")
+            return {"seq": row, "row": row, "kind": "lost", "origin": self.scenario.origin,
+                    # The receiver's own clock: when the frame was due, not a measurement.
+                    "expected_timestamp": float(self.trace.timestamps[row]),
+                    "rows_silent": silent, "events": events}
+        record = host.step(row, self.trace.values[row], self.trace.tags[row],
+                           int(self.trace.frame_ids[row]), float(self.trace.timestamps[row]))
+        record.update(seq=row, kind="frame", origin=self.scenario.origin)
+        return record
+
+    def replay(self, upto: int) -> tuple[ObservationHost, list[dict]]:
+        """Recompute rows ``[0, upto)`` of this stream and outage plan from the epoch start.
+
+        Nothing of this session changes: the replay runs on a fresh host and the
+        integrator-side accounting is reset before and after.  NSAD is
+        deterministic for a given input order (chunk size 1), so a genuine
+        checkpoint at ``upto`` carries exactly this host state and these records.
+        """
+        host = ObservationHost.start(self.deployment, self.references())
+        records: list[dict] = []
+        self._reset_derived()
+        try:
+            for row in range(upto):
+                record = self._source_record(host, row)
+                record["epoch_id"] = self.epoch_id
+                self._absorb(record, annotate=True)
+                records.append(record)
+        finally:
+            self._rebuild_derived()
+        return host, records
+
     def _advance_one(self) -> dict:
         row = self.next_row
         if row >= self.rows:
             record = {"seq": row, "row": row, "kind": "end", "origin": self.scenario.origin,
                       "events": self.host.flush()}
             self.finished = True
-        elif self.is_lost(row):
-            events: list[dict] = []
-            silent = row - (self._last_delivered_row if self._last_delivered_row is not None else -1)
-            first = silent == self.threshold_rows
-            repeat = silent > self.threshold_rows and (silent - self.threshold_rows) % HEARTBEAT_PERIOD_ROWS == 0
-            if self._last_delivered_row is not None and (first or repeat):
-                events = self.host.notify_comm_loss(float(self.trace.timestamps[row]),
-                                                    reason="receiver_timeout")
-            record = {"seq": row, "row": row, "kind": "lost", "origin": self.scenario.origin,
-                      # The receiver's own clock: when the frame was due, not a measurement.
-                      "expected_timestamp": float(self.trace.timestamps[row]),
-                      "rows_silent": silent, "events": events}
         else:
-            record = self.host.step(row, self.trace.values[row], self.trace.tags[row],
-                                    int(self.trace.frame_ids[row]), float(self.trace.timestamps[row]))
-            record.update(seq=row, kind="frame", origin=self.scenario.origin)
+            record = self._source_record(self.host, row)
         record["returned_wall_utc"] = utc_now()
         record["epoch_id"] = self.epoch_id
         self._absorb(record, annotate=True)
@@ -356,10 +386,20 @@ class Session:
         if record["kind"] == "frame" and self.pending_continuity:
             self._check_continuity(record)
         if record["kind"] != "end":
+            # Saves made while advancing are a side duty of the row: a failed save is recorded and
+            # the row stays processed, so the timeline and the published state never part ways.
             if self.next_row in self.scenario.checkpoint_rows and not self._has_scripted(self.next_row):
-                self.save_checkpoint(kind="scripted")
+                try:
+                    self.save_checkpoint(kind="scripted")
+                except (OSError, ValueError) as exc:  # CheckpointRejected is a ValueError
+                    self.log_control("checkpoint_save_failed", kind="scripted", reason=str(exc))
             if self.next_row % AUTO_CHECKPOINT_ROWS == 0:
-                self._save_auto()
+                try:
+                    self._save_auto()
+                except (OSError, ValueError) as exc:
+                    self.auto_checkpoints.pop(self.next_row, None)
+                    self._auto_fingerprints.pop(self.next_row, None)
+                    self.log_control("auto_checkpoint_failed", base_row=self.next_row, reason=str(exc))
         return record
 
     def _has_scripted(self, row: int) -> bool:
@@ -426,6 +466,13 @@ class Session:
                      "wheel_sha256": provenance.get("installed_wheel_sha256")},
         }
 
+    def _save_key(self) -> bytes:
+        key, replaced = ensure_seal_key(self.storage)
+        if replaced is not None:
+            self.log_control("seal_key_replaced", damaged_key_moved_to=replaced,
+                             note="checkpoints sealed with the damaged key stay refused")
+        return key
+
     def _save_auto(self) -> None:
         root = self.session_dir / "auto"
         final = root / f"{self.next_row:08d}"
@@ -434,10 +481,11 @@ class Session:
         with transaction(final) as staging:
             files = self.host.save(staging)
             manifest = self._manifest("auto", final.name, files)
-            manifest["seal"] = seal_manifest(manifest, seal_key(self.storage))
+            manifest["seal"] = seal_manifest(manifest, self._save_key())
             validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
             (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.auto_checkpoints[self.next_row] = manifest
+        self._auto_fingerprints[self.next_row] = state_fingerprint(self.host)
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
         """Save the whole stream state at this input position as one transaction."""
@@ -457,7 +505,7 @@ class Session:
                         stream.write(dumps(row) + "\n")
                 files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
             manifest = self._manifest(kind, checkpoint_id, files)
-            manifest["seal"] = seal_manifest(manifest, seal_key(self.storage))
+            manifest["seal"] = seal_manifest(manifest, self._save_key())
             validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
             (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
@@ -522,6 +570,7 @@ class Session:
         if [entry.get("index") for entry in control] != list(range(len(control))) or any(
                 not isinstance(entry.get("row"), int) or entry["row"] > next_row for entry in control):
             raise CheckpointRejected("the control log does not end at the checkpointed position")
+        session._verify_against_replay(host, records, next_row)
         session.records = records
         session.control_log = control
         session.next_row = next_row
@@ -529,24 +578,35 @@ class Session:
         session.known_revs = {session.rev}
         session.rewinds = [(session.rev, 0)]
         session._rebuild_derived()
-        session._load_auto_index()
+        # Auto checkpoints left on disk by an earlier process are not seek bases: only states
+        # whose fingerprint this process holds in memory are (a rewind before the restored row
+        # replays from the epoch start instead).  Unfinished auto saves are cleaned up.
+        if (session.session_dir / "auto").is_dir():
+            remove_stale_staging(session.session_dir / "auto")
         session._report_restore(manifest)
         return session
 
-    def _load_auto_index(self) -> None:
-        root = self.session_dir / "auto"
-        if not root.is_dir():
-            return
-        remove_stale_staging(root)
-        for directory in sorted(root.iterdir()):
-            if not directory.is_dir() or not directory.name.isdigit():
-                continue
-            try:
-                manifest = read_manifest(directory)
-                validate_manifest(manifest, required_files=HOST_FILES, name=directory.name)
-            except CheckpointRejected:
-                continue  # from an older format or damaged: never a seek base
-            self.auto_checkpoints[int(manifest["position"]["next_row"])] = manifest
+    def _verify_against_replay(self, host: ObservationHost, records: list[dict], next_row: int) -> None:
+        """The decoded state and the timeline must be exactly this stream's at ``next_row``.
+
+        Summary counters can coincide between streams (e.g. two streams at row 3
+        with equal history totals), so the full state is compared bit for bit with
+        a deterministic replay of the pinned input stream and outage plan.  This
+        does not depend on the seal key: a re-sealed state of another stream is
+        refused here (independent re-check, C01).
+        """
+        replay_host, replay_records = self.replay(next_row)
+        expected, found = state_fingerprint(replay_host), state_fingerprint(host)
+        differing = [name for name in expected if expected[name] != found[name]]
+        if differing:
+            raise CheckpointRejected(
+                f"checkpoint state is not this stream's state at row {next_row}: "
+                f"{', '.join(differing)} differ from a replay of the stream to that row")
+        if len(records) != len(replay_records):
+            raise CheckpointRejected("the timeline length differs from a replay of the stream")
+        for saved, replayed in zip(records, replay_records, strict=True):
+            if _comparable(saved) != _comparable(replayed):
+                raise CheckpointRejected(f"timeline row {saved.get('row')} differs from a replay of the stream")
 
     def _report_restore(self, manifest: dict) -> None:
         integrity = self.host.integrity()
@@ -565,8 +625,9 @@ class Session:
             "identity_match": identity,
             "phase2_ledger_bit_identical": live_hex == manifest["ledger"]["phase2_engine_hex"],
             "wheel_sha256_match": provenance.get("installed_wheel_sha256") == manifest["nsad"]["wheel_sha256"],
-            "accepted_after": ["manifest_schema", "nsad_identity", "member_hashes", "model_identity",
-                               "member_positions", "timeline_continuity"],
+            "accepted_after": ["manifest_schema", "member_hashes", "seal", "nsad_identity", "nsad_payload",
+                               "model_identity", "member_positions", "state_history", "stream_replay",
+                               "timeline_continuity"],
         }
         self.log_control("restored", **self.restored_from)
 
@@ -594,6 +655,11 @@ class Session:
                              is_lost=self.is_lost, epoch_id=self.epoch_id)
                 if state_positions(host) != manifest["state"]:
                     raise CheckpointRejected("auto checkpoint member positions differ from its manifest")
+                saved = self._auto_fingerprints.get(base)
+                if saved is None:
+                    raise CheckpointRejected("auto checkpoint was not saved by this process")
+                if state_fingerprint(host) != saved:
+                    raise CheckpointRejected("auto checkpoint state differs from the state this process saved")
             except (CheckpointRejected, OSError, ValueError, KeyError, TypeError, AttributeError,
                     EOFError, pickle.UnpicklingError) as exc:
                 del self.auto_checkpoints[base]
@@ -707,6 +773,14 @@ def expected_identity(deployment: Deployment) -> dict[str, str]:
         integrity = host.integrity()
         _IDENTITY_CACHE[key] = {name: integrity[name]["fingerprint"]["composite_sha256"] for name in ENGINES}
     return _IDENTITY_CACHE[key]
+
+
+#: Record fields that legitimately differ between two computations of the same row.
+VOLATILE_RECORD_FIELDS = ("returned_wall_utc", "latency_ms")
+
+
+def _comparable(record: dict) -> str:
+    return dumps({key: value for key, value in record.items() if key not in VOLATILE_RECORD_FIELDS})
 
 
 def _read_jsonl(path: Path) -> list[dict]:

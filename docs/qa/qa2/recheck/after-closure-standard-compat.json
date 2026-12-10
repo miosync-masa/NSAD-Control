@@ -1,0 +1,97 @@
+{
+  "route": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "previous_row110": {
+    "without_reseal": {
+      "http": 400,
+      "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+      "state_unchanged": true
+    },
+    "with_reseal": {
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702",
+      "state_unchanged": true
+    },
+    "genuine_restore_after_fixture": 200
+  },
+  "metadata": {
+    "resealed_payload_digest_mismatch": {
+      "http": 400,
+      "detail": "NSAD payload rejected: core.ckpt: NSAD payload differs from the digest declared in the manifest",
+      "state_unchanged": true
+    },
+    "member_entry_null": {
+      "http": 400,
+      "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+      "state_unchanged": true
+    },
+    "member_entry_array": {
+      "http": 400,
+      "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+      "state_unchanged": true
+    }
+  },
+  "mutators": {
+    "old_revision": 4,
+    "new_revision": 5,
+    "rejections": {
+      "/api/session/play": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/pause": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/speed": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/seek": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/comm-loss": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/checkpoints": {
+        "http": 409,
+        "snapshot_unchanged": true
+      }
+    },
+    "current_revision_accepted": true
+  },
+  "fresh_key_mode": "0o600",
+  "initial_prefix_row3": {
+    "without_reseal": {
+      "http": 400,
+      "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+      "state_unchanged": true
+    },
+    "with_reseal": {
+      "http": 400,
+      "detail": "checkpoint state is not this stream's state at row 3: core differ from a replay of the stream to that row",
+      "state_unchanged": true
+    },
+    "genuine_restore_after_fixture": 200
+  },
+  "interrupted_first_key": {
+    "stage": "first key being created; key bytes not yet written",
+    "key_size_after_kill": null,
+    "key_mode": null,
+    "published_checkpoints_on_restart": [],
+    "manual_save_after_restart": {
+      "http": 200,
+      "detail": null
+    },
+    "forward_seek_through_first_auto_save": {
+      "http": 200,
+      "detail": null
+    },
+    "published_status_head": 201,
+    "records_head": 201
+  }
+}

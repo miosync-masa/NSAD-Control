@@ -290,7 +290,10 @@ def test_malformed_member_entry_is_a_rejection_not_a_crash(storage, entry):
 
 
 def test_seal_key_is_private_and_stable(storage):
-    key = ck.seal_key(storage)
+    with pytest.raises(CheckpointRejected, match="no seal key"):
+        ck.seal_key(storage)  # reading never creates a key
+    key, replaced = ck.ensure_seal_key(storage)
+    assert replaced is None
     path = storage / ck.SEAL_KEY_PATH
     assert len(key) == 32 and ck.seal_key(storage) == key
     assert path.stat().st_mode & 0o777 == 0o600
@@ -319,3 +322,145 @@ def test_malformed_checkpoint_is_refused_over_http_with_400(storage):
             assert client.get("/api/session").json()["session"] == before
         path.write_text(original)
         assert client.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 200
+
+
+# ------------------------------------------------------- independent re-check
+
+
+@pytest.mark.parametrize("member", ["core.ckpt", "phase2.ckpt", "rates.pkl", "adapter.json", "timeline.jsonl"])
+def test_resealed_state_of_another_stream_with_equal_totals_is_refused(storage, member):
+    """Re-check C01: at row 3 both streams' positions and history totals coincide; the member,
+    re-hashed and re-sealed with the storage key, is refused by the same-stream replay."""
+    _, (normal,) = _save_at(storage, "normal", [3])
+    _, (foreign,) = _save_at(storage, "structural_deviation", [3])
+    if (_directory(storage, foreign) / member).read_bytes() == (_directory(storage, normal) / member).read_bytes():
+        # Same bytes in both streams (the adapter's clocks at row 3): the swap changes nothing.
+        _swap_member(storage, foreign, normal, member)
+        assert Session.restore(normal["checkpoint_id"], storage).next_row == 3
+        return
+    _swap_member(storage, foreign, normal, member)
+    with pytest.raises(CheckpointRejected) as refused:
+        Session.restore(normal["checkpoint_id"], storage)
+    if member == "core.ckpt":  # the re-check's case: nothing but the replay tells them apart
+        assert "replay of the stream" in str(refused.value)
+
+
+def test_genuine_checkpoints_equal_a_replay_of_their_stream(storage):
+    """No false refusal: genuine saves (incl. an operator outage and a restored session) are accepted."""
+    session = Session.start("comm_loss", storage)
+    session.advance(150)
+    session.set_comm_loss(True)
+    session.advance(40)
+    session.set_comm_loss(False)
+    session.advance(30)
+    first = session.save_checkpoint()
+    restored = Session.restore(first["checkpoint_id"], storage)
+    assert restored.restored_from["accepted_after"][-2:] == ["stream_replay", "timeline_continuity"]
+    restored.advance(377)
+    second = restored.save_checkpoint()
+    again = Session.restore(second["checkpoint_id"], storage)
+    assert ck.state_fingerprint(again.host) == ck.state_fingerprint(restored.host)
+
+
+def test_auto_checkpoint_state_must_equal_what_this_process_saved(storage):
+    session = Session.start("normal", storage)
+    session.advance(450)
+    foreign = Session.start("structural_deviation", storage / "other")
+    foreign.advance(400)
+    auto = session.session_dir / "auto" / "00000400"
+    shutil.copyfile(foreign.session_dir / "auto" / "00000400" / "core.ckpt", auto / "core.ckpt")
+    manifest = json.loads((auto / "manifest.json").read_text())
+    manifest["files"]["core.ckpt"] = dict(foreign.auto_checkpoints[400]["files"]["core.ckpt"])
+    manifest["seal"] = ck.seal_manifest(manifest, ck.seal_key(storage))
+    session.auto_checkpoints[400] = manifest
+    result = session.seek(430)
+    assert result["restored_row"] == 200
+    assert any(e["type"] == "auto_checkpoint_rejected" and e["base_row"] == 400 for e in session.control_log)
+
+
+# ------------------------------------------------------------ seal key lifecycle
+
+
+def test_interrupted_first_key_creation_never_publishes_a_partial_key(storage, tmp_path):
+    """Re-check Major: SIGKILL while the first key is being created (as in the re-check harness)."""
+    import signal
+    import subprocess
+    import sys
+    import time
+
+    marker = tmp_path / "marker"
+    child = subprocess.Popen([sys.executable, "-c", f"""
+import os, signal
+from pathlib import Path
+from nsad_control import checkpoints
+from nsad_control.session import Session
+storage, marker = Path({str(storage)!r}), Path({str(marker)!r})
+session = Session.start("normal", storage)
+session.advance(30)
+random = checkpoints.os.urandom
+def paused(size):
+    if size == 32:
+        marker.write_text("before the key bytes")
+        signal.pause()
+    return random(size)
+checkpoints.os.urandom = paused
+session.save_checkpoint()
+"""])
+    try:
+        deadline = time.monotonic() + 60
+        while not marker.exists():
+            assert child.poll() is None and time.monotonic() < deadline
+            time.sleep(0.05)
+    finally:
+        child.kill()
+        assert child.wait(timeout=15) == -signal.SIGKILL  # killed mid-creation, not finished
+    key = storage / ck.SEAL_KEY_PATH
+    assert not key.exists()  # only a temporary existed when the process died
+    assert list(key.parent.glob(".checkpoint-seal.key.*.tmp"))
+    from fastapi.testclient import TestClient
+
+    from nsad_control.app import create_app
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as c:
+        assert not list(key.parent.glob(".checkpoint-seal.key.*.tmp"))
+        assert key.stat().st_size == 32 and key.stat().st_mode & 0o777 == 0o600
+        c.post("/api/session/start", json={"scenario": "normal"})
+        assert c.post("/api/checkpoints", json={}).status_code == 200
+        assert c.post("/api/session/seek", json={"row": 201}).status_code == 200
+        assert c.get("/api/session").json()["session"]["head"] == c.get("/api/session/records").json()["head"]
+
+
+def test_damaged_key_is_replaced_for_saving_and_lost_key_keeps_old_saves_refused(storage):
+    _, (saved,) = _save_at(storage, "normal", [40])
+    key = storage / ck.SEAL_KEY_PATH
+    key.write_bytes(b"")  # what an interrupted first save of an earlier version left behind
+    with pytest.raises(CheckpointRejected, match="damaged"):
+        Session.restore(saved["checkpoint_id"], storage)
+    runner = Runner(storage)
+    assert runner.seal_key_replaced and (key.parent / runner.seal_key_replaced).exists()
+    with pytest.raises(CheckpointRejected, match="seal"):
+        Session.restore(saved["checkpoint_id"], storage)  # sealed with the old key: stays refused
+    _, (fresh,) = _save_at(storage, "normal", [41])
+    assert Session.restore(fresh["checkpoint_id"], storage).next_row == 41
+    key.unlink()  # a lost key is never silently recreated on the restore path
+    with pytest.raises(CheckpointRejected, match="no seal key"):
+        Session.restore(fresh["checkpoint_id"], storage)
+    runner.executor.shutdown(wait=True)
+
+
+def test_a_failed_save_while_advancing_keeps_state_and_timeline_together(storage, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from nsad_control.app import create_app
+
+    def broken(self):
+        raise OSError("disk full while writing an auto checkpoint")
+
+    monkeypatch.setattr(Session, "_save_auto", broken)
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as c:
+        c.post("/api/session/start", json={"scenario": "normal"})
+        response = c.post("/api/session/seek", json={"row": 201})
+        assert response.status_code == 200 and response.json()["session"]["head"] == 201
+        assert c.get("/api/session").json()["session"]["head"] == c.get("/api/session/records").json()["head"] == 201
+        log = c.get("/api/session/control-log").json()["entries"]
+        assert any(e["type"] == "auto_checkpoint_failed" and e["base_row"] == 200 for e in log)

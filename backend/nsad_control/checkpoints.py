@@ -33,6 +33,16 @@ Acceptance runs in layers, each sufficient on its own for the mixes it covers
    of both lifecycle channels.  Two streams at the same row differ here even
    when their counters coincide.
 
+6. **Same-stream replay** (run by ``Session``): the pinned input stream and
+   outage plan are recomputed from the epoch start to the saved row; the
+   decoded state must equal that replay bit for bit (``state_fingerprint``)
+   and the timeline must equal the replayed rows.  Summary counters can
+   coincide between streams; a replay cannot, and it needs no key, so a
+   re-sealed state of another stream is refused here (independent re-check).
+
+The seal key is published only once complete (``ensure_seal_key``) and is
+never created on the restore path.
+
 Positions come from the public ``operational_summary()`` of each engine and
 ``get_state()`` of the preprocessor; the history totals come from the engine's
 public ``get_state_dict()`` for the pinned state formats only
@@ -48,7 +58,7 @@ import os
 import pickle
 import shutil
 import uuid
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -223,25 +233,66 @@ def verify_members(directory: Path, files: dict, required_files: tuple[str, ...]
 
 
 # ---------------------------------------------------------------------- seal
+def _key_temporaries(path: Path) -> list[Path]:
+    return sorted(path.parent.glob(f".{path.name}.*.tmp")) if path.parent.is_dir() else []
+
+
 def seal_key(storage: Path) -> bytes:
-    """The storage root's seal key, created once (32 random bytes, owner-only)."""
+    """Read the storage root's seal key.  Never creates or replaces it.
+
+    A missing or damaged key means checkpoints of this storage cannot be
+    verified: acceptance refuses them (a lost key is never silently replaced
+    by a new one on the restore path).
+    """
     path = storage / SEAL_KEY_PATH
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            pass  # another writer created it first
-        else:
-            with os.fdopen(descriptor, "wb") as stream:
-                stream.write(os.urandom(32))
-                stream.flush()
-                os.fsync(stream.fileno())
-            _fsync_dir(path.parent)
-    key = path.read_bytes()
+    try:
+        key = path.read_bytes()
+    except FileNotFoundError:
+        raise CheckpointRejected("this storage has no seal key; its checkpoints cannot be verified") from None
     if len(key) != 32:
         raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
     return key
+
+
+def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
+    """The seal key for saving: created on first use, published only once complete.
+
+    The 32 random bytes are written and fsynced under a temporary name and then
+    hard-linked to the final name, which fails if it already exists; so the final
+    name never shows a partial key, even if the process is killed while creating
+    it (independent re-check, added Major).  Unfinished temporaries are removed.
+    A key that is present but damaged (e.g. the zero-length key an interrupted
+    first save of an earlier version left behind) is moved aside under a
+    ``.damaged-*`` name and replaced; checkpoints sealed with the old key stay
+    refused.  Returns the key and, if one was moved aside, its new name.
+    """
+    path = storage / SEAL_KEY_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for temporary in _key_temporaries(path):
+        temporary.unlink(missing_ok=True)
+    replaced = None
+    try:
+        return seal_key(storage), None
+    except CheckpointRejected:
+        if path.exists():
+            replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
+            os.replace(path, path.with_name(replaced))
+            _fsync_dir(path.parent)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(os.urandom(32))
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary, path)  # atomic, and never replaces a key another writer published
+        except FileExistsError:
+            pass
+        _fsync_dir(path.parent)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return seal_key(storage), replaced
 
 
 def _sealed_body(manifest: dict) -> bytes:
@@ -299,6 +350,65 @@ def verify_engine_payloads(directory: Path, files: dict) -> None:
                  f"{member}: NSAD payload differs from the digest declared in the manifest")
     if failures:
         raise CheckpointRejected("NSAD payload rejected", failures)
+
+
+def _canonical(value: Any) -> Any:
+    """A JSON-encodable, bit-exact image of a state value (floats as hex, arrays by bytes)."""
+    if isinstance(value, dict):
+        items = [[_canonical(k), _canonical(v)] for k, v in value.items()]
+        return ["dict", sorted(items, key=lambda item: json.dumps(item[0], separators=(",", ":")))]
+    if isinstance(value, (list, tuple, deque)):
+        return [type(value).__name__, [_canonical(v) for v in value]]
+    if isinstance(value, (set, frozenset)):
+        items = [_canonical(v) for v in value]
+        return [type(value).__name__, sorted(items, key=lambda item: json.dumps(item, separators=(",", ":")))]
+    if isinstance(value, np.ndarray):
+        if value.dtype == object:
+            return ["object_array", list(value.shape), [_canonical(v) for v in value.ravel()]]
+        data = np.ascontiguousarray(value).tobytes()
+        return ["array", value.dtype.str, list(value.shape), hashlib.sha256(data).hexdigest()]
+    if isinstance(value, np.generic):
+        return ["scalar", value.dtype.str, value.tobytes().hex()]
+    if isinstance(value, bool) or value is None or isinstance(value, str):
+        return value
+    if isinstance(value, int):
+        return ["int", str(value)]
+    if isinstance(value, float):
+        return ["float", value.hex()]
+    if isinstance(value, (bytes, bytearray)):
+        data = bytes(value)
+        # NSAD nests some sub-states (e.g. the lifecycle ring buffers) as pickles; pickle bytes
+        # are not canonical (memo order), so compare what they decode to.
+        if len(data) > 2 and data[0] == 0x80 and 2 <= data[1] <= 5:
+            try:
+                decoded = pickle.loads(data)
+            except Exception:  # noqa: BLE001 - not a pickle after all: compare the bytes
+                return ["bytes", data.hex()]
+            return ["pickled", _canonical(decoded)]
+        return ["bytes", data.hex()]
+    if hasattr(value, "__dict__") and not callable(value):
+        cls = type(value)
+        return ["object", f"{cls.__module__}.{cls.__qualname__}", _canonical(vars(value))]
+    raise CheckpointRejected(f"state holds a value of type {type(value).__name__} that cannot be compared")
+
+
+def _digest(value: Any) -> str:
+    encoded = json.dumps(_canonical(value), separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(encoded.encode("ascii")).hexdigest()
+
+
+def state_fingerprint(host: ObservationHost) -> dict[str, str]:
+    """Bit-exact digests of everything a host carries forward: both engines' full state
+    (``get_state_dict()``), the preprocessor state and the adapter's valid-observation clocks.
+
+    Two hosts with equal fingerprints continue identically from here on, whatever
+    their summary counters say (independent re-check, C01).
+    """
+    fingerprint = {name: _digest(host.engines[name].get_state_dict()) for name in ENGINES}
+    fingerprint["rates"] = _digest(host.rates.get_state())
+    fingerprint["adapter"] = _digest({"clocks": {name: host.clocks[name].state() for name in ENGINES},
+                                      "clock_consistent": dict(host.clock_consistent)})
+    return fingerprint
 
 
 def require_runtime_identity(manifest: dict) -> dict:

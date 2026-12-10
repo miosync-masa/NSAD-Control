@@ -125,3 +125,43 @@ ruff・`tsc`・`npm test`（7）・`npm run build` も成功。実 Optimized は
 * v2 以前の保存は受理しない（`nsad_control_checkpoint_v3`）。
 * 鍵を読める者は封印を作り直せる。その場合も履歴整合で拒否するが、エンジン状態のうちタイムラインに対応記録が無い
   内部値（`x_hist`、CUSUM のリング）は照合していない。
+
+## 7. 独立再々監査（NO-GO）への対応
+
+再々監査（[miosync-masa/NSAD-Control#5](https://github.com/miosync-masa/NSAD-Control/pull/5)、HEAD `21d2551`）で M02・M03・D パネルの解消と、
+row 110 の混在の拒否が確認された。残った C01（row 3）と追加の Major（初回の鍵作成の中断）を直した。§1〜§6 の記録・証拠は残したまま追記する。
+NSAD 本体・数学・閾値・wheel ピンは変更していない。
+
+| ID | 再々監査の指摘 | 修正 | 回帰試験 | 再々監査ハーネス `closure.py`：`21d2551` → 修正後 |
+|---|---|---|---|---|
+| **C01** | row 3 では両系列の位置・件数・台帳・ライフサイクル集計が一致し、鍵で再封印した別系列の CORE 状態が受理された（Stage 1 比 `0.09476→0.12161`、続く 32 行すべて相違） | 受理の最後に**同一ストリームの再演算照合**：固定ストリームと途絶計画を行 0 から保存位置まで再演算し、状態全体（両エンジン `get_state_dict()`・前処理・有効観測時計）をビット単位で、タイムラインを各行で照合（D-21）。シーク基点の自動保存は、保存時にメモリに保持した状態指紋との一致を要求 | `test_resealed_state_of_another_stream_with_equal_totals_is_refused`（row 3、core/phase2/rates/timeline を再封印して拒否。adapter は両系列で同一バイトのため差替えても不変で受理）、`test_genuine_checkpoints_equal_a_replay_of_their_stream`、`test_auto_checkpoint_state_must_equal_what_this_process_saved` | `initial_prefix_row3.with_reseal` **200**（32 行相違）→ **400**「checkpoint state is not this stream's state at row 3: core differ from a replay of the stream」、稼働状態不変、正規に戻すと 200 |
+| **追加 Major** | 初回の鍵作成中に SIGKILL すると 0 バイトの鍵が残り、再起動後の保存が 400。自動保存の失敗でシークが 400 になり、状態 API の head 0／レコード 200 | 鍵は一時名で書き込み・fsync 後に最終名へハードリンクで公開（部分的な鍵は最終名に現れない）。起動時に一時ファイル削除と鍵の用意、壊れた鍵は退避して作り直し（旧鍵の保存は拒否のまま、復元側は鍵を作らない）。行の処理に付随する保存の失敗は制御ログに記録して続行、操作失敗時も公開状態を更新（D-22） | `test_interrupted_first_key_creation_never_publishes_a_partial_key`（実 SIGKILL）、`test_damaged_key_is_replaced_for_saving_and_lost_key_keeps_old_saves_refused`、`test_a_failed_save_while_advancing_keeps_state_and_timeline_together` | 鍵 **0 バイト**・保存 **400**・シーク **400**・head **0／200** → 最終名に鍵なし（一時ファイルのみ）・保存 **200**・シーク **200**・head **201／201** |
+
+### 7.1 実行（Standard、本ホスト）
+
+| ハーネス | 結果 | 証拠 |
+|---|---|---|
+| `closure.py`（無変更、`21d2551`） | 両指摘を再現（row 3 再封印 200・32 行相違、鍵 0 バイト・保存 400・head 0／200）。M02・M03・row 110 は合格 | [`before-21d2551-closure-standard.json`](qa2/recheck/before-21d2551-closure-standard.json) |
+| `closure.py`（無変更、修正後） | **鍵中断の段で停止（exit 1、"first-key hook not reached"）**。ハーネスは「最終名に 0 バイトの鍵がある瞬間」で一時停止させるが、修正後はその瞬間が存在しないため子プロセスが保存を完了した | [`after-closure-standard-unmodified.log`](qa2/recheck/after-closure-standard-unmodified.log) |
+| `closure.py`（互換 4 行、修正前後） | 停止点を「32 バイトの鍵がまだ無い状態で鍵のバイトを生成する瞬間」に一般化し、鍵が無い場合の記録を `null` にした（[差分](qa2/recheck/closure-compat.diff)。修正前では元と同じ瞬間で止まり、結果も無変更版と同じ）。修正後：row 3 **400**・row 110 **400**・M02 3 件 **400**・M03 6 操作 **409**・鍵中断後の保存 **200**・シーク **200**・head **201／201** | [`before-…-compat.json`](qa2/recheck/before-21d2551-closure-standard-compat.json)、[`after-closure-standard-compat.json`](qa2/recheck/after-closure-standard-compat.json) |
+| `operations.py`（PR #4、無変更） | 混在 8 種・マニフェスト 6 種すべて 400・稼働状態不変、旧リビジョン 409。アクセス境界・正規位置の復元・リビジョン・同時実行・中断は前回と同一 | [`after-operations-standard.json`](qa2/recheck/after-operations-standard.json) |
+| `matrix.py`（基準 `a102b11`） | exit 0。7 シナリオ **7,707 レコード・92,445 比較**一致、差分は m02 のみ、Gate 2 6 件。候補側の検査結果は前回（`21d2551`）と同一 | [`after-matrix-standard.json`](qa2/recheck/after-matrix-standard.json) |
+| `browser.cjs`（実 Chromium） | exit 0、ページエラー 0、D パネル row 3 `0 / 0` | [`after-browser-standard.json`](qa2/recheck/after-browser-standard.json) |
+| `scripts/qa2_replay_scan.py`（追加） | 誤拒否の確認：7 シナリオを 61 行ごと（＋row 3・110・終端）、運用者の途絶操作、復元後の継続、計 **152 点で不一致・誤拒否 0**（生きた状態＝再演算＝保存→受理→復元） | [`after-replay-scan.json`](qa2/recheck/after-replay-scan.json) |
+| `scripts/qa2_resealed_mix.py` | 前回の 8 種の再封印混在も引き続き 400、正規 200 | [`after-resealed-mixes.json`](qa2/recheck/after-resealed-mixes.json) |
+
+開発中、比較の正規化が NSAD の入れ子 pickle（ライフサイクルのリングバッファ）のバイト列に頼っていた段階では、
+**正規の保存 8 点を誤拒否した**（同じ中身でも pickle のメモ順が異なる、内部の set を比較できずバイト比較に落ちた）。
+復号した中身・整列した set で比べるよう直し、上の 152 点走査で誤拒否 0 を確認した（D-21）。
+
+全体は **84 passed**（既存 74 ＋ 新規 10、既存の期待値は維持。鍵を読むだけでは作らなくなったため鍵の試験 1 件は
+`ensure_seal_key` で作成するよう変更）、ruff・`tsc`・`npm test`（7）・`npm run build` も成功。実 Optimized は本ホストで実行できない。
+
+### 7.2 既知の制約（新たに生じるもの）
+
+* 復元時間は保存位置までの再演算に比例する（本ホスト：row 3 で 0.24 秒、normal 終端 1.73 秒、full_tour 終端 3.85 秒。
+  [`restore-timing.json`](qa2/recheck/restore-timing.json)）。チェックポイントは計算を省く手段ではなく「検証済みの位置からの再開」になる。
+  実データ接続では入力の保存が前提になる（範囲外）。
+* 前のプロセスが残した自動チェックポイントはシーク基点に使わない（メモリ上の指紋が無いため）。復元後に保存位置より前へ
+  シークするとエポック先頭から再演算する。
+* 壊れた鍵は保存時に作り直すため、旧鍵で封印した保存はすべて受理されなくなる（拒否であって受理ではない）。

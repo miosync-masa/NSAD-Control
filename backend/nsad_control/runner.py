@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 
 from . import __version__
-from .checkpoints import remove_stale_staging
+from .checkpoints import ensure_seal_key, remove_stale_staging
 from .observer import ENGINES
 from .provenance import nsad_provenance, require_verified_provenance
 from .scenarios import DEFAULT_SCENARIO, SCENARIOS
@@ -43,6 +43,8 @@ class Runner:
         self.session: Session | None = None
         self.revisions = RevisionCounter(storage)
         remove_stale_staging(storage / "checkpoints")
+        # Created (or a damaged one replaced) before any session exists; see ensure_seal_key.
+        _, self.seal_key_replaced = ensure_seal_key(storage)
         self.lock = asyncio.Lock()
         self.changed = asyncio.Condition()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nsad-engine")
@@ -211,7 +213,12 @@ class Runner:
         async with self.lock:
             session = self._target(expected, expected_rev)
             self.playing = False
-            result = await self.run_sync(session.seek, row)
+            try:
+                result = await self.run_sync(session.seek, row)
+            except BaseException:
+                # Whatever was processed stays visible: the published state follows the timeline.
+                self._publish()
+                raise
             self._clear_measurements()
             await self.run_sync(self._refresh_static)
             self._publish()
@@ -232,9 +239,11 @@ class Runner:
     async def save_checkpoint(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
             session = self._target(expected, expected_rev)
-            manifest = await self.run_sync(session.save_checkpoint, "manual")
-            self._refresh_checkpoints()
-            self._publish()
+            try:
+                manifest = await self.run_sync(session.save_checkpoint, "manual")
+            finally:
+                self._refresh_checkpoints()
+                self._publish()
         await self.touch()
         return manifest
 
@@ -284,7 +293,13 @@ class Runner:
             async with self.lock:
                 if self.session is not session or not self.playing:
                     continue
-                produced = await self.run_sync(session.advance, count)
+                try:
+                    produced = await self.run_sync(session.advance, count)
+                except Exception as exc:  # noqa: BLE001 - never let the pump die silently
+                    self.playing = False
+                    session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
+                    self._publish()
+                    continue
                 for record in produced:
                     if record["kind"] == "frame":
                         for name in ENGINES:

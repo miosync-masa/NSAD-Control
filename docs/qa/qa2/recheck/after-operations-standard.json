@@ -1,0 +1,190 @@
+{
+  "members": {
+    "mixes": {
+      "earlier_rates": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "earlier_core": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "earlier_phase2": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "earlier_clock": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "other_stream_rates": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "other_stream_core": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "other_stream_phase2": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      },
+      "other_stream_timeline": {
+        "http": 400,
+        "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+        "running_state_unchanged": true
+      }
+    },
+    "manifest": {
+      "missing_timeline_digest": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_wheel": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_source": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_engine_payload_digest": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "missing_member": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "malformed_member_entry": {
+        "http": 400,
+        "running_state_unchanged": true
+      }
+    }
+  },
+  "revision_target": {
+    "old_revision": 2,
+    "active_revision": 3,
+    "http": 409,
+    "speed_before": 8.0,
+    "speed_after": 8.0
+  },
+  "access": {
+    "labels": [
+      "foreign_origin",
+      "nonlocal_host",
+      "same_origin"
+    ],
+    "http": [
+      403,
+      403,
+      200
+    ],
+    "ws_labels": [
+      "foreign_origin",
+      "same_origin"
+    ],
+    "ws": [
+      403,
+      101
+    ]
+  },
+  "genuine_positions": {
+    "640": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "950": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "970": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "971": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    }
+  },
+  "revisions": {
+    "initial_revision": 0,
+    "rescans": [
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 1,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 2,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 3,
+        "types": [
+          "hello",
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      }
+    ],
+    "outage_tail_equal": true
+  },
+  "concurrency": {
+    "start_published_atomically": true,
+    "untargeted_save_uses_new_session": true,
+    "stale_id_http": 409
+  },
+  "interruption": {
+    "stage_members_at_kill": [
+      "adapter.json",
+      "control.jsonl",
+      "core.ckpt",
+      "manifest.json",
+      "phase2.ckpt",
+      "rates.pkl",
+      "timeline.jsonl"
+    ],
+    "staging_left_by_kill": true,
+    "removed_on_boot": true,
+    "public_list": [],
+    "restore_http": 400
+  }
+}

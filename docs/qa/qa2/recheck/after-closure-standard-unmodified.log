@@ -1,0 +1,25 @@
+/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/951302699919/scratchpad/recheck/audit/recheck/closure.py", line 225, in key_interruption
+    raise RuntimeError("first-key hook not reached")
+RuntimeError: first-key hook not reached
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/951302699919/scratchpad/recheck/audit/recheck/closure.py", line 283, in <module>
+    evidence = recheck(Path(tmp), args.route)
+  File "/tmp/claude-0/s/951302699919/scratchpad/recheck/audit/recheck/closure.py", line 267, in recheck
+    title["interrupted_first_key"] = key_interruption(
+                                     ~~~~~~~~~~~~~~~~^
+        root / "interruption", root / "marker"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/tmp/claude-0/s/951302699919/scratchpad/recheck/audit/recheck/closure.py", line 229, in key_interruption
+    assert child.wait(timeout=15) == -signal.SIGKILL
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
