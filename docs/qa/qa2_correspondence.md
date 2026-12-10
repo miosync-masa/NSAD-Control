@@ -195,3 +195,31 @@ NSAD 本体・数学・閾値・wheel ピンは変更していない。
 
 * 復元後の制御ログには、保存前に破棄されたリビジョンの記録も操作履歴として残る（後方シーク後の稼働セッションと同じ）。
   台本保存の重複を防ぐ判定（`_has_scripted`）もこの履歴を見る挙動のまま変更していない。
+
+## 9. `5905371` の独立再監査（NO-GO、[miosync-masa/NSAD-Control#7](https://github.com/miosync-masa/NSAD-Control/pull/7)）への対応 — 状態遷移モデルと不変条件による整備
+
+再監査（PR #7、HEAD `5905371`）で手動保存（310→250）の同一・別プロセス復元が解消された一方、`checkpoint_restart` で行 360 の初回台本保存を復元→行 700→行 380 へ後方シークした際に再演算途中で生成される新しい台本保存（リビジョン 2・行 360、制御ログ末尾は旧リビジョン 1・行 700）が HTTP 400 で拒否される残存 Major が報告された。
+
+単一事象への個別パッチではなく、状態空間・状態遷移・不変条件（I-1〜I-8）を [`docs/state_transition_model.md`](../state_transition_model.md) として定式化し、実装と状態機械／Stateful Property-Based Testing（[`backend/tests/test_state_machine_properties.py`](../../backend/tests/test_state_machine_properties.py)、[`scripts/qa2_state_machine_scan.py`](../../scripts/qa2_state_machine_scan.py)）を統合した。§1〜§8 の記録・証拠は変更せず本節を追記する。NSAD 本体・数学・閾値・wheel ピン・観測アダプター・フロントエンド・依存ロックはバイト単位で無変更。
+
+| 項目 | 内容 | 主な変更 | 修正前 `5905371` → 修正後 |
+|---|---|---|---|
+| **残存 Major（シーク途中の台本保存）** | 制御ログを疎なイベント列として定式化（I-4〜I-6）。現在リビジョン（`entry.rev == manifest.rev`）のログが 0 件でも正規として受理し、保存位置上限（`0 <= row <= next_row`）は現在リビジョンの項目にのみ適用。過去リビジョン（`entry.rev < manifest.rev`）は有限終端到達時（`rows + 1`）を含む `0 <= row <= rows + 1` を保持 | `session.py`（`_verify_control_log`）、[`docs/state_transition_model.md`](../state_transition_model.md)、`design_decisions.md`（D-24）、`api_contract.md` | PR #7 `probe.py`（無変更）`scripted` 同一／別プロセス：**400／400** → **200／200**（接頭辞・制御ログ接頭辞・行 720 までの継続観測とも完全一致） |
+| **途中保存の即時公開** | `Runner.seek`（通常完了および例外経路）と `Runner._pump`（例外経路）でも `self._refresh_checkpoints()` を呼び、シーク再演算中に生成された台本保存を追加の手動保存なしに即座に `GET /api/checkpoints` と `status` に反映 | `runner.py`（`seek`、`_pump`） | `POST /api/session/seek` 直後の `GET /api/checkpoints` で台本保存が未掲載 → **即時掲載** |
+| **終端・リビジョン・種別境界の強化** | ① `finished` 到達後の新規途絶開始 `set_comm_loss(True)` を 400 拒否（開いている途絶の閉鎖 `False` は許容） ② `RevisionCounter` を `state/revision.json` 欠損時も既存チェックポイントの最大 `rev` 以上に下限固定し、起点ログ（`session_started` / `restored`）に実発番値を刻印 ③ `SESSION_FILES`（`manual` / `scripted`）と `HOST_FILES`（`auto`）の `kind` 混用拒否、行 0 保存時の未入力メンバー位置照合、同一マイクロ秒保存の ID 衝突回避 | `session.py`、`checkpoints.py` | `finished` で `speed` 変更→後方シーク→保存→復元、および `revision.json` 欠損後の復元→再保存→復元とも **200**；再封印した 15 種の制御ログ・種別・メンバー改ざんはすべて **400**（稼働状態不変） |
+
+### 9.1 独立監査ハーネス・状態遷移走査の実行結果（Standard、本ホスト）
+
+証拠ファイルは [`qa2/state-machine/`](qa2/state-machine)。
+
+| ハーネス／試験 | 結果 | 証拠 |
+|---|---|---|
+| PR #7 `audit/control-log-recheck/probe.py`（無変更、修正前 `5905371`） | `manual` 200／200、`scripted` **400／400**（`the control log does not end at the checkpointed position`）を再現 | [`before-5905371-control-log-standard.json`](qa2/state-machine/before-5905371-control-log-standard.json) |
+| PR #7 `audit/control-log-recheck/probe.py`（無変更、修正後） | `manual` **200／200**、`scripted` **200／200**（`PYTHONHASHSEED` 11→29・`SIGKILL` 後の別プロセス復元および行 720 までの継続一致） | [`after-control-log-standard.json`](qa2/state-machine/after-control-log-standard.json) |
+| `backend/tests/test_state_machine_properties.py`（新規 11 件、全体 **102 passed**） | 参照状態機械 `ReferenceControlStateMachine` により 7 シナリオ全体で前進・後退・連続シーク、`play`/`pause`/`speed`、`finished` 到達後の操作と巻戻し、途絶・復旧、未知タグ `HOLD`、手動・途中台本（複数保存点を含む）・内部自動保存、反復復元・`SIGKILL` 別プロセス復元、保存失敗注入、再封印 15 種改ざん拒否を双方向検証 | CI / pytest（既存 91 ＋ 新規 11 ＝ **102 passed**、フロントエンド **7 passed**＋build、Ruff・`pip check` 合格） |
+| `scripts/qa2_state_machine_scan.py`（新規、7 シナリオ全走査） | 130 遷移、手動保存 37 点・途中台本保存 3 点（うち現リビジョンログ 0 件の疎履歴保存 1 点）・内部自動保存 63 点すべて正規復元成功、再封印改ざん 6 種すべて 400・稼働状態不変、**失敗 0** | [`after-state-machine-scan.json`](qa2/state-machine/after-state-machine-scan.json) |
+| `scripts/qa2_rewind_scan.py` / `scripts/qa2_replay_scan.py 61` / PR #6 `probe_rewind.py`（無変更） | 後方シーク 77 点（旧ヘッドより手前 63 点）失敗 **0**；前進・途絶・継続 152 点失敗 **0**；310→250 を含む 3 条件すべて **200** | [`after-rewind-scan.json`](qa2/state-machine/after-rewind-scan.json)、[`after-replay-scan.json`](qa2/state-machine/after-replay-scan.json)、[`after-probe-rewind-standard.json`](qa2/state-machine/after-probe-rewind-standard.json) |
+| PR #4 `operations.py`（無変更）・PR #5 `closure.py`（互換 4 行）・PR #6 `probe.py`（無変更）・`qa2_resealed_mix.py` | 混在 8 種（未封印・再封印とも）・行 3 別系列 CORE 再封印・マニフェスト異常 6 種すべて **400**（稼働状態不変）、旧リビジョン 6 操作 **409**、初回鍵生成 `SIGKILL`・実ファイル障害での自動保存失敗回復・7 シナリオ別プロセス復元すべて合格 | [`after-reaudit-operations-standard.json`](qa2/state-machine/after-reaudit-operations-standard.json)、[`after-closure-standard-compat.json`](qa2/state-machine/after-closure-standard-compat.json)、[`after-replay-probe-standard.json`](qa2/state-machine/after-replay-probe-standard.json)、[`after-resealed-mixes.json`](qa2/state-machine/after-resealed-mixes.json) |
+| PR #2 `oracle.py`（無変更、7 シナリオ公開 API 数値オラクル） | 7 シナリオ・**7,707 レコード・92,445 比較、不一致 0** | [`after-oracle-standard.json`](qa2/state-machine/after-oracle-standard.json) |
+
+実 Optimized 経路は適格 CPU（AMD EPYC 9V74）を備えた独立再監査環境での確認対象とする（本ホストは Intel Xeon のため Standard で検証。観測アダプター・NSAD wheel ピン・依存ロックは `5905371` と完全バイト一致）。

@@ -217,10 +217,12 @@ class Runner:
                 result = await self.run_sync(session.seek, row)
             except BaseException:
                 # Whatever was processed stays visible: the published state follows the timeline.
+                self._refresh_checkpoints()
                 self._publish()
                 raise
             self._clear_measurements()
             await self.run_sync(self._refresh_static)
+            self._refresh_checkpoints()
             self._publish()
             status = self.status()
         await self.touch()
@@ -298,6 +300,7 @@ class Runner:
                 except Exception as exc:  # noqa: BLE001 - never let the pump die silently
                     self.playing = False
                     session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
+                    self._refresh_checkpoints()
                     self._publish()
                     continue
                 for record in produced:

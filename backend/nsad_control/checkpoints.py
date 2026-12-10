@@ -175,6 +175,11 @@ def validate_manifest(manifest: Any, *, required_files: tuple[str, ...], name: s
                  failures, f"manifest field {key!r} is missing or not a {kind.__name__}")
     if failures:
         raise CheckpointRejected("incomplete manifest", failures)
+    _require(manifest["epoch_id"] >= 0, failures, "epoch_id must be non-negative")
+    _require(manifest["rev"] >= 0, failures, "rev must be non-negative")
+    allowed_kinds = ("manual", "scripted") if set(required_files) == set(SESSION_FILES) else ("auto",)
+    _require(manifest["kind"] in allowed_kinds, failures,
+             f"checkpoint kind {manifest['kind']!r} is not valid for this checkpoint set")
     if name is not None:
         _require(manifest["checkpoint_id"] == name, failures, "checkpoint_id does not name its directory")
     files = manifest["files"]
@@ -548,7 +553,8 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
     positions = state_positions(host)
     rates = positions["rates"]
     if last is None:
-        _require(rates["last_id"] is None and rates["previous_time"] is None, failures,
+        _require(rates["last_id"] is None and rates["previous_time"] is None
+                 and host.rates.get_state()["previous"] is None, failures,
                  "preprocessor has input although the timeline has none")
     else:
         frame_id = int(trace.frame_ids[last])
@@ -572,7 +578,10 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
                  and record[name]["valid_index"] is not None]
         losses = sum(1 for record in records for event in record["events"]
                      if event["type"] == "comm_loss" and event["origin"] == name)
-        if last is not None:
+        if last is None:
+            _require(engine["last_frame_id"] is None and engine["last_timestamp"] is None, failures,
+                     f"{name} engine has input although the timeline has none")
+        else:
             _require(engine["last_frame_id"] == int(trace.frame_ids[last]), failures,
                      f"{name} engine stands at frame {engine['last_frame_id']}, timeline at "
                      f"{int(trace.frame_ids[last])}")

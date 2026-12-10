@@ -124,9 +124,12 @@ class RevisionCounter:
                 self.value = int(json.loads(self.path.read_text(encoding="utf-8"))["last_rev"])
             except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
                 self.value = time.time_ns() // 1000
+        existing = [item["rev"] for item in list_checkpoints(storage)]
+        if existing:
+            self.value = max(self.value, max(existing))
 
-    def next(self) -> int:
-        self.value += 1
+    def next(self, min_rev: int = 0) -> int:
+        self.value = max(self.value + 1, int(min_rev))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.path.with_name(f".revision-{os.getpid()}.tmp")
         temporary.write_text(json.dumps({"last_rev": self.value}), encoding="utf-8")
@@ -166,7 +169,7 @@ class Session:
         self.known_revs: set[int] = {0}
         #: ``(rev, first_row_that_changed)`` for every timeline rewind.
         self.rewinds: list[tuple[int, int]] = []
-        self._rev_source: Callable[[], int] | None = None
+        self._rev_source: Callable[[int], int] | None = None
         self.next_row = 0
         self.finished = False
         self.records: list[dict] = []
@@ -198,13 +201,17 @@ class Session:
 
     def bind_revisions(self, counter: RevisionCounter) -> None:
         """Take a fresh, never-reissued revision from the runner's counter."""
+        initial_rev = self.rev
         self._rev_source = counter.next
-        self.rev = counter.next()
+        self.rev = counter.next(min_rev=initial_rev)
+        if (self.control_log and self.control_log[-1]["rev"] == initial_rev
+                and self.control_log[-1]["type"] in ("session_started", "restored")):
+            self.control_log[-1]["rev"] = self.rev
         self.known_revs = {self.rev}
         self.rewinds = [(self.rev, 0)]
 
     def _advance_rev(self) -> int:
-        self.rev = self._rev_source() if self._rev_source is not None else self.rev + 1
+        self.rev = self._rev_source(self.rev + 1) if self._rev_source is not None else self.rev + 1
         self.known_revs.add(self.rev)
         return self.rev
 
@@ -308,6 +315,8 @@ class Session:
 
     def set_comm_loss(self, active: bool) -> None:
         if active and not self.comm_loss_simulated:
+            if self.finished:
+                raise ValueError("the stream has been finalised; no further frames can be lost")
             self.outages.append([self.next_row, None, "operator"])
             self.log_control("comm_loss_simulation", active=True)
         elif not active and self.comm_loss_simulated:
@@ -489,12 +498,19 @@ class Session:
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
         """Save the whole stream state at this input position as one transaction."""
+        if kind not in ("manual", "scripted"):
+            raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
             raise ValueError("the stream has been finalised; no further state to save")
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
-        checkpoint_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
+        base_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
         root = self.storage / "checkpoints"
         root.mkdir(parents=True, exist_ok=True)
+        checkpoint_id = base_id
+        suffix = 2
+        while child_dir(root, checkpoint_id).exists():
+            checkpoint_id = f"{base_id}-{suffix}"
+            suffix += 1
         final = child_dir(root, checkpoint_id)
         with transaction(final) as staging:
             files = self.host.save(staging)
@@ -525,7 +541,7 @@ class Session:
         except CheckpointRejected:
             raise
         except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError, EOFError,
-                pickle.UnpicklingError) as exc:
+                OSError, pickle.UnpicklingError) as exc:
             raise CheckpointRejected(f"malformed checkpoint content ({type(exc).__name__}: {exc})") from exc
 
     @classmethod
@@ -567,7 +583,8 @@ class Session:
                      epoch_id=session.epoch_id)
         if state_positions(host) != manifest["state"]:
             raise CheckpointRejected("restored member positions differ from those recorded at save time")
-        _verify_control_log(control, next_row=next_row, rev=int(manifest["rev"]), rows=session.rows)
+        _verify_control_log(control, next_row=next_row, rev=int(manifest["rev"]), rows=session.rows,
+                            scenario_id=scenario.id)
         session._verify_against_replay(host, records, next_row)
         session.records = records
         session.control_log = control
@@ -777,30 +794,54 @@ def expected_identity(deployment: Deployment) -> dict[str, str]:
 VOLATILE_RECORD_FIELDS = ("returned_wall_utc", "latency_ms")
 
 
-def _verify_control_log(control: list[dict], *, next_row: int, rev: int, rows: int) -> None:
-    """The control log must be this session's operation history up to the checkpoint.
+def _verify_control_log(
+    control: list[dict], *, next_row: int, rev: int, rows: int, scenario_id: str | None = None
+) -> None:
+    """The control log must satisfy the session's sparse operation-history invariants.
 
-    The log keeps every revision: a backward seek starts a new revision and
-    leaves the earlier revision's entries (which may lie beyond the new head)
-    in place as history.  So entries are numbered without gaps, revisions never
-    go back and never exceed the checkpoint's, rows never go back within a
-    revision, and the entries of the latest revision -- the timeline that was
-    saved -- end at or before the checkpointed position (independent re-check
-    of 0fa389f: a save made right after a backward seek was refused).
+    Invariants:
+    * Entries are non-empty, start with ``session_started`` at row 0 (for this
+      scenario when given), and are numbered ``0..len(control)-1`` without gaps.
+    * Revisions are non-negative integers, monotonically non-decreasing across
+      entries, and never exceed the checkpoint's ``rev``.
+    * Within any single revision, row positions are monotonically non-decreasing.
+    * Past-revision entries (``entry["rev"] < rev``) remain in place as history
+      and are bounded only by ``0 <= row <= rows + 1`` (``rows + 1`` is reached
+      when an earlier revision ran to ``finished`` before rewinding).
+    * Current-revision entries (``entry["rev"] == rev``) need not exist yet
+      (e.g. a scripted checkpoint saved during backward-seek recomputation
+      before the new revision logs its first control entry); every entry with
+      ``entry["rev"] == rev`` must satisfy ``0 <= row <= next_row``.
     """
+    if rev < 0 or not 0 <= next_row <= rows:
+        raise CheckpointRejected("checkpoint revision or position is out of range")
+    if not control:
+        raise CheckpointRejected("the control log is empty")
     if [entry.get("index") for entry in control] != list(range(len(control))):
         raise CheckpointRejected("the control log is not numbered consecutively")
+    first = control[0]
+    if (first.get("type") != "session_started" or first.get("row") != 0
+            or (scenario_id is not None and first.get("scenario") != scenario_id)):
+        raise CheckpointRejected("the control log does not begin with this stream's session_started entry")
     for entry in control:
+        if not (isinstance(entry.get("type"), str) and entry["type"] and entry.get("origin") == "control"
+                and isinstance(entry.get("wall_utc"), str) and entry["wall_utc"]):
+            raise CheckpointRejected("a control log entry is missing required control metadata")
         if not all(isinstance(entry.get(key), int) and not isinstance(entry.get(key), bool)
-                   for key in ("row", "rev")) or not 0 <= entry["row"] <= rows:
+                   for key in ("row", "rev")):
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+        if entry["rev"] < 0:
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+        if entry["rev"] > rev:
+            raise CheckpointRejected("the control log holds a revision later than the checkpoint's")
+        max_row = next_row if entry["rev"] == rev else rows + 1
+        if not 0 <= entry["row"] <= max_row:
+            if entry["rev"] == rev and 0 <= entry["row"] <= rows + 1:
+                raise CheckpointRejected("the control log does not end at the checkpointed position")
             raise CheckpointRejected("a control log entry has no valid row or revision")
     for earlier, later in zip(control, control[1:], strict=False):
         if later["rev"] < earlier["rev"] or (later["rev"] == earlier["rev"] and later["row"] < earlier["row"]):
             raise CheckpointRejected("the control log goes back in revision or, within a revision, in row")
-    if control and control[-1]["rev"] > rev:
-        raise CheckpointRejected("the control log holds a revision later than the checkpoint's")
-    if control and control[-1]["row"] > next_row:
-        raise CheckpointRejected("the control log does not end at the checkpointed position")
 
 
 def _comparable(record: dict) -> str:

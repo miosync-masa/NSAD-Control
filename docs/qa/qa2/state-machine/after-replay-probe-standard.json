@@ -1,0 +1,92 @@
+{
+  "route": "Standard",
+  "process": {
+    "process_discontinuity": "writer SIGKILL, distinct reader boot ID",
+    "python_hash_seed": [
+      11,
+      29
+    ],
+    "scenarios": {
+      "normal": {
+        "row": 900,
+        "first_restore_in_reader_ms": 5946.513,
+        "prefix_sha256": "a459856e2d6e9bf0948980ccfc8757f87678aa22063f89271827ba6634b4d824",
+        "end_sha256": "77b07eb61eebefe0520a237f29f433e37755b95d33ce4c6cd72f3eb3002427f0",
+        "operator_outage_row220_and_continuation_match": true
+      },
+      "load_switch": {
+        "row": 1200,
+        "first_restore_in_reader_ms": 5283.762,
+        "prefix_sha256": "9c2f7cbb380dc99169b286188136681515e3b4020f5cc3b540125df5bd9365a3",
+        "end_sha256": "0002418abe34574b992c6f51593cd2e0b8feffce39c2a75c52cff93e5dcbbc6b"
+      },
+      "unknown_tag_hold": {
+        "row": 900,
+        "first_restore_in_reader_ms": 3882.388,
+        "prefix_sha256": "e3c4e6875d5c2481da308121f3b95d91cae3b363f7fa0ed21ac90cfdb7b82dee",
+        "end_sha256": "2dd4d1bac7cbfa20cfe34661cdb1dc3990dfba2eeb19cdc102f05b3896976595"
+      },
+      "comm_loss": {
+        "row": 900,
+        "first_restore_in_reader_ms": 3588.839,
+        "prefix_sha256": "7873eb090ab7b1697a8cd260faeb0211b41e25896cb340fb6c6bd5bb15099668",
+        "end_sha256": "922b60633319228c0ea74f7e51d09170124d2e51959327e227b696cb63c49e4e"
+      },
+      "structural_deviation": {
+        "row": 1100,
+        "first_restore_in_reader_ms": 5590.462,
+        "prefix_sha256": "1ad5b8e390d2cf6c599d3dcff635a2a068e3c0404eba64ae3486c05f11ae143e",
+        "end_sha256": "e0b1e104166ed1b2ac8cecca2af1f34da6bc91ef90e16a29427d385ff14ab0c3"
+      },
+      "checkpoint_restart": {
+        "row": 900,
+        "first_restore_in_reader_ms": 3993.721,
+        "prefix_sha256": "8a71a372145c046e3de1329c82b33981001b28a75e0ed5be328e1f8eae10e86a",
+        "end_sha256": "cd594b0e2bba651aa8b281b61d668f1069c9d1e0edf1764c32b4d68ba5788b91"
+      },
+      "full_tour": {
+        "row": 1800,
+        "first_restore_in_reader_ms": 8924.79,
+        "prefix_sha256": "6b03ad06c90f3c899dcdc7c4ff345e07f2de94184860d808b1c120159f944a68",
+        "end_sha256": "f7414342692bfd2166d019f84790f28683c96bdc36d8a9faf12e9d61b4da0127",
+        "warm_latest_ms": [
+          8018.939,
+          8598.223,
+          8482.66
+        ],
+        "warm_row3_ms": [
+          614.866,
+          558.099,
+          551.531
+        ]
+      }
+    }
+  },
+  "key_publication": {
+    "before": {
+      "temporary_bytes_at_kill": 32,
+      "final_bytes_at_kill": null,
+      "existing_key_preserved": false,
+      "temporary_removed": true,
+      "recovered_key_mode": "0600",
+      "manual_save_http": 200,
+      "restore_http": 200
+    },
+    "after": {
+      "temporary_bytes_at_kill": 32,
+      "final_bytes_at_kill": 32,
+      "existing_key_preserved": true,
+      "temporary_removed": true,
+      "recovered_key_mode": "0600",
+      "manual_save_http": 200,
+      "restore_http": 200
+    }
+  },
+  "auto_save_failure": {
+    "injected_failure_logged_at": 200,
+    "head_status": 201,
+    "head_records": 201,
+    "post_recovery_head": 202,
+    "snapshot_sha256": "55ae8ae0ee2de86c982b1028549f32d6c2a4f0201dada74ee7219faa6af4dcfc"
+  }
+}
