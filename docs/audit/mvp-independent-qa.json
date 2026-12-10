@@ -1,0 +1,1789 @@
+{
+  "schema": "nsad_control_mvp_independent_qa_v1",
+  "date_jst": "2026-12-10",
+  "baseline": "a102b11e05c1d615e3d07041467a7640fc89b54d",
+  "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "verdict": "NO-GO",
+  "criteria": {
+    "A1": {
+      "status": "PASS",
+      "findings": []
+    },
+    "A2": {
+      "status": "PASS",
+      "findings": []
+    },
+    "A3": {
+      "status": "FAIL",
+      "findings": [
+        "M02",
+        "M08"
+      ]
+    },
+    "B1": {
+      "status": "PASS",
+      "findings": []
+    },
+    "B2": {
+      "status": "PASS",
+      "findings": []
+    },
+    "B3": {
+      "status": "FAIL",
+      "findings": [
+        "M04",
+        "m01",
+        "m02"
+      ]
+    },
+    "C1": {
+      "status": "PASS",
+      "findings": []
+    },
+    "C2": {
+      "status": "PASS",
+      "findings": []
+    },
+    "C3": {
+      "status": "FAIL",
+      "findings": [
+        "C01",
+        "M01",
+        "M02",
+        "M03"
+      ]
+    },
+    "D1": {
+      "status": "PASS",
+      "findings": []
+    },
+    "D2": {
+      "status": "FAIL",
+      "findings": [
+        "M01",
+        "M04",
+        "M05",
+        "M06"
+      ]
+    },
+    "D3": {
+      "status": "PASS",
+      "findings": []
+    },
+    "D4": {
+      "status": "FAIL",
+      "findings": [
+        "m03"
+      ]
+    },
+    "E1": {
+      "status": "PASS",
+      "findings": []
+    },
+    "E2": {
+      "status": "FAIL",
+      "findings": [
+        "C01",
+        "M02",
+        "M03",
+        "M07"
+      ]
+    },
+    "F": {
+      "status": "PASS",
+      "findings": []
+    }
+  },
+  "findings": {
+    "C01": {
+      "severity": "Critical",
+      "case": "mixed_checkpoint_changes_observation",
+      "evidence_key": "operations.*.mixed_checkpoint"
+    },
+    "M01": {
+      "severity": "Major",
+      "case": "repeat_restore_does_not_reset_ws_cursor",
+      "evidence_key": "operations.*.repeat_restore_cursor"
+    },
+    "M02": {
+      "severity": "Major",
+      "case": "checkpoint_accepts_incomplete_or_mismatched_provenance",
+      "evidence_key": "operations.*.checkpoint_validation"
+    },
+    "M03": {
+      "severity": "Major",
+      "case": "commands_capture_stale_session",
+      "evidence_key": "operations.*.concurrent_start_save"
+    },
+    "M04": {
+      "severity": "Major",
+      "case": "diagnosis_and_incident_use_future_records_in_inspect",
+      "evidence_key": "browser.*.findings"
+    },
+    "M05": {
+      "severity": "Major",
+      "case": "stale_values_shown_during_disconnect",
+      "evidence_key": "browser.*.findings.staleValuesDuringDisconnect"
+    },
+    "M06": {
+      "severity": "Major",
+      "case": "flush_candidate_missing_from_live_history",
+      "evidence_key": "browser.*.scenarios.unknown_tag_hold"
+    },
+    "M07": {
+      "severity": "Major",
+      "case": "no_ws_origin_check_or_rest_authentication",
+      "evidence_key": "operations.*.access_boundary"
+    },
+    "M08": {
+      "severity": "Major",
+      "case": "wheel_mismatch_does_not_block_session",
+      "evidence_key": "runtime_provenance"
+    },
+    "m01": {
+      "severity": "Minor",
+      "case": "signed_display_under_absolute_axis_header",
+      "evidence_key": "browser.*.scenarios.structural_deviation"
+    },
+    "m02": {
+      "severity": "Minor",
+      "case": "gap_estimate_displayed_without_estimate_label",
+      "evidence_key": "browser.*.scenarios.comm_loss"
+    },
+    "m03": {
+      "severity": "Minor",
+      "case": "some_truncated_identifiers_have_no_full_value_access",
+      "evidence_key": "screenshots"
+    },
+    "m04": {
+      "severity": "Minor",
+      "case": "stage2_field_mapping_uses_control_aliases",
+      "evidence_key": null
+    },
+    "m05": {
+      "severity": "Minor",
+      "case": "backend_build_tooling_and_ci_interpreter_patch_unpinned",
+      "evidence_key": null
+    },
+    "f01": {
+      "severity": "Future",
+      "case": "alibaba_and_field_operation_outside_mvp",
+      "evidence_key": null
+    }
+  },
+  "environment": {
+    "python": "3.13.18",
+    "node": "22.24.0",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "platform": "Linux x86_64",
+    "blas_threads": 1,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "numba": "0.68.1",
+    "llvmlite": "0.50.0",
+    "baseline_ci": "https://github.com/miosync-masa/NSAD-Control/actions/runs/48449059686"
+  },
+  "wheel_reproduction": [
+    {
+      "uid": 0,
+      "caller_umask": "077",
+      "sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+    },
+    {
+      "uid": 12345,
+      "caller_umask": "002",
+      "sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+    },
+    {
+      "uid": 12345,
+      "caller_umask": "077",
+      "sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+    }
+  ],
+  "clean_readme_setup": {
+    "status": "PASS",
+    "pip_check": true,
+    "backend_ruff": true,
+    "frontend_build": true
+  },
+  "existing_tests": {
+    "Standard": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "Optimized": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "integration_oracle": {
+    "Standard": {
+      "normal": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 6,
+          "event_decision": 6,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 897,
+          "phase2:OBSERVED_NORMAL": 898,
+          "phase2:OBSERVED_ALARM": 1,
+          "diagnosis:path_a_z:location": 6,
+          "diagnosis:path_b_z:location": 6,
+          "diagnosis:path_a_z:variance": 6,
+          "diagnosis:path_b_z:variance": 6,
+          "diagnosis:path_a_z:coupling": 6,
+          "diagnosis:path_b_z:coupling": 6,
+          "diagnosis:path_a_z:temporal": 6,
+          "diagnosis:path_b_z:temporal": 6,
+          "core:OBSERVED_ALARM": 2
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 899,
+          "phase2: no new whitenings": 899
+        },
+        "observations_sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+      },
+      "load_switch": {
+        "rows": 1201,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1201,
+          "input": 1200,
+          "tag_window": 1200,
+          "core_returned_coordinates": 1200,
+          "core_status_clock_ledger": 1200,
+          "core_gate1": 1200,
+          "core_gate2": 1200,
+          "phase2_returned_coordinates": 1200,
+          "phase2_status_clock_ledger": 1200,
+          "phase2_gate1": 1200,
+          "phase2_gate2": 1200,
+          "raw_event_count": 1201,
+          "event_retrospective_span": 17,
+          "event_episode": 45,
+          "event_decision": 45,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 1110,
+          "phase2:OBSERVED_NORMAL": 1100,
+          "core:OBSERVED_ALARM": 86,
+          "phase2:OBSERVED_ALARM": 94,
+          "diagnosis:path_a_z:location": 45,
+          "diagnosis:path_b_z:location": 45,
+          "diagnosis:path_a_z:variance": 45,
+          "diagnosis:path_b_z:variance": 45,
+          "diagnosis:path_a_z:coupling": 45,
+          "diagnosis:path_b_z:coupling": 45,
+          "diagnosis:path_a_z:temporal": 45,
+          "diagnosis:path_b_z:temporal": 45,
+          "core:realtime:notify": 8,
+          "phase2:realtime:notify": 9,
+          "core:retrospective:notify": 6,
+          "phase2:retrospective:notify": 9,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+          "core:OBSERVED_UNKNOWN_REGIME": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1168,
+          "phase2: no new whitenings": 1169
+        },
+        "observations_sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+      },
+      "unknown_tag_hold": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 20,
+          "event_decision": 20,
+          "event_retrospective_span": 31,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 612,
+          "phase2:OBSERVED_NORMAL": 583,
+          "core:OBSERVED_ALARM": 286,
+          "diagnosis:path_a_z:location": 20,
+          "diagnosis:path_b_z:location": 20,
+          "diagnosis:path_a_z:variance": 20,
+          "diagnosis:path_b_z:variance": 20,
+          "diagnosis:path_a_z:coupling": 20,
+          "diagnosis:path_b_z:coupling": 20,
+          "diagnosis:path_a_z:temporal": 20,
+          "diagnosis:path_b_z:temporal": 20,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 120,
+          "core:OBSERVED_UNKNOWN_REGIME": 1,
+          "phase2:OBSERVED_ALARM": 191,
+          "phase2:realtime:notify": 4,
+          "core:realtime:notify": 3,
+          "phase2:retrospective:notify": 3,
+          "core:retrospective:notify": 2,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 838,
+          "phase2: no new whitenings": 742
+        },
+        "observations_sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+      },
+      "structural_deviation": {
+        "rows": 1101,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1101,
+          "input": 1100,
+          "tag_window": 1100,
+          "core_returned_coordinates": 1100,
+          "core_status_clock_ledger": 1100,
+          "core_gate1": 1100,
+          "core_gate2": 1100,
+          "phase2_returned_coordinates": 1100,
+          "phase2_status_clock_ledger": 1100,
+          "phase2_gate1": 1100,
+          "phase2_gate2": 1100,
+          "raw_event_count": 1101,
+          "event_retrospective_span": 4,
+          "event_episode": 114,
+          "event_decision": 114,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 1048,
+          "phase2:OBSERVED_NORMAL": 1007,
+          "core:OBSERVED_UNKNOWN_REGIME": 48,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 92,
+          "diagnosis:path_a_z:location": 114,
+          "diagnosis:path_b_z:location": 114,
+          "diagnosis:path_a_z:variance": 114,
+          "diagnosis:path_b_z:variance": 114,
+          "diagnosis:path_a_z:coupling": 114,
+          "diagnosis:path_b_z:coupling": 114,
+          "diagnosis:path_a_z:temporal": 114,
+          "diagnosis:path_b_z:temporal": 114,
+          "core:realtime:notify": 23,
+          "phase2:realtime:notify": 31,
+          "core:retrospective:notify": 23,
+          "phase2:retrospective:notify": 31,
+          "core:OBSERVED_ALARM": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1097,
+          "phase2: no new whitenings": 1097
+        },
+        "observations_sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+      },
+      "comm_loss": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 843,
+          "tag_window": 843,
+          "core_returned_coordinates": 843,
+          "core_status_clock_ledger": 843,
+          "core_gate1": 843,
+          "core_gate2": 843,
+          "phase2_returned_coordinates": 843,
+          "phase2_status_clock_ledger": 843,
+          "phase2_gate1": 843,
+          "phase2_gate2": 843,
+          "raw_event_count": 901,
+          "event_episode": 8,
+          "event_decision": 8,
+          "lost_not_observed": 57,
+          "event_comm_loss": 18,
+          "finite_end": 1,
+          "incident_groups": 1,
+          "incident_events": 6
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 3,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 3,
+          "core:OBSERVED_NORMAL": 838,
+          "phase2:OBSERVED_NORMAL": 838,
+          "core:OBSERVED_ALARM": 2,
+          "diagnosis:path_a_z:location": 8,
+          "diagnosis:path_b_z:location": 8,
+          "diagnosis:path_a_z:variance": 8,
+          "diagnosis:path_b_z:variance": 8,
+          "diagnosis:path_a_z:coupling": 8,
+          "diagnosis:path_b_z:coupling": 8,
+          "diagnosis:path_a_z:temporal": 8,
+          "diagnosis:path_b_z:temporal": 8,
+          "phase2:OBSERVED_ALARM": 2
+        },
+        "incidents": {
+          "preprocessor": 2,
+          "core": 2,
+          "phase2": 2
+        },
+        "B_C_count_evidence": {
+          "core: no new whitenings": 840,
+          "phase2: no new whitenings": 840
+        },
+        "observations_sha256": "e7a1177124b9af95038a1839bdf88b76c123e84fb70c72247483c4de24211167"
+      },
+      "checkpoint_restart": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 25,
+          "event_decision": 25,
+          "event_retrospective_span": 15,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 809,
+          "phase2:OBSERVED_NORMAL": 800,
+          "core:OBSERVED_ALARM": 90,
+          "diagnosis:path_a_z:location": 25,
+          "diagnosis:path_b_z:location": 25,
+          "diagnosis:path_a_z:variance": 25,
+          "diagnosis:path_b_z:variance": 25,
+          "diagnosis:path_a_z:coupling": 25,
+          "diagnosis:path_b_z:coupling": 25,
+          "diagnosis:path_a_z:temporal": 25,
+          "diagnosis:path_b_z:temporal": 25,
+          "phase2:OBSERVED_ALARM": 94,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+          "core:realtime:notify": 4,
+          "phase2:realtime:notify": 4,
+          "core:retrospective:notify": 3,
+          "phase2:retrospective:notify": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 869,
+          "phase2: no new whitenings": 868
+        },
+        "observations_sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+      },
+      "full_tour": {
+        "rows": 1801,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1801,
+          "input": 1760,
+          "tag_window": 1760,
+          "core_returned_coordinates": 1760,
+          "core_status_clock_ledger": 1760,
+          "core_gate1": 1760,
+          "core_gate2": 1760,
+          "phase2_returned_coordinates": 1760,
+          "phase2_status_clock_ledger": 1760,
+          "phase2_gate1": 1760,
+          "phase2_gate2": 1760,
+          "raw_event_count": 1801,
+          "event_episode": 128,
+          "event_decision": 128,
+          "event_retrospective_span": 36,
+          "lost_not_observed": 40,
+          "event_comm_loss": 12,
+          "finite_end": 1,
+          "incident_groups": 1,
+          "incident_events": 3
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 2,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 2,
+          "core:OBSERVED_NORMAL": 1442,
+          "phase2:OBSERVED_NORMAL": 1373,
+          "core:OBSERVED_ALARM": 261,
+          "diagnosis:path_a_z:location": 128,
+          "diagnosis:path_b_z:location": 128,
+          "diagnosis:path_a_z:variance": 128,
+          "diagnosis:path_b_z:variance": 128,
+          "diagnosis:path_a_z:coupling": 128,
+          "diagnosis:path_b_z:coupling": 128,
+          "diagnosis:path_a_z:temporal": 128,
+          "diagnosis:path_b_z:temporal": 128,
+          "phase2:OBSERVED_ALARM": 211,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 84,
+          "core:realtime:notify": 24,
+          "phase2:realtime:notify": 31,
+          "core:retrospective:notify": 24,
+          "phase2:retrospective:notify": 27,
+          "core:OBSERVED_UNKNOWN_REGIME": 55,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 90
+        },
+        "incidents": {
+          "preprocessor": 1,
+          "core": 1,
+          "phase2": 1
+        },
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1673,
+          "phase2: no new whitenings": 1587
+        },
+        "observations_sha256": "4b42fe4a479ea85b93b71af7bb73506dbb157ff882e0be8b0d15139dc022c2b9"
+      }
+    },
+    "Optimized": {
+      "normal": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 6,
+          "event_decision": 6,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 897,
+          "phase2:OBSERVED_NORMAL": 898,
+          "phase2:OBSERVED_ALARM": 1,
+          "diagnosis:path_a_z:location": 6,
+          "diagnosis:path_b_z:location": 6,
+          "diagnosis:path_a_z:variance": 6,
+          "diagnosis:path_b_z:variance": 6,
+          "diagnosis:path_a_z:coupling": 6,
+          "diagnosis:path_b_z:coupling": 6,
+          "diagnosis:path_a_z:temporal": 6,
+          "diagnosis:path_b_z:temporal": 6,
+          "core:OBSERVED_ALARM": 2
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 899,
+          "phase2: no new whitenings": 899
+        },
+        "observations_sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+      },
+      "load_switch": {
+        "rows": 1201,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1201,
+          "input": 1200,
+          "tag_window": 1200,
+          "core_returned_coordinates": 1200,
+          "core_status_clock_ledger": 1200,
+          "core_gate1": 1200,
+          "core_gate2": 1200,
+          "phase2_returned_coordinates": 1200,
+          "phase2_status_clock_ledger": 1200,
+          "phase2_gate1": 1200,
+          "phase2_gate2": 1200,
+          "raw_event_count": 1201,
+          "event_retrospective_span": 17,
+          "event_episode": 45,
+          "event_decision": 45,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 1110,
+          "phase2:OBSERVED_NORMAL": 1100,
+          "core:OBSERVED_ALARM": 86,
+          "phase2:OBSERVED_ALARM": 94,
+          "diagnosis:path_a_z:location": 45,
+          "diagnosis:path_b_z:location": 45,
+          "diagnosis:path_a_z:variance": 45,
+          "diagnosis:path_b_z:variance": 45,
+          "diagnosis:path_a_z:coupling": 45,
+          "diagnosis:path_b_z:coupling": 45,
+          "diagnosis:path_a_z:temporal": 45,
+          "diagnosis:path_b_z:temporal": 45,
+          "core:realtime:notify": 8,
+          "phase2:realtime:notify": 9,
+          "core:retrospective:notify": 6,
+          "phase2:retrospective:notify": 9,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+          "core:OBSERVED_UNKNOWN_REGIME": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1168,
+          "phase2: no new whitenings": 1169
+        },
+        "observations_sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+      },
+      "unknown_tag_hold": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 20,
+          "event_decision": 20,
+          "event_retrospective_span": 31,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 612,
+          "phase2:OBSERVED_NORMAL": 583,
+          "core:OBSERVED_ALARM": 286,
+          "diagnosis:path_a_z:location": 20,
+          "diagnosis:path_b_z:location": 20,
+          "diagnosis:path_a_z:variance": 20,
+          "diagnosis:path_b_z:variance": 20,
+          "diagnosis:path_a_z:coupling": 20,
+          "diagnosis:path_b_z:coupling": 20,
+          "diagnosis:path_a_z:temporal": 20,
+          "diagnosis:path_b_z:temporal": 20,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 120,
+          "core:OBSERVED_UNKNOWN_REGIME": 1,
+          "phase2:OBSERVED_ALARM": 191,
+          "phase2:realtime:notify": 4,
+          "core:realtime:notify": 3,
+          "phase2:retrospective:notify": 3,
+          "core:retrospective:notify": 2,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 838,
+          "phase2: no new whitenings": 742
+        },
+        "observations_sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+      },
+      "structural_deviation": {
+        "rows": 1101,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1101,
+          "input": 1100,
+          "tag_window": 1100,
+          "core_returned_coordinates": 1100,
+          "core_status_clock_ledger": 1100,
+          "core_gate1": 1100,
+          "core_gate2": 1100,
+          "phase2_returned_coordinates": 1100,
+          "phase2_status_clock_ledger": 1100,
+          "phase2_gate1": 1100,
+          "phase2_gate2": 1100,
+          "raw_event_count": 1101,
+          "event_retrospective_span": 4,
+          "event_episode": 114,
+          "event_decision": 114,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 1048,
+          "phase2:OBSERVED_NORMAL": 1007,
+          "core:OBSERVED_UNKNOWN_REGIME": 48,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 92,
+          "diagnosis:path_a_z:location": 114,
+          "diagnosis:path_b_z:location": 114,
+          "diagnosis:path_a_z:variance": 114,
+          "diagnosis:path_b_z:variance": 114,
+          "diagnosis:path_a_z:coupling": 114,
+          "diagnosis:path_b_z:coupling": 114,
+          "diagnosis:path_a_z:temporal": 114,
+          "diagnosis:path_b_z:temporal": 114,
+          "core:realtime:notify": 23,
+          "phase2:realtime:notify": 31,
+          "core:retrospective:notify": 23,
+          "phase2:retrospective:notify": 31,
+          "core:OBSERVED_ALARM": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1097,
+          "phase2: no new whitenings": 1097
+        },
+        "observations_sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+      },
+      "comm_loss": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 843,
+          "tag_window": 843,
+          "core_returned_coordinates": 843,
+          "core_status_clock_ledger": 843,
+          "core_gate1": 843,
+          "core_gate2": 843,
+          "phase2_returned_coordinates": 843,
+          "phase2_status_clock_ledger": 843,
+          "phase2_gate1": 843,
+          "phase2_gate2": 843,
+          "raw_event_count": 901,
+          "event_episode": 8,
+          "event_decision": 8,
+          "lost_not_observed": 57,
+          "event_comm_loss": 18,
+          "finite_end": 1,
+          "incident_groups": 1,
+          "incident_events": 6
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 3,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 3,
+          "core:OBSERVED_NORMAL": 838,
+          "phase2:OBSERVED_NORMAL": 838,
+          "core:OBSERVED_ALARM": 2,
+          "diagnosis:path_a_z:location": 8,
+          "diagnosis:path_b_z:location": 8,
+          "diagnosis:path_a_z:variance": 8,
+          "diagnosis:path_b_z:variance": 8,
+          "diagnosis:path_a_z:coupling": 8,
+          "diagnosis:path_b_z:coupling": 8,
+          "diagnosis:path_a_z:temporal": 8,
+          "diagnosis:path_b_z:temporal": 8,
+          "phase2:OBSERVED_ALARM": 2
+        },
+        "incidents": {
+          "preprocessor": 2,
+          "core": 2,
+          "phase2": 2
+        },
+        "B_C_count_evidence": {
+          "core: no new whitenings": 840,
+          "phase2: no new whitenings": 840
+        },
+        "observations_sha256": "e7a1177124b9af95038a1839bdf88b76c123e84fb70c72247483c4de24211167"
+      },
+      "checkpoint_restart": {
+        "rows": 901,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 901,
+          "input": 900,
+          "tag_window": 900,
+          "core_returned_coordinates": 900,
+          "core_status_clock_ledger": 900,
+          "core_gate1": 900,
+          "core_gate2": 900,
+          "phase2_returned_coordinates": 900,
+          "phase2_status_clock_ledger": 900,
+          "phase2_gate1": 900,
+          "phase2_gate2": 900,
+          "raw_event_count": 901,
+          "event_episode": 25,
+          "event_decision": 25,
+          "event_retrospective_span": 15,
+          "finite_end": 1,
+          "incident_groups": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 1,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+          "core:OBSERVED_NORMAL": 809,
+          "phase2:OBSERVED_NORMAL": 800,
+          "core:OBSERVED_ALARM": 90,
+          "diagnosis:path_a_z:location": 25,
+          "diagnosis:path_b_z:location": 25,
+          "diagnosis:path_a_z:variance": 25,
+          "diagnosis:path_b_z:variance": 25,
+          "diagnosis:path_a_z:coupling": 25,
+          "diagnosis:path_b_z:coupling": 25,
+          "diagnosis:path_a_z:temporal": 25,
+          "diagnosis:path_b_z:temporal": 25,
+          "phase2:OBSERVED_ALARM": 94,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+          "core:realtime:notify": 4,
+          "phase2:realtime:notify": 4,
+          "core:retrospective:notify": 3,
+          "phase2:retrospective:notify": 3
+        },
+        "incidents": {},
+        "B_C_count_evidence": {
+          "core: no new whitenings": 869,
+          "phase2: no new whitenings": 868
+        },
+        "observations_sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+      },
+      "full_tour": {
+        "rows": 1801,
+        "checks": {
+          "finite_end_length": 1,
+          "boundaries": 1,
+          "actual_route": 2,
+          "eligible_route": 2,
+          "fitted_fingerprint": 2,
+          "ordered_identity": 1801,
+          "input": 1760,
+          "tag_window": 1760,
+          "core_returned_coordinates": 1760,
+          "core_status_clock_ledger": 1760,
+          "core_gate1": 1760,
+          "core_gate2": 1760,
+          "phase2_returned_coordinates": 1760,
+          "phase2_status_clock_ledger": 1760,
+          "phase2_gate1": 1760,
+          "phase2_gate2": 1760,
+          "raw_event_count": 1801,
+          "event_episode": 128,
+          "event_decision": 128,
+          "event_retrospective_span": 36,
+          "lost_not_observed": 40,
+          "event_comm_loss": 12,
+          "finite_end": 1,
+          "incident_groups": 1,
+          "incident_events": 3
+        },
+        "mismatches": {},
+        "first_mismatch": {},
+        "observations": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 2,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 2,
+          "core:OBSERVED_NORMAL": 1442,
+          "phase2:OBSERVED_NORMAL": 1373,
+          "core:OBSERVED_ALARM": 261,
+          "diagnosis:path_a_z:location": 128,
+          "diagnosis:path_b_z:location": 128,
+          "diagnosis:path_a_z:variance": 128,
+          "diagnosis:path_b_z:variance": 128,
+          "diagnosis:path_a_z:coupling": 128,
+          "diagnosis:path_b_z:coupling": 128,
+          "diagnosis:path_a_z:temporal": 128,
+          "diagnosis:path_b_z:temporal": 128,
+          "phase2:OBSERVED_ALARM": 211,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 84,
+          "core:realtime:notify": 24,
+          "phase2:realtime:notify": 31,
+          "core:retrospective:notify": 24,
+          "phase2:retrospective:notify": 27,
+          "core:OBSERVED_UNKNOWN_REGIME": 55,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 90
+        },
+        "incidents": {
+          "preprocessor": 1,
+          "core": 1,
+          "phase2": 1
+        },
+        "B_C_count_evidence": {
+          "core: no new whitenings": 1673,
+          "phase2: no new whitenings": 1587
+        },
+        "observations_sha256": "4b42fe4a479ea85b93b71af7bb73506dbb157ff882e0be8b0d15139dc022c2b9"
+      }
+    }
+  },
+  "operations": {
+    "Standard": {
+      "mode": {
+        "mode": "DEMO_SHADOW",
+        "control_outputs": "none",
+        "restart_allowed": true
+      },
+      "pause": {
+        "stable_head": 33,
+        "flush_before_end": false
+      },
+      "parallel_ws_reconnect": {
+        "rows": 1801,
+        "first_cursor": 33,
+        "complete_and_ordered": true
+      },
+      "speed": {
+        "mixed_64_pause_MAX_vs_MAX": true,
+        "compared_rows": 1801
+      },
+      "backward_seek": {
+        "method": "checkpoint_restore_and_recompute",
+        "from": 1801,
+        "to": 950,
+        "recomputed_rows": 150,
+        "restored_row": 800
+      },
+      "cold_restart_during_outage": {
+        "save_position": {
+          "next_row": 950,
+          "last_frame_id": 929,
+          "last_timestamp": 1767226529.0
+        },
+        "identities_equal": true,
+        "all_rows_equal_except_wall_and_latency": 1801,
+        "epochs": [
+          0
+        ]
+      },
+      "repeat_restore_cursor": {
+        "before_head": 1801,
+        "after_head": 950,
+        "before_rev": 2,
+        "after_rev": 2,
+        "messages": [
+          "status"
+        ],
+        "reset_received": false
+      },
+      "checkpoint_validation": {
+        "damaged_hashed_file_http": 400,
+        "absent_checkpoint_http": 400,
+        "missing_timeline_hash_http": 200,
+        "wrong_wheel_hash_http": 200,
+        "wrong_wheel_hash_report_flag": false
+      },
+      "mixed_checkpoint": {
+        "source_rows": [
+          100,
+          110
+        ],
+        "restore_http": 200,
+        "next_row": 110,
+        "expected": "OBSERVED_NORMAL",
+        "actual": "UNOBSERVABLE_MISSING_VALUE",
+        "same_observation": false,
+        "expected_rates_observable": true,
+        "actual_rates_observable": false,
+        "engine_identity_verification": {
+          "core": true,
+          "phase2": true
+        }
+      },
+      "access_boundary": {
+        "unauthenticated_read_http": 200,
+        "unlisted_origin_preflight_http": 400,
+        "unlisted_origin_ws_message": "hello"
+      },
+      "non_default_bind_restart": {
+        "bind": "127.0.0.2",
+        "restart_allowed": false,
+        "restart_http": 403
+      },
+      "concurrent_start_save": {
+        "before": "normal-20261210T015742405973Z",
+        "after": "unknown_tag_hold-20261210T015742479962Z",
+        "saved_session": "normal-20261210T015742405973Z",
+        "pending_save_used_current_session": false
+      }
+    },
+    "Optimized": {
+      "mode": {
+        "mode": "DEMO_SHADOW",
+        "control_outputs": "none",
+        "restart_allowed": true
+      },
+      "pause": {
+        "stable_head": 34,
+        "flush_before_end": false
+      },
+      "parallel_ws_reconnect": {
+        "rows": 1801,
+        "first_cursor": 34,
+        "complete_and_ordered": true
+      },
+      "speed": {
+        "mixed_64_pause_MAX_vs_MAX": true,
+        "compared_rows": 1801
+      },
+      "backward_seek": {
+        "method": "checkpoint_restore_and_recompute",
+        "from": 1801,
+        "to": 950,
+        "recomputed_rows": 150,
+        "restored_row": 800
+      },
+      "cold_restart_during_outage": {
+        "save_position": {
+          "next_row": 950,
+          "last_frame_id": 929,
+          "last_timestamp": 1767226529.0
+        },
+        "identities_equal": true,
+        "all_rows_equal_except_wall_and_latency": 1801,
+        "epochs": [
+          0
+        ]
+      },
+      "repeat_restore_cursor": {
+        "before_head": 1801,
+        "after_head": 950,
+        "before_rev": 2,
+        "after_rev": 2,
+        "messages": [
+          "status"
+        ],
+        "reset_received": false
+      },
+      "checkpoint_validation": {
+        "damaged_hashed_file_http": 400,
+        "absent_checkpoint_http": 400,
+        "missing_timeline_hash_http": 200,
+        "wrong_wheel_hash_http": 200,
+        "wrong_wheel_hash_report_flag": false
+      },
+      "mixed_checkpoint": {
+        "source_rows": [
+          100,
+          110
+        ],
+        "restore_http": 200,
+        "next_row": 110,
+        "expected": "OBSERVED_NORMAL",
+        "actual": "UNOBSERVABLE_MISSING_VALUE",
+        "same_observation": false,
+        "expected_rates_observable": true,
+        "actual_rates_observable": false,
+        "engine_identity_verification": {
+          "core": true,
+          "phase2": true
+        }
+      },
+      "access_boundary": {
+        "unauthenticated_read_http": 200,
+        "unlisted_origin_preflight_http": 400,
+        "unlisted_origin_ws_message": "hello"
+      },
+      "non_default_bind_restart": {
+        "bind": "127.0.0.2",
+        "restart_allowed": false,
+        "restart_http": 403
+      },
+      "concurrent_start_save": {
+        "before": "normal-20261210T015857752793Z",
+        "after": "unknown_tag_hold-20261210T015857826580Z",
+        "saved_session": "normal-20261210T015857752793Z",
+        "pending_save_used_current_session": false
+      }
+    }
+  },
+  "browser": {
+    "Standard": {
+      "browser": "Chrome/156.0.8078.79",
+      "scenarios": {
+        "normal": {
+          "width": 1920,
+          "rows": 901,
+          "inspected": 125,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 16,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1735,
+          "observedZero": {
+            "row": 18,
+            "value": "0.000"
+          },
+          "flush_notifications": 0
+        },
+        "load_switch": {
+          "width": 1920,
+          "rows": 1201,
+          "inspected": 260,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 33,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1718,
+          "phase2_notification_candidates": 9,
+          "alarm_row": 240,
+          "flush_notifications": 0
+        },
+        "unknown_tag_hold": {
+          "width": 1920,
+          "rows": 901,
+          "inspected": 345,
+          "status": [
+            "逸脱検知",
+            "判定保留"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 32,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1736,
+          "flush_notifications": 1,
+          "notificationRowsAtLive": 11,
+          "flush_return_row_visible_at_live": false
+        },
+        "structural_deviation": {
+          "width": 1920,
+          "rows": 1101,
+          "inspected": 440,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 20,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1751,
+          "structuralAlarm": {
+            "row": 420,
+            "status": [
+              "未知状態",
+              "未知状態"
+            ]
+          },
+          "diagnosis": {
+            "start": 420,
+            "returned": 428,
+            "focus_before_return": 421,
+            "displayed_source": "EP 0 · 返却 row 428 · DEVIATION"
+          },
+          "signedAxisPeaksUnderAbsHeader": [
+            {
+              "text": "-0.56",
+              "label": "location_norm"
+            },
+            {
+              "text": "-2.64",
+              "label": "variance_frob"
+            }
+          ],
+          "detailModal": true,
+          "flush_notifications": 0
+        },
+        "comm_loss": {
+          "width": 1280,
+          "rows": 901,
+          "inspected": 315,
+          "status": [
+            "通信途絶",
+            "通信途絶"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1727,
+          "longest_scenario_label": 33,
+          "alternate_width": 1920,
+          "alternate_width_scroll_height": 1080,
+          "displayedIncidents": [
+            "preprocessor · rows 303–345 · 46 s · 欠落 45 · 復旧確認",
+            "core · rows 303–345 · 46 s · 欠落 45 · 復旧確認",
+            "phase2 · rows 303–345 · 46 s · 欠落 45 · 復旧確認"
+          ],
+          "flush_notifications": 0
+        },
+        "checkpoint_restart": {
+          "width": 1920,
+          "rows": 901,
+          "inspected": 365,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 39,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1796,
+          "restart_restored_at": 360,
+          "flush_notifications": 0
+        },
+        "full_tour": {
+          "width": 1920,
+          "rows": 1801,
+          "inspected": 1150,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 9,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 2057,
+          "reconnect": true,
+          "rewind": 503,
+          "intermediate_seek_head": 416,
+          "cpu_throttling": 4,
+          "flush_notifications": 0
+        }
+      },
+      "findings": {
+        "diagnosisBeforeReturn": true,
+        "incidentUsesFutureRecovery": true,
+        "staleValuesDuringDisconnect": {
+          "status": [
+            "接続断",
+            "接続断"
+          ],
+          "combined": [
+            "0.815",
+            "0.438"
+          ],
+          "waveform": [
+            "73.97",
+            "362.27",
+            "59.48",
+            "2.24",
+            "56.68",
+            "60.67"
+          ],
+          "shown": true
+        }
+      },
+      "empty": {
+        "ready": true,
+        "panels": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      "longLabel1280": {
+        "characters": 180,
+        "preservedInDOM": true,
+        "shownWithoutTextClipping": true,
+        "horizontalPageOverflow": false
+      },
+      "uncaughtBrowserErrors": []
+    },
+    "Optimized": {
+      "browser": "Chrome/156.0.8078.79",
+      "scenarios": {
+        "normal": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 901,
+          "inspected": 125,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 16,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1720,
+          "observedZero": {
+            "row": 18,
+            "value": "0.000"
+          },
+          "flush_notifications": 0
+        },
+        "load_switch": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 1201,
+          "inspected": 260,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 33,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1703,
+          "phase2_notification_candidates": 9,
+          "alarm_row": 240,
+          "flush_notifications": 0
+        },
+        "unknown_tag_hold": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 901,
+          "inspected": 345,
+          "status": [
+            "逸脱検知",
+            "判定保留"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 32,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1721,
+          "flush_notifications": 1,
+          "notificationRowsAtLive": 11,
+          "flush_return_row_visible_at_live": false
+        },
+        "structural_deviation": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 1101,
+          "inspected": 440,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 20,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1736,
+          "structuralAlarm": {
+            "row": 420,
+            "status": [
+              "未知状態",
+              "未知状態"
+            ]
+          },
+          "diagnosis": {
+            "start": 420,
+            "returned": 428,
+            "focus_before_return": 421,
+            "displayed_source": "EP 0 · 返却 row 428 · DEVIATION"
+          },
+          "signedAxisPeaksUnderAbsHeader": [
+            {
+              "text": "-0.56",
+              "label": "location_norm"
+            },
+            {
+              "text": "-2.64",
+              "label": "variance_frob"
+            }
+          ],
+          "detailModal": true,
+          "flush_notifications": 0
+        },
+        "comm_loss": {
+          "width": 1280,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 901,
+          "inspected": 315,
+          "status": [
+            "通信途絶",
+            "通信途絶"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1712,
+          "longest_scenario_label": 33,
+          "alternate_width": 1920,
+          "alternate_width_scroll_height": 1080,
+          "displayedIncidents": [
+            "preprocessor · rows 303–345 · 46 s · 欠落 45 · 復旧確認",
+            "core · rows 303–345 · 46 s · 欠落 45 · 復旧確認",
+            "phase2 · rows 303–345 · 46 s · 欠落 45 · 復旧確認"
+          ],
+          "flush_notifications": 0
+        },
+        "checkpoint_restart": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 901,
+          "inspected": 365,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 39,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 1768,
+          "restart_restored_at": 360,
+          "flush_notifications": 0
+        },
+        "full_tour": {
+          "width": 1920,
+          "engine_routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "rows": 1801,
+          "inspected": 1150,
+          "status": [
+            "観測正常",
+            "観測正常"
+          ],
+          "panels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "canvas_count": 4,
+          "horizontal_overflow": false,
+          "scroll_height": 1080,
+          "longest_scenario_label": 9,
+          "alternate_width": 1280,
+          "alternate_width_scroll_height": 2029,
+          "reconnect": true,
+          "rewind": 503,
+          "intermediate_seek_head": 420,
+          "cpu_throttling": 4,
+          "flush_notifications": 0
+        }
+      },
+      "findings": {
+        "diagnosisBeforeReturn": true,
+        "incidentUsesFutureRecovery": true,
+        "staleValuesDuringDisconnect": {
+          "status": [
+            "接続断",
+            "接続断"
+          ],
+          "combined": [
+            "0.815",
+            "0.438"
+          ],
+          "waveform": [
+            "73.97",
+            "362.27",
+            "59.48",
+            "2.24",
+            "56.68",
+            "60.67"
+          ],
+          "shown": true
+        }
+      },
+      "empty": {
+        "ready": true,
+        "panels": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      "longLabel1280": {
+        "characters": 180,
+        "preservedInDOM": true,
+        "shownWithoutTextClipping": true,
+        "horizontalPageOverflow": false
+      },
+      "uncaughtBrowserErrors": []
+    }
+  },
+  "runtime_provenance": {
+    "system_status": "WHEEL_HASH_DIFFERS_FROM_PIN",
+    "record_verified": false,
+    "session_start_http": 200
+  },
+  "isolated_wildcard_bind": {
+    "bind": "0.0.0.0",
+    "container_network": "none",
+    "restart_allowed": false,
+    "restart_http": 403
+  },
+  "screenshots": {
+    "mvp-evidence/diagnosis-before-return.jpg": "27a25da2686a7aa5103de9f12b109e057c04705af73b00710a1318296db95870",
+    "mvp-evidence/disconnected-1920.jpg": "a6c46b38d7de993c8b555af3632ef1a654ed2f508529bc05806bc8c4a65ccd8c",
+    "mvp-evidence/outage-1280.jpg": "6f18ea462d5c6df080f0389b5ae6430ed34b7223ee3df128086ebdf49ae9c860",
+    "mvp-evidence/resumed-1920.jpg": "c638b931bcdfb1c66a7a54f81335adb95b511c26905e39eddc5350387fba3b9f"
+  },
+  "scope_excluded": [
+    "Alibaba real data",
+    "real equipment",
+    "NSAD mathematical requalification"
+  ]
+}
