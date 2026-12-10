@@ -1,0 +1,1370 @@
+{
+  "schema": "nsad_control_independent_recheck_v1",
+  "date_jst": "2026-12-10",
+  "target": "21d255128f09c984682220326bda416af3e1e92d",
+  "baseline": "a102b11e05c1d615e3d07041467a7640fc89b54d",
+  "previous_candidate": "923b475943016efbaa895a1e26f6701afde3edb5",
+  "verdict": "NO-GO",
+  "findings": {
+    "C01_row110": "PASS",
+    "C01_resealed_same_aggregate_row3": "FAIL",
+    "M02": "PASS",
+    "M03": "PASS",
+    "D_panel_minor": "PASS",
+    "first_key_interrupted_save": "FAIL",
+    "ordinary_observation_regression": "PASS",
+    "gate2": "PASS"
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "python": "3.13.18",
+    "node": "22.24.0",
+    "blas_threads": 1,
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0"
+    }
+  },
+  "nsad": {
+    "source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+  },
+  "tests": {
+    "backend": {
+      "Standard": {
+        "tests": 74,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "Optimized": {
+        "tests": 74,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "frontend": {
+      "tests": 7,
+      "failures": 0
+    },
+    "frontend_build": true
+  },
+  "unchanged_harnesses": {
+    "audit/mvp/oracle.py": {
+      "commit": "d271efc0d139476f11804276313680c859fc0e6b",
+      "sha256": "90605e85846cd55b500d9ff792651fdb57c8b52cf40e7a07e86bf71ae6c5fead"
+    },
+    "audit/reaudit/matrix.py": {
+      "commit": "e22db740e05552984e2a27495a408e388122c0ae",
+      "sha256": "61b0ac743355e018eb51f62f1642c88962fc42ee419502230cb97ffd792136e1"
+    },
+    "audit/reaudit/operations.py": {
+      "commit": "e22db740e05552984e2a27495a408e388122c0ae",
+      "sha256": "e1b0e26757c4ef18f622d12bd4b0ae6e0faa384c27e7c2634c469e4d6bd0be1f"
+    },
+    "audit/reaudit/browser.cjs": {
+      "commit": "e22db740e05552984e2a27495a408e388122c0ae",
+      "sha256": "e02ea14cc8c71d5a23e939bee84d4a88b2d633336b1d2571f9d8904c852a4872"
+    }
+  },
+  "matrix": {
+    "Standard": {
+      "rows_per_revision": 7707,
+      "matched_checks_per_revision": 92445,
+      "previous_baseline_digests_matched": 7,
+      "previous_candidate_digests_matched": 7,
+      "engine_routes_verified_by_oracle": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "case_digests": {
+        "normal": {
+          "baseline": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3",
+          "candidate": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+        },
+        "load_switch": {
+          "baseline": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e",
+          "candidate": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+        },
+        "unknown_tag_hold": {
+          "baseline": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c",
+          "candidate": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+        },
+        "structural_deviation": {
+          "baseline": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c",
+          "candidate": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+        },
+        "comm_loss": {
+          "baseline": "e7a1177124b9af95038a1839bdf88b76c123e84fb70c72247483c4de24211167",
+          "candidate": "b401577f4dfe9e4a4395d60a1a2ffd2cc8ebcfc555e07d65056c0455ae8ec374"
+        },
+        "checkpoint_restart": {
+          "baseline": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c",
+          "candidate": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+        },
+        "full_tour": {
+          "baseline": "4b42fe4a479ea85b93b71af7bb73506dbb157ff882e0be8b0d15139dc022c2b9",
+          "candidate": "c7568f1e028f1eb3b3d01679b7a80e2cd7606064240b106091d6865b16c146b3"
+        }
+      },
+      "m02_only_differences": {
+        "comm_loss": {
+          "basis_added": 18,
+          "estimate_flag_corrected": 4
+        },
+        "full_tour": {
+          "basis_added": 12,
+          "estimate_flag_corrected": 2
+        }
+      },
+      "gate2": [
+        {
+          "scenario": "checkpoint_restart",
+          "engine": "core",
+          "row": 640,
+          "valid_index": 639,
+          "ratio_hex": "0x1.48527b98a783ap+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.3197190876054312,
+          "stage2_ratio": 1.2825085876170434,
+          "realtime_ratio": 1.3197190876054312,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "checkpoint_restart",
+          "engine": "phase2",
+          "row": 640,
+          "valid_index": 639,
+          "ratio_hex": "0x1.4664ea8616c3ap+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.3224519116170141,
+          "stage2_ratio": 1.2749773576131376,
+          "realtime_ratio": 1.3224519116170141,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "phase2",
+          "row": 432,
+          "valid_index": 431,
+          "ratio_hex": "0x1.1b297fa10ab6bp+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 0.7422420675826268,
+          "stage2_ratio": 1.1061019676369266,
+          "realtime_ratio": 1.1061019676369266,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "core",
+          "row": 672,
+          "valid_index": 671,
+          "ratio_hex": "0x1.4e3cecea6c5fep+2",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.7288700727765853,
+          "stage2_ratio": 5.222468594483415,
+          "realtime_ratio": 5.222468594483415,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 0,
+          "dominant_sensor": 1,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "core",
+          "row": 1561,
+          "valid_index": 1519,
+          "ratio_hex": "0x1.3556076ff4933p+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.070908619718453,
+          "stage2_ratio": 1.2083439491585295,
+          "realtime_ratio": 1.2083439491585295,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": -1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "phase2",
+          "row": 1571,
+          "valid_index": 1439,
+          "ratio_hex": "0x1.360f503be0392p+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 0.9562324223841698,
+          "stage2_ratio": 1.2111711641484573,
+          "realtime_ratio": 1.2111711641484573,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": -1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        }
+      ]
+    },
+    "Optimized": {
+      "rows_per_revision": 7707,
+      "matched_checks_per_revision": 92445,
+      "previous_baseline_digests_matched": 7,
+      "previous_candidate_digests_matched": 7,
+      "engine_routes_verified_by_oracle": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "case_digests": {
+        "normal": {
+          "baseline": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3",
+          "candidate": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+        },
+        "load_switch": {
+          "baseline": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e",
+          "candidate": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+        },
+        "unknown_tag_hold": {
+          "baseline": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c",
+          "candidate": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+        },
+        "structural_deviation": {
+          "baseline": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c",
+          "candidate": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+        },
+        "comm_loss": {
+          "baseline": "e7a1177124b9af95038a1839bdf88b76c123e84fb70c72247483c4de24211167",
+          "candidate": "b401577f4dfe9e4a4395d60a1a2ffd2cc8ebcfc555e07d65056c0455ae8ec374"
+        },
+        "checkpoint_restart": {
+          "baseline": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c",
+          "candidate": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+        },
+        "full_tour": {
+          "baseline": "4b42fe4a479ea85b93b71af7bb73506dbb157ff882e0be8b0d15139dc022c2b9",
+          "candidate": "c7568f1e028f1eb3b3d01679b7a80e2cd7606064240b106091d6865b16c146b3"
+        }
+      },
+      "m02_only_differences": {
+        "comm_loss": {
+          "basis_added": 18,
+          "estimate_flag_corrected": 4
+        },
+        "full_tour": {
+          "basis_added": 12,
+          "estimate_flag_corrected": 2
+        }
+      },
+      "gate2": [
+        {
+          "scenario": "checkpoint_restart",
+          "engine": "core",
+          "row": 640,
+          "valid_index": 639,
+          "ratio_hex": "0x1.48527b98a783ap+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.3197190876054312,
+          "stage2_ratio": 1.2825085876170434,
+          "realtime_ratio": 1.3197190876054312,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "checkpoint_restart",
+          "engine": "phase2",
+          "row": 640,
+          "valid_index": 639,
+          "ratio_hex": "0x1.4664ea8616c3ap+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.3224519116170141,
+          "stage2_ratio": 1.2749773576131376,
+          "realtime_ratio": 1.3224519116170141,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "phase2",
+          "row": 432,
+          "valid_index": 431,
+          "ratio_hex": "0x1.1b297fa10ab6bp+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 0.7422420675826268,
+          "stage2_ratio": 1.1061019676369266,
+          "realtime_ratio": 1.1061019676369266,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "core",
+          "row": 672,
+          "valid_index": 671,
+          "ratio_hex": "0x1.4e3cecea6c5fep+2",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.7288700727765853,
+          "stage2_ratio": 5.222468594483415,
+          "realtime_ratio": 5.222468594483415,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 0,
+          "dominant_sensor": 1,
+          "dominant_sign": 1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "core",
+          "row": 1561,
+          "valid_index": 1519,
+          "ratio_hex": "0x1.3556076ff4933p+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 1.070908619718453,
+          "stage2_ratio": 1.2083439491585295,
+          "realtime_ratio": 1.2083439491585295,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": -1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        },
+        {
+          "scenario": "full_tour",
+          "engine": "phase2",
+          "row": 1571,
+          "valid_index": 1439,
+          "ratio_hex": "0x1.360f503be0392p+0",
+          "retrospective_spans": 1,
+          "stage1_ratio": 0.9562324223841698,
+          "stage2_ratio": 1.2111711641484573,
+          "realtime_ratio": 1.2111711641484573,
+          "flagged": true,
+          "stage2_flagged": true,
+          "audit_flagged": true,
+          "stabilized_regime": 2,
+          "dominant_sensor": 2,
+          "dominant_sign": -1,
+          "stage2_evaluations": 0,
+          "audit_evaluations": 0
+        }
+      ]
+    }
+  },
+  "operations": {
+    "Standard": {
+      "members": {
+        "mixes": {
+          "earlier_rates": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_core": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_phase2": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_clock": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_rates": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_core": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_phase2": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_timeline": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          }
+        },
+        "manifest": {
+          "missing_timeline_digest": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_wheel": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_source": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_engine_payload_digest": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "missing_member": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "malformed_member_entry": {
+            "http": 400,
+            "running_state_unchanged": true
+          }
+        }
+      },
+      "revision_target": {
+        "old_revision": 2,
+        "active_revision": 3,
+        "http": 409,
+        "speed_before": 8.0,
+        "speed_after": 8.0
+      },
+      "access": {
+        "labels": [
+          "foreign_origin",
+          "nonlocal_host",
+          "same_origin"
+        ],
+        "http": [
+          403,
+          403,
+          200
+        ],
+        "ws_labels": [
+          "foreign_origin",
+          "same_origin"
+        ],
+        "ws": [
+          403,
+          101
+        ]
+      },
+      "genuine_positions": {
+        "640": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "950": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "970": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "971": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        }
+      },
+      "revisions": {
+        "initial_revision": 0,
+        "rescans": [
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 1,
+            "types": [
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          },
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 2,
+            "types": [
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          },
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 3,
+            "types": [
+              "hello",
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          }
+        ],
+        "outage_tail_equal": true
+      },
+      "concurrency": {
+        "start_published_atomically": true,
+        "untargeted_save_uses_new_session": true,
+        "stale_id_http": 409
+      },
+      "interruption": {
+        "stage_members_at_kill": [
+          "adapter.json",
+          "control.jsonl",
+          "core.ckpt",
+          "manifest.json",
+          "phase2.ckpt",
+          "rates.pkl",
+          "timeline.jsonl"
+        ],
+        "staging_left_by_kill": true,
+        "removed_on_boot": true,
+        "public_list": [],
+        "restore_http": 400
+      }
+    },
+    "Optimized": {
+      "members": {
+        "mixes": {
+          "earlier_rates": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_core": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_phase2": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "earlier_clock": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_rates": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_core": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_phase2": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          },
+          "other_stream_timeline": {
+            "http": 400,
+            "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+            "running_state_unchanged": true
+          }
+        },
+        "manifest": {
+          "missing_timeline_digest": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_wheel": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_source": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "wrong_engine_payload_digest": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "missing_member": {
+            "http": 400,
+            "running_state_unchanged": true
+          },
+          "malformed_member_entry": {
+            "http": 400,
+            "running_state_unchanged": true
+          }
+        }
+      },
+      "revision_target": {
+        "old_revision": 2,
+        "active_revision": 3,
+        "http": 409,
+        "speed_before": 8.0,
+        "speed_after": 8.0
+      },
+      "access": {
+        "labels": [
+          "foreign_origin",
+          "nonlocal_host",
+          "same_origin"
+        ],
+        "http": [
+          403,
+          403,
+          200
+        ],
+        "ws_labels": [
+          "foreign_origin",
+          "same_origin"
+        ],
+        "ws": [
+          403,
+          101
+        ]
+      },
+      "genuine_positions": {
+        "640": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "950": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "970": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        },
+        "971": {
+          "http": 200,
+          "detail": null,
+          "tail_equal": true
+        }
+      },
+      "revisions": {
+        "initial_revision": 0,
+        "rescans": [
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 1,
+            "types": [
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          },
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 2,
+            "types": [
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          },
+          {
+            "rows_from_zero": 950,
+            "control_entries_from_zero": 3,
+            "revision": 3,
+            "types": [
+              "hello",
+              "reset",
+              "records",
+              "control",
+              "status",
+              "records",
+              "records",
+              "records"
+            ]
+          }
+        ],
+        "outage_tail_equal": true
+      },
+      "concurrency": {
+        "start_published_atomically": true,
+        "untargeted_save_uses_new_session": true,
+        "stale_id_http": 409
+      },
+      "interruption": {
+        "stage_members_at_kill": [
+          "adapter.json",
+          "control.jsonl",
+          "core.ckpt",
+          "manifest.json",
+          "phase2.ckpt",
+          "rates.pkl",
+          "timeline.jsonl"
+        ],
+        "staging_left_by_kill": true,
+        "removed_on_boot": true,
+        "public_list": [],
+        "restore_http": 400
+      }
+    }
+  },
+  "additional_fault_injection": {
+    "Standard": {
+      "route": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "previous_row110": {
+        "without_reseal": {
+          "http": 400,
+          "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+          "state_unchanged": true
+        },
+        "with_reseal": {
+          "http": 400,
+          "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702",
+          "state_unchanged": true
+        },
+        "genuine_restore_after_fixture": 200
+      },
+      "metadata": {
+        "resealed_payload_digest_mismatch": {
+          "http": 400,
+          "detail": "NSAD payload rejected: core.ckpt: NSAD payload differs from the digest declared in the manifest",
+          "state_unchanged": true
+        },
+        "member_entry_null": {
+          "http": 400,
+          "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+          "state_unchanged": true
+        },
+        "member_entry_array": {
+          "http": 400,
+          "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+          "state_unchanged": true
+        }
+      },
+      "mutators": {
+        "old_revision": 4,
+        "new_revision": 5,
+        "rejections": {
+          "/api/session/play": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/pause": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/speed": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/seek": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/comm-loss": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/checkpoints": {
+            "http": 409,
+            "snapshot_unchanged": true
+          }
+        },
+        "current_revision_accepted": true
+      },
+      "fresh_key_mode": "0o600",
+      "initial_prefix_row3": {
+        "without_reseal": {
+          "http": 400,
+          "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+          "state_unchanged": true
+        },
+        "with_reseal": {
+          "http": 200,
+          "detail": null,
+          "changed_core_frames_in_next_32": 32,
+          "first_difference": {
+            "row": 3,
+            "expected_core": {
+              "status": "OBSERVED_NORMAL",
+              "observable": true,
+              "hold": false,
+              "normal_confirmed": true,
+              "valid_index": 2,
+              "gate1": {
+                "score": 0.8188597043610375,
+                "binary": false,
+                "unknown": false,
+                "regime": 2,
+                "severity_margin": -10.984144895974763,
+                "state": 0,
+                "scorers": {
+                  "jump": 0.1729137799058652,
+                  "gradual": 0.012077774499441443,
+                  "drift": 0.10773534547607032,
+                  "reconstruction": 1.1002396999709985,
+                  "kernel": 10.632676830838907,
+                  "structural": 0.9872645460453444
+                }
+              },
+              "gate2": {
+                "stage1_ratio": 0.09476149902776977,
+                "stage2_ratio": 0.0,
+                "realtime_ratio": 0.09476149902776977,
+                "flagged": false,
+                "stage2_flagged": false,
+                "audit_flagged": false,
+                "stabilized_regime": 2,
+                "dominant_sensor": 2,
+                "dominant_sign": 1,
+                "stage2_evaluations": 0,
+                "audit_evaluations": 0
+              },
+              "ledger": 0.0,
+              "in_candidate_episode": false,
+              "in_notification_hold": false
+            },
+            "restored_core": {
+              "status": "OBSERVED_NORMAL",
+              "observable": true,
+              "hold": false,
+              "normal_confirmed": true,
+              "valid_index": 2,
+              "gate1": {
+                "score": 0.8188597043610375,
+                "binary": false,
+                "unknown": false,
+                "regime": 2,
+                "severity_margin": -10.984144895974763,
+                "state": 0,
+                "scorers": {
+                  "jump": 0.17601436027110678,
+                  "gradual": 0.012077867668561457,
+                  "drift": 0.10758499565822312,
+                  "reconstruction": 1.1150710234560586,
+                  "kernel": 10.632676830838907,
+                  "structural": 1.1434934023718346
+                }
+              },
+              "gate2": {
+                "stage1_ratio": 0.12160921713179938,
+                "stage2_ratio": 0.0,
+                "realtime_ratio": 0.12160921713179938,
+                "flagged": false,
+                "stage2_flagged": false,
+                "audit_flagged": false,
+                "stabilized_regime": 2,
+                "dominant_sensor": 2,
+                "dominant_sign": 1,
+                "stage2_evaluations": 0,
+                "audit_evaluations": 0
+              },
+              "ledger": 0.0,
+              "in_candidate_episode": false,
+              "in_notification_hold": false
+            }
+          }
+        },
+        "genuine_restore_after_fixture": 200
+      },
+      "interrupted_first_key": {
+        "stage": "key inode created before key bytes were written",
+        "key_size_after_kill": 0,
+        "key_mode": "0o600",
+        "published_checkpoints_on_restart": [],
+        "manual_save_after_restart": {
+          "http": 400,
+          "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+        },
+        "forward_seek_through_first_auto_save": {
+          "http": 400,
+          "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+        },
+        "published_status_head": 0,
+        "records_head": 200
+      }
+    },
+    "Optimized": {
+      "route": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "previous_row110": {
+        "without_reseal": {
+          "http": 400,
+          "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+          "state_unchanged": true
+        },
+        "with_reseal": {
+          "http": 400,
+          "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702",
+          "state_unchanged": true
+        },
+        "genuine_restore_after_fixture": 200
+      },
+      "metadata": {
+        "resealed_payload_digest_mismatch": {
+          "http": 400,
+          "detail": "NSAD payload rejected: core.ckpt: NSAD payload differs from the digest declared in the manifest",
+          "state_unchanged": true
+        },
+        "member_entry_null": {
+          "http": 400,
+          "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+          "state_unchanged": true
+        },
+        "member_entry_array": {
+          "http": 400,
+          "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+          "state_unchanged": true
+        }
+      },
+      "mutators": {
+        "old_revision": 4,
+        "new_revision": 5,
+        "rejections": {
+          "/api/session/play": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/pause": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/speed": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/seek": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/session/comm-loss": {
+            "http": 409,
+            "snapshot_unchanged": true
+          },
+          "/api/checkpoints": {
+            "http": 409,
+            "snapshot_unchanged": true
+          }
+        },
+        "current_revision_accepted": true
+      },
+      "fresh_key_mode": "0o600",
+      "initial_prefix_row3": {
+        "without_reseal": {
+          "http": 400,
+          "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+          "state_unchanged": true
+        },
+        "with_reseal": {
+          "http": 200,
+          "detail": null,
+          "changed_core_frames_in_next_32": 32,
+          "first_difference": {
+            "row": 3,
+            "expected_core": {
+              "status": "OBSERVED_NORMAL",
+              "observable": true,
+              "hold": false,
+              "normal_confirmed": true,
+              "valid_index": 2,
+              "gate1": {
+                "score": 0.8188597043610375,
+                "binary": false,
+                "unknown": false,
+                "regime": 2,
+                "severity_margin": -10.984144895974763,
+                "state": 0,
+                "scorers": {
+                  "jump": 0.1729137799058652,
+                  "gradual": 0.012077774499441443,
+                  "drift": 0.10773534547607032,
+                  "reconstruction": 1.1002396999709985,
+                  "kernel": 10.632676830838907,
+                  "structural": 0.9872645460453444
+                }
+              },
+              "gate2": {
+                "stage1_ratio": 0.09476149902776977,
+                "stage2_ratio": 0.0,
+                "realtime_ratio": 0.09476149902776977,
+                "flagged": false,
+                "stage2_flagged": false,
+                "audit_flagged": false,
+                "stabilized_regime": 2,
+                "dominant_sensor": 2,
+                "dominant_sign": 1,
+                "stage2_evaluations": 0,
+                "audit_evaluations": 0
+              },
+              "ledger": 0.0,
+              "in_candidate_episode": false,
+              "in_notification_hold": false
+            },
+            "restored_core": {
+              "status": "OBSERVED_NORMAL",
+              "observable": true,
+              "hold": false,
+              "normal_confirmed": true,
+              "valid_index": 2,
+              "gate1": {
+                "score": 0.8188597043610375,
+                "binary": false,
+                "unknown": false,
+                "regime": 2,
+                "severity_margin": -10.984144895974763,
+                "state": 0,
+                "scorers": {
+                  "jump": 0.17601436027110678,
+                  "gradual": 0.012077867668561457,
+                  "drift": 0.10758499565822312,
+                  "reconstruction": 1.1150710234560586,
+                  "kernel": 10.632676830838907,
+                  "structural": 1.1434934023718346
+                }
+              },
+              "gate2": {
+                "stage1_ratio": 0.12160921713179938,
+                "stage2_ratio": 0.0,
+                "realtime_ratio": 0.12160921713179938,
+                "flagged": false,
+                "stage2_flagged": false,
+                "audit_flagged": false,
+                "stabilized_regime": 2,
+                "dominant_sensor": 2,
+                "dominant_sign": 1,
+                "stage2_evaluations": 0,
+                "audit_evaluations": 0
+              },
+              "ledger": 0.0,
+              "in_candidate_episode": false,
+              "in_notification_hold": false
+            }
+          }
+        },
+        "genuine_restore_after_fixture": 200
+      },
+      "interrupted_first_key": {
+        "stage": "key inode created before key bytes were written",
+        "key_size_after_kill": 0,
+        "key_mode": "0o600",
+        "published_checkpoints_on_restart": [],
+        "manual_save_after_restart": {
+          "http": 400,
+          "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+        },
+        "forward_seek_through_first_auto_save": {
+          "http": 400,
+          "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+        },
+        "published_status_head": 0,
+        "records_head": 200
+      }
+    }
+  },
+  "browser": {
+    "Standard": {
+      "browser": "Chrome/156.0.8078.79",
+      "scenarios": {
+        "normal": 901,
+        "load_switch": 1201,
+        "unknown_tag_hold": 901,
+        "structural_deviation": 1101,
+        "comm_loss": 901,
+        "checkpoint_restart": 901,
+        "full_tour": 1801
+      },
+      "D_panel_row3": {
+        "rows": 1201,
+        "websocket_matches_rest": true,
+        "early_inspect_transition_tally": "0 / 0",
+        "actual_alarm_frames_through_row_3": 0
+      },
+      "stage2_display": [
+        {
+          "scenario": "checkpoint_restart",
+          "row": 640,
+          "engine": "core",
+          "ratios": [
+            "1.320",
+            "1.283",
+            "1.320"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "checkpoint_restart",
+          "row": 640,
+          "engine": "phase2",
+          "ratios": [
+            "1.322",
+            "1.275",
+            "1.322"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 432,
+          "engine": "phase2",
+          "ratios": [
+            "0.742",
+            "1.106",
+            "1.106"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 672,
+          "engine": "core",
+          "ratios": [
+            "1.729",
+            "5.222",
+            "5.222"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 1561,
+          "engine": "core",
+          "ratios": [
+            "1.071",
+            "1.208",
+            "1.208"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 1571,
+          "engine": "phase2",
+          "ratios": [
+            "0.956",
+            "1.211",
+            "1.211"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        }
+      ],
+      "gate2_zero": {
+        "ratios": [
+          "0.000",
+          "0.000",
+          "0.000"
+        ],
+        "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+        "work": "0 / 0 フレーム"
+      },
+      "uncaught_errors": []
+    },
+    "Optimized": {
+      "browser": "Chrome/156.0.8078.79",
+      "scenarios": {
+        "normal": 901,
+        "load_switch": 1201,
+        "unknown_tag_hold": 901,
+        "structural_deviation": 1101,
+        "comm_loss": 901,
+        "checkpoint_restart": 901,
+        "full_tour": 1801
+      },
+      "D_panel_row3": {
+        "rows": 1201,
+        "websocket_matches_rest": true,
+        "early_inspect_transition_tally": "0 / 0",
+        "actual_alarm_frames_through_row_3": 0
+      },
+      "stage2_display": [
+        {
+          "scenario": "checkpoint_restart",
+          "row": 640,
+          "engine": "core",
+          "ratios": [
+            "1.320",
+            "1.283",
+            "1.320"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "checkpoint_restart",
+          "row": 640,
+          "engine": "phase2",
+          "ratios": [
+            "1.322",
+            "1.275",
+            "1.322"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 432,
+          "engine": "phase2",
+          "ratios": [
+            "0.742",
+            "1.106",
+            "1.106"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 672,
+          "engine": "core",
+          "ratios": [
+            "1.729",
+            "5.222",
+            "5.222"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 1561,
+          "engine": "core",
+          "ratios": [
+            "1.071",
+            "1.208",
+            "1.208"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        },
+        {
+          "scenario": "full_tour",
+          "row": 1571,
+          "engine": "phase2",
+          "ratios": [
+            "0.956",
+            "1.211",
+            "1.211"
+          ],
+          "judgment": "判定あり · true",
+          "audit": "判定 true",
+          "work": "0 / 0 フレーム"
+        }
+      ],
+      "gate2_zero": {
+        "ratios": [
+          "0.000",
+          "0.000",
+          "0.000"
+        ],
+        "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+        "work": "0 / 0 フレーム"
+      },
+      "uncaught_errors": []
+    }
+  },
+  "stage2_screenshot_sha256": "28c318fe5d048edfe44e97003326642b641994757f3eb5d13d959cfc6f4b81d8",
+  "out_of_scope": [
+    "Alibaba integration"
+  ]
+}
