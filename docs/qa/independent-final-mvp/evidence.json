@@ -1,0 +1,2214 @@
+{
+  "schema": "nsad_control_mvp_final_acceptance_v1",
+  "date_jst": "2026-12-10",
+  "verdict": "GO",
+  "scope": "Loopback-only, synthetic-data demo/shadow-mode MVP",
+  "scope_excluded": [
+    "Alibaba",
+    "shared-network deployment",
+    "physical detection performance",
+    "long-term operation performance"
+  ],
+  "not_validated": [
+    "power loss durability",
+    "out-of-process storage mutation after the final health check"
+  ],
+  "target_main": "2f2470f9cd8113cdccaec636a54439d9c13c711f",
+  "pr8_head": "5a08212afc1ce5b8181960d3a3a4867c8d9eb0ec",
+  "prior_target": "ac60bd6521234658aa6968a60076076d1d43ea7f",
+  "prior_audit": 12,
+  "verified_tree_identity": "37fd24150f196c2258e420d556006b4f864e8ecc",
+  "audited_fixes": {
+    "startup_major": "1025f99917172386a4e9d57840d7162ab67518f6",
+    "concurrent_status_p2": "5a08212afc1ce5b8181960d3a3a4867c8d9eb0ec"
+  },
+  "target_ci": {
+    "run_id": 48566400294,
+    "backend": "SUCCESS",
+    "frontend": "SUCCESS"
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "python": "3.13.18",
+    "node": "22.24.0",
+    "chromium": "156.0.8078.79",
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1
+  },
+  "product_identity": {
+    "nsad_source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "byte_equal_paths": [
+      "vendor/nsad",
+      "scripts/build_nsad_wheel.py",
+      "scripts/install_nsad_wheel.py",
+      "backend/requirements.lock",
+      "backend/requirements-dev.lock",
+      "backend/nsad_control/checkpoints.py",
+      "backend/nsad_control/observer.py",
+      "backend/nsad_control/deployment.py",
+      "backend/nsad_control/scenarios.py"
+    ],
+    "session_class_equal_since_pr12_target": true,
+    "websocket_handler_equal_to_historical_browser": true
+  },
+  "invariants_i1_to_i8": {
+    "I-1": "PASS",
+    "I-2": "PASS",
+    "I-3": "PASS",
+    "I-4": "PASS",
+    "I-5": "PASS",
+    "I-6": "PASS",
+    "I-7": "PASS",
+    "I-8": "PASS"
+  },
+  "historical_finding_disposition": {
+    "C01": "closed",
+    "M01": "closed",
+    "M02": "closed",
+    "M03": "closed",
+    "M04": "closed",
+    "M05": "closed",
+    "M06": "closed",
+    "M07": "closed",
+    "M08": "closed",
+    "m01": "closed",
+    "m02": "closed",
+    "m03": "closed",
+    "m04": "closed",
+    "m05": "closed",
+    "D_panel_minor": "closed",
+    "Gate2_work_semantics": "closed",
+    "initial_seal_key_interruption": "closed",
+    "save_interruption_and_head": "closed",
+    "manual_restore_after_rewind": "closed",
+    "scripted_restore_during_rewind": "closed",
+    "single_and_repeated_revision_loss": "closed",
+    "seal_key_preservation": "closed",
+    "maintenance_after_unhealthy_recheck": "closed",
+    "published_snapshot_alias_P2": "closed",
+    "f01": "out_of_scope"
+  },
+  "negative_concurrency_control": {
+    "head": "1025f99917172386a4e9d57840d7162ab67518f6",
+    "observations": {
+      "route": "Standard",
+      "first_notification_row_used": 334,
+      "cases": {
+        "forward_seek": {
+          "execution_paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "initial_head": 330,
+          "initial_notifications": {
+            "core": 0,
+            "phase2": 0
+          },
+          "during": {
+            "worker_head": 335,
+            "worker_notifications": {
+              "core": 2,
+              "phase2": 1
+            },
+            "rest_heads": [
+              330,
+              330,
+              330
+            ],
+            "rest_tallies_rows": [
+              335,
+              335,
+              335
+            ],
+            "rest_notifications": [
+              {
+                "core": 2,
+                "phase2": 1
+              },
+              {
+                "core": 2,
+                "phase2": 1
+              },
+              {
+                "core": 2,
+                "phase2": 1
+              }
+            ],
+            "rest_session_unchanged": false,
+            "retained_session_unchanged": false,
+            "ws_message_while_locked": null
+          },
+          "after": {
+            "head": 342,
+            "notifications": {
+              "core": 2,
+              "phase2": 1
+            },
+            "rest_and_websocket_session_equal": true,
+            "rest_and_websocket_records_equal": true,
+            "published_ws_heads": [
+              342
+            ],
+            "retained_session_unchanged": false
+          },
+          "pass": false
+        },
+        "play_batch": {
+          "execution_paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "initial_head": 330,
+          "initial_notifications": {
+            "core": 0,
+            "phase2": 0
+          },
+          "during": {
+            "worker_head": 335,
+            "worker_notifications": {
+              "core": 2,
+              "phase2": 1
+            },
+            "rest_heads": [
+              330,
+              330,
+              330
+            ],
+            "rest_tallies_rows": [
+              335,
+              335,
+              335
+            ],
+            "rest_notifications": [
+              {
+                "core": 2,
+                "phase2": 1
+              },
+              {
+                "core": 2,
+                "phase2": 1
+              },
+              {
+                "core": 2,
+                "phase2": 1
+              }
+            ],
+            "rest_session_unchanged": false,
+            "retained_session_unchanged": false,
+            "ws_message_while_locked": null
+          },
+          "after": {
+            "head": 362,
+            "notifications": {
+              "core": 2,
+              "phase2": 1
+            },
+            "rest_and_websocket_session_equal": true,
+            "rest_and_websocket_records_equal": true,
+            "published_ws_heads": [
+              362
+            ],
+            "retained_session_unchanged": false
+          },
+          "pass": false
+        }
+      }
+    }
+  },
+  "harness_sha256": {
+    "unchanged_pr12": "b21f6fb467dc9704f2b3b74facf48a47113667a99ae5cb4803079356fbb8750d",
+    "unchanged_pr11": "33741626f3fe18fdeae0a0b036d88a33d7d315986d6377e077ef29e0e3177b1c",
+    "unchanged_pr11_browser": "4d2c17bcd7e89d3eb9bab107f5b09d300b086df6cbc37c5bedd10b4c0803eecc",
+    "concurrent_publication": "2537201e13bca8881f8931954d31cdb33be568609d0fd5a878943cb6be59408b",
+    "stop_browser_after_recheck": "672acb0a28b0cdba627f199b7e2e64579c9caedc2a22992f19e88b8352696aab"
+  },
+  "screenshot_sha256": "04b7e78cbe8155612cf1c36e37e2e67c93226ec7f760a2e0977bb39b32f388f8",
+  "routes": {
+    "Standard": {
+      "unchanged_pr12_probe": {
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "cases": {
+          "healthy_control": {
+            "revision_state": {
+              "healthy": true,
+              "status": "HEALTHY",
+              "last_rev": 0,
+              "recorded_max_rev": 0,
+              "reason": null
+            },
+            "observed_calls": [
+              [
+                "cleanup_temporaries returned",
+                "HEALTHY"
+              ],
+              [
+                "remove_stale_staging",
+                "HEALTHY"
+              ],
+              [
+                "ensure_seal_key",
+                "HEALTHY"
+              ]
+            ],
+            "mutation_responses": {},
+            "tree_changes": {
+              "checkpoints": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669956,
+                  "mtime_ns": 1796913020809900511,
+                  "bytes": null,
+                  "sha256": null
+                },
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669956,
+                  "mtime_ns": 1796913020814022483,
+                  "bytes": null,
+                  "sha256": null
+                }
+              ],
+              "checkpoints/.normal-r000020-x.staging-audit": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669925,
+                  "mtime_ns": 1796913020809900511,
+                  "bytes": null,
+                  "sha256": null
+                },
+                null
+              ],
+              "checkpoints/.normal-r000020-x.staging-audit/manifest.json": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669919,
+                  "mtime_ns": 1796913020810238510,
+                  "bytes": 3,
+                  "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+                },
+                null
+              ],
+              "state": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669934,
+                  "mtime_ns": 1796913020810357416,
+                  "bytes": null,
+                  "sha256": null
+                },
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669934,
+                  "mtime_ns": 1796913020820174482,
+                  "bytes": null,
+                  "sha256": null
+                }
+              ],
+              "state/.checkpoint-seal.key.audit.tmp": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669910,
+                  "mtime_ns": 1796913020810535319,
+                  "bytes": 7,
+                  "sha256": "9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d"
+                },
+                null
+              ],
+              "state/.revision-audit.tmp": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669911,
+                  "mtime_ns": 1796913020810357416,
+                  "bytes": 8,
+                  "sha256": "95aebb28195b8d737effe0df18d71d39c8d8ba6569286fd3930fbc9f9767181e"
+                },
+                null
+              ],
+              "state/checkpoint-seal.key": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669931,
+                  "mtime_ns": 1796913020809900511,
+                  "bytes": 16,
+                  "sha256": "1dd6ee180d52f05eea41aa25b63ca63eb68cc5d878b4d10374c73394b3d03227"
+                },
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669910,
+                  "mtime_ns": 1796913020820174482,
+                  "bytes": 32,
+                  "sha256": "a021512a61011b6176b0384228b415a7675fa2ea163d6e307ba90c115003ef28"
+                }
+              ],
+              "state/checkpoint-seal.key.damaged-afcb7d626b36": [
+                null,
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669931,
+                  "mtime_ns": 1796913020809900511,
+                  "bytes": 16,
+                  "sha256": "1dd6ee180d52f05eea41aa25b63ca63eb68cc5d878b4d10374c73394b3d03227"
+                }
+              ]
+            },
+            "same_finalized_checkpoints": true
+          },
+          "missing_at_entry": {
+            "revision_state": {
+              "healthy": false,
+              "status": "MISSING",
+              "last_rev": null,
+              "recorded_max_rev": 0,
+              "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+            },
+            "observed_calls": [],
+            "mutation_responses": {
+              "/api/session/start": 409,
+              "/api/checkpoints/normal-r000020-20261210T143020606759Z/restore": 409,
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409,
+              "/api/system/restart": 409
+            },
+            "tree_changes": {},
+            "same_finalized_checkpoints": true
+          },
+          "missing_at_second_health_check": {
+            "revision_state": {
+              "healthy": false,
+              "status": "MISSING",
+              "last_rev": null,
+              "recorded_max_rev": 0,
+              "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+            },
+            "observed_calls": [
+              [
+                "fixture: counter removed",
+                "HEALTHY"
+              ],
+              [
+                "cleanup_temporaries returned",
+                "MISSING"
+              ]
+            ],
+            "mutation_responses": {
+              "/api/session/start": 409,
+              "/api/checkpoints/normal-r000020-20261210T143020606759Z/restore": 409,
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409,
+              "/api/system/restart": 409
+            },
+            "tree_changes": {},
+            "same_finalized_checkpoints": true
+          }
+        }
+      },
+      "unchanged_pr11_probe": {
+        "route": "Standard",
+        "fresh_first_revision": 0,
+        "healthy": {
+          "manual": {
+            "restore_http": 200,
+            "row": 700,
+            "revision": 2,
+            "ws_records": 700,
+            "ws_control_entries": 4,
+            "ws_reset_both_from_zero": true,
+            "stale_actions": {
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409
+            }
+          },
+          "scripted": {
+            "restore_http": 200,
+            "row": 360,
+            "revision": 3,
+            "ws_records": 360,
+            "ws_control_entries": 2,
+            "ws_reset_both_from_zero": true,
+            "stale_actions": {
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409
+            }
+          }
+        },
+        "unhealthy": {
+          "missing": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ],
+          "missing_future_mtime": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ],
+          "corrupted": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "CORRUPTED",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（CORRUPTED）— 発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            }
+          ],
+          "rolled_back": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "ROLLED_BACK",
+                "last_rev": 1,
+                "recorded_max_rev": 2,
+                "reason": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（ROLLED_BACK）— 発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            }
+          ],
+          "missing_with_damaged_key": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ]
+        }
+      },
+      "chromium_after_startup_recheck": {
+        "actual_seed_paths": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "startup_steps": [
+          "HEALTHY before recheck",
+          "MISSING"
+        ],
+        "status": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 1,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "browser": {
+          "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/156.0.8078.79"
+        },
+        "same_storage_tree_after_chromium": true
+      },
+      "concurrent_publication": {
+        "route": "Standard",
+        "first_notification_row_used": 334,
+        "cases": {
+          "forward_seek": {
+            "execution_paths": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "initial_head": 330,
+            "initial_notifications": {
+              "core": 0,
+              "phase2": 0
+            },
+            "during": {
+              "worker_head": 335,
+              "worker_notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_heads": [
+                330,
+                330,
+                330
+              ],
+              "rest_tallies_rows": [
+                330,
+                330,
+                330
+              ],
+              "rest_notifications": [
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                }
+              ],
+              "rest_session_unchanged": true,
+              "retained_session_unchanged": true,
+              "ws_message_while_locked": null
+            },
+            "after": {
+              "head": 342,
+              "notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_and_websocket_session_equal": true,
+              "rest_and_websocket_records_equal": true,
+              "published_ws_heads": [
+                342
+              ],
+              "retained_session_unchanged": true
+            },
+            "pass": true
+          },
+          "play_batch": {
+            "execution_paths": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "initial_head": 330,
+            "initial_notifications": {
+              "core": 0,
+              "phase2": 0
+            },
+            "during": {
+              "worker_head": 335,
+              "worker_notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_heads": [
+                330,
+                330,
+                330
+              ],
+              "rest_tallies_rows": [
+                330,
+                330,
+                330
+              ],
+              "rest_notifications": [
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                }
+              ],
+              "rest_session_unchanged": true,
+              "retained_session_unchanged": true,
+              "ws_message_while_locked": null
+            },
+            "after": {
+              "head": 362,
+              "notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_and_websocket_session_equal": true,
+              "rest_and_websocket_records_equal": true,
+              "published_ws_heads": [
+                362
+              ],
+              "retained_session_unchanged": true
+            },
+            "pass": true
+          }
+        }
+      },
+      "state_transition_scan": {
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "counts": {
+          "transitions": 130,
+          "manual_restored": 37,
+          "scripted_restored": 3,
+          "scripted_sparse_rev_restored": 1,
+          "auto_verified": 63,
+          "negative_mutations_refused": 6,
+          "healthy_revision_restarts_verified": 1,
+          "revision_fail_closed_verified": 4
+        },
+        "failures": [],
+        "seconds": 147.39
+      },
+      "targeted_backend_tests": "25 passed, 59 deselected, 1 warning in 254.75s (0:04:14)",
+      "historical_evidence": {
+        "heads": {
+          "historical_candidate": "fcccdb22c8ea959ad442d290da02fc57f86ff915",
+          "matrix_baseline": "a102b11e05c1d615e3d07041467a7640fc89b54d"
+        },
+        "matrix": {
+          "inherited": true,
+          "scenarios": 7,
+          "comparisons": 92445,
+          "observations": 7707,
+          "mismatches": 0,
+          "source_sha256": "6ce16f114cbcd28f55e1b97e0e1306cf2f9703a2816a92f475ce5e24e0a97dea"
+        },
+        "browser": {
+          "healthy_scenario_evidence_inherited": true,
+          "scenarios": 7,
+          "errors": 0,
+          "source_sha256": "24ff5c11ba01101b378106002cc0b1335506241ab560952806c9c2ea6bee3709",
+          "delta_revalidated": [
+            "stop_diagnostics",
+            "REST_WS_publication"
+          ]
+        },
+        "state_machine": {
+          "inherited_as_historical_context": true,
+          "last_transitions": 130,
+          "final_result_rerun": true,
+          "historical_sha256": "5485b03569d5246e549ec6f2cf491c043a0324302b8f8939ef471ae6ceed1197"
+        }
+      }
+    },
+    "Optimized": {
+      "unchanged_pr12_probe": {
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "cases": {
+          "healthy_control": {
+            "revision_state": {
+              "healthy": true,
+              "status": "HEALTHY",
+              "last_rev": 0,
+              "recorded_max_rev": 0,
+              "reason": null
+            },
+            "observed_calls": [
+              [
+                "cleanup_temporaries returned",
+                "HEALTHY"
+              ],
+              [
+                "remove_stale_staging",
+                "HEALTHY"
+              ],
+              [
+                "ensure_seal_key",
+                "HEALTHY"
+              ]
+            ],
+            "mutation_responses": {},
+            "tree_changes": {
+              "checkpoints": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669977,
+                  "mtime_ns": 1796913022081779052,
+                  "bytes": null,
+                  "sha256": null
+                },
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669977,
+                  "mtime_ns": 1796913022082165252,
+                  "bytes": null,
+                  "sha256": null
+                }
+              ],
+              "checkpoints/.normal-r000020-x.staging-audit": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669939,
+                  "mtime_ns": 1796913022081779052,
+                  "bytes": null,
+                  "sha256": null
+                },
+                null
+              ],
+              "checkpoints/.normal-r000020-x.staging-audit/manifest.json": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669936,
+                  "mtime_ns": 1796913022081987520,
+                  "bytes": 3,
+                  "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+                },
+                null
+              ],
+              "state": [
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669943,
+                  "mtime_ns": 1796913022082098894,
+                  "bytes": null,
+                  "sha256": null
+                },
+                {
+                  "kind": "directory",
+                  "mode": 448,
+                  "inode": 2669943,
+                  "mtime_ns": 1796913022088110051,
+                  "bytes": null,
+                  "sha256": null
+                }
+              ],
+              "state/.checkpoint-seal.key.audit.tmp": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669932,
+                  "mtime_ns": 1796913022082165252,
+                  "bytes": 7,
+                  "sha256": "9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d"
+                },
+                null
+              ],
+              "state/.revision-audit.tmp": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669934,
+                  "mtime_ns": 1796913022082098894,
+                  "bytes": 8,
+                  "sha256": "95aebb28195b8d737effe0df18d71d39c8d8ba6569286fd3930fbc9f9767181e"
+                },
+                null
+              ],
+              "state/checkpoint-seal.key": [
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669941,
+                  "mtime_ns": 1796913022081779052,
+                  "bytes": 16,
+                  "sha256": "ed1da61540a587812dfa2fb99c3bce16320ffd713e1f0019163dd538b26d5f38"
+                },
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669932,
+                  "mtime_ns": 1796913022088110051,
+                  "bytes": 32,
+                  "sha256": "cd7515c830fd3464a4f17244f47664af19ac8908359c19685964260b7c62f6b5"
+                }
+              ],
+              "state/checkpoint-seal.key.damaged-43b410bd2bba": [
+                null,
+                {
+                  "kind": "file",
+                  "mode": 384,
+                  "inode": 2669941,
+                  "mtime_ns": 1796913022081779052,
+                  "bytes": 16,
+                  "sha256": "ed1da61540a587812dfa2fb99c3bce16320ffd713e1f0019163dd538b26d5f38"
+                }
+              ]
+            },
+            "same_finalized_checkpoints": true
+          },
+          "missing_at_entry": {
+            "revision_state": {
+              "healthy": false,
+              "status": "MISSING",
+              "last_rev": null,
+              "recorded_max_rev": 0,
+              "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+            },
+            "observed_calls": [],
+            "mutation_responses": {
+              "/api/session/start": 409,
+              "/api/checkpoints/normal-r000020-20261210T143022004893Z/restore": 409,
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409,
+              "/api/system/restart": 409
+            },
+            "tree_changes": {},
+            "same_finalized_checkpoints": true
+          },
+          "missing_at_second_health_check": {
+            "revision_state": {
+              "healthy": false,
+              "status": "MISSING",
+              "last_rev": null,
+              "recorded_max_rev": 0,
+              "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+            },
+            "observed_calls": [
+              [
+                "fixture: counter removed",
+                "HEALTHY"
+              ],
+              [
+                "cleanup_temporaries returned",
+                "MISSING"
+              ]
+            ],
+            "mutation_responses": {
+              "/api/session/start": 409,
+              "/api/checkpoints/normal-r000020-20261210T143022004893Z/restore": 409,
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409,
+              "/api/system/restart": 409
+            },
+            "tree_changes": {},
+            "same_finalized_checkpoints": true
+          }
+        }
+      },
+      "unchanged_pr11_probe": {
+        "route": "Optimized",
+        "fresh_first_revision": 0,
+        "healthy": {
+          "manual": {
+            "restore_http": 200,
+            "row": 700,
+            "revision": 2,
+            "ws_records": 700,
+            "ws_control_entries": 4,
+            "ws_reset_both_from_zero": true,
+            "stale_actions": {
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409
+            }
+          },
+          "scripted": {
+            "restore_http": 200,
+            "row": 360,
+            "revision": 3,
+            "ws_records": 360,
+            "ws_control_entries": 2,
+            "ws_reset_both_from_zero": true,
+            "stale_actions": {
+              "/api/session/play": 409,
+              "/api/session/pause": 409,
+              "/api/session/speed": 409,
+              "/api/session/seek": 409,
+              "/api/session/comm-loss": 409,
+              "/api/checkpoints": 409
+            }
+          }
+        },
+        "unhealthy": {
+          "missing": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ],
+          "missing_future_mtime": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ],
+          "corrupted": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "CORRUPTED",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（CORRUPTED）— 発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            }
+          ],
+          "rolled_back": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "ROLLED_BACK",
+                "last_rev": 1,
+                "recorded_max_rev": 2,
+                "reason": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": {
+                "banner": "復旧停止（ROLLED_BACK）— 発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+                "role": "alert",
+                "integrity": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+                "locked": [
+                  [
+                    "シナリオ選択",
+                    true
+                  ],
+                  [
+                    "開始 START",
+                    true
+                  ],
+                  [
+                    "▶ 再生",
+                    true
+                  ],
+                  [
+                    "×1",
+                    true
+                  ],
+                  [
+                    "×2",
+                    true
+                  ],
+                  [
+                    "×4",
+                    true
+                  ],
+                  [
+                    "×8",
+                    true
+                  ],
+                  [
+                    "×16",
+                    true
+                  ],
+                  [
+                    "×32",
+                    true
+                  ],
+                  [
+                    "×64",
+                    true
+                  ],
+                  [
+                    "MAX",
+                    true
+                  ],
+                  [
+                    "通信途絶 模擬",
+                    true
+                  ],
+                  [
+                    "チェックポイント保存",
+                    true
+                  ],
+                  [
+                    "バックエンド再起動",
+                    true
+                  ]
+                ],
+                "restore": [
+                  true,
+                  true,
+                  true
+                ],
+                "outbound_posts": 0,
+                "browser": "Chrome/156.0.8078.79"
+              }
+            }
+          ],
+          "missing_with_damaged_key": [
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            },
+            {
+              "revision_state": {
+                "healthy": false,
+                "status": "MISSING",
+                "last_rev": null,
+                "recorded_max_rev": 0,
+                "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+              },
+              "session_absent": true,
+              "operations": [
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409,
+                409
+              ],
+              "artifact_changes": {},
+              "checkpoints_unchanged": true,
+              "seal_key_unchanged": true,
+              "counter_unchanged": true,
+              "browser": null
+            }
+          ]
+        }
+      },
+      "chromium_after_startup_recheck": {
+        "actual_seed_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "startup_steps": [
+          "HEALTHY before recheck",
+          "MISSING"
+        ],
+        "status": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 1,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "browser": {
+          "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/156.0.8078.79"
+        },
+        "same_storage_tree_after_chromium": true
+      },
+      "concurrent_publication": {
+        "route": "Optimized",
+        "first_notification_row_used": 334,
+        "cases": {
+          "forward_seek": {
+            "execution_paths": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "initial_head": 330,
+            "initial_notifications": {
+              "core": 0,
+              "phase2": 0
+            },
+            "during": {
+              "worker_head": 335,
+              "worker_notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_heads": [
+                330,
+                330,
+                330
+              ],
+              "rest_tallies_rows": [
+                330,
+                330,
+                330
+              ],
+              "rest_notifications": [
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                }
+              ],
+              "rest_session_unchanged": true,
+              "retained_session_unchanged": true,
+              "ws_message_while_locked": null
+            },
+            "after": {
+              "head": 342,
+              "notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_and_websocket_session_equal": true,
+              "rest_and_websocket_records_equal": true,
+              "published_ws_heads": [
+                342
+              ],
+              "retained_session_unchanged": true
+            },
+            "pass": true
+          },
+          "play_batch": {
+            "execution_paths": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "initial_head": 330,
+            "initial_notifications": {
+              "core": 0,
+              "phase2": 0
+            },
+            "during": {
+              "worker_head": 335,
+              "worker_notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_heads": [
+                330,
+                330,
+                330
+              ],
+              "rest_tallies_rows": [
+                330,
+                330,
+                330
+              ],
+              "rest_notifications": [
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                },
+                {
+                  "core": 0,
+                  "phase2": 0
+                }
+              ],
+              "rest_session_unchanged": true,
+              "retained_session_unchanged": true,
+              "ws_message_while_locked": null
+            },
+            "after": {
+              "head": 362,
+              "notifications": {
+                "core": 2,
+                "phase2": 1
+              },
+              "rest_and_websocket_session_equal": true,
+              "rest_and_websocket_records_equal": true,
+              "published_ws_heads": [
+                362
+              ],
+              "retained_session_unchanged": true
+            },
+            "pass": true
+          }
+        }
+      },
+      "state_transition_scan": {
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "counts": {
+          "transitions": 130,
+          "manual_restored": 37,
+          "scripted_restored": 3,
+          "scripted_sparse_rev_restored": 1,
+          "auto_verified": 63,
+          "negative_mutations_refused": 6,
+          "healthy_revision_restarts_verified": 1,
+          "revision_fail_closed_verified": 4
+        },
+        "failures": [],
+        "seconds": 146.0
+      },
+      "targeted_backend_tests": "25 passed, 59 deselected, 1 warning in 252.53s (0:04:12)",
+      "historical_evidence": {
+        "heads": {
+          "historical_candidate": "fcccdb22c8ea959ad442d290da02fc57f86ff915",
+          "matrix_baseline": "a102b11e05c1d615e3d07041467a7640fc89b54d"
+        },
+        "matrix": {
+          "inherited": true,
+          "scenarios": 7,
+          "comparisons": 92445,
+          "observations": 7707,
+          "mismatches": 0,
+          "source_sha256": "e8b76d65e486421af7e5f6dcf08278b29950b7c0e4061bb2bda130a9f5f1738c"
+        },
+        "browser": {
+          "healthy_scenario_evidence_inherited": true,
+          "scenarios": 7,
+          "errors": 0,
+          "source_sha256": "03df66369a7cab2d5693313f477d5efe9b7933fc8549cbb3ff9fdcbed92043e5",
+          "delta_revalidated": [
+            "stop_diagnostics",
+            "REST_WS_publication"
+          ]
+        },
+        "state_machine": {
+          "inherited_as_historical_context": true,
+          "last_transitions": 130,
+          "final_result_rerun": true,
+          "historical_sha256": "ff803784bd0129eb03a24a0c70c83cb4eee6f91f7148cb66736323b32e96a4e3"
+        }
+      }
+    }
+  }
+}
