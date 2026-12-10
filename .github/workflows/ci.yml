@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Locked backend dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes -r backend/requirements.lock
+          .venv/bin/python -m pip install --require-hashes -r backend/requirements-dev.lock
+      - name: Build NSAD wheel from the pinned public commit and verify its SHA-256
+        run: .venv/bin/python scripts/build_nsad_wheel.py
+      - name: Install the verified wheel and the backend
+        run: |
+          .venv/bin/python scripts/install_nsad_wheel.py
+          .venv/bin/python -m pip install --no-deps -e backend
+          .venv/bin/python -m pip check
+      - name: Lint
+        working-directory: backend
+        run: ../.venv/bin/ruff check .
+      - name: Tests (connection, strict JSON, seek, checkpoint save/restore, process restart)
+        working-directory: backend
+        run: ../.venv/bin/python -m pytest -p no:cacheprovider
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked packages
+        working-directory: frontend
+        run: npm ci
+      - name: Typecheck and build
+        working-directory: frontend
+        run: npm run build

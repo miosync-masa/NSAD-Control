@@ -1,0 +1,13 @@
+# Web layer
+fastapi
+uvicorn[standard]
+# NSAD numerical environment, aligned with the approved P1 numerical contract
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+numba==0.68.1
+llvmlite==0.50.0
+pandas
+PyWavelets
+joblib
+threadpoolctl

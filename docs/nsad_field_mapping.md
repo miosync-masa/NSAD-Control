@@ -1,0 +1,64 @@
+# 公開 API で取得できる項目／取得できない項目 対応表
+
+対象：`lambda3-detector` 0.1.1（P1 承認ソース `cc892877…`）。参照した公式仕様：
+`NSAD/doc/technical`（同コミット）。
+
+アクセス区分
+
+* **A** — 文書化された公開 API の戻り値（`process_chunk` の `StreamingEngineChunkResult`,
+  `operational_summary()`, `get_identity_fingerprint()`, `execution_info`, `state_memory_bytes()`,
+  `notify_comm_loss()`, `flush()`, `save_checkpoint()`/`load_checkpoint()`）。
+* **B** — アンダースコアで始まらない公開属性の**読み取りのみ**（学習済み境界の表示用）。書き込みはしない。
+* **C** — NSAD-Control が公開値から導いた表示用の値（エンジンの判定ではない。画面上もそう明記）。
+* **×** — エンジンが提供しない。NSAD-Control は値を創作せず「未実行／未提供／観測不能」と表示する。
+
+## 画面項目 ↔ 取得元
+
+| パネル | 画面項目 | 取得元 | 区分 |
+|---|---|---|---|
+| A | センサー値（エンジン入力） | 入力そのもの／`CausalRateTransformer` の出力 | 入力 |
+| A | 元 frame ID・採取時刻 | `chunk.frame_ids` / `chunk.timestamps`（入力の写し） | A |
+| A | 欠損・取得状態 | 未受信行は統合側の受信記録、観測不能は `operational_status` | A＋統合側 |
+| B | 六観測器の実出力 | `chunk.gate1_per_scorer[<クラス名>]` | A |
+| B | 合成スコア・BINARY・判定境界 1.0 | `gate1_score`, `gate1_binary`（`binary = score ≥ 1.0`） | A |
+| B | レジーム・未知状態・余裕度・state | `gate1_regimes`, `gate1_unknown_mask`, `gate1_severity_margin`, `gate1_state` | A |
+| B | 観測器ごとの閾値 τ（コア） | `engine.gate1.det.thresholds_per_regime`, `combined_tau`, `ll_floor`, `K_eff` | B |
+| B | 観測器ごとの閾値 τ（Phase 2） | `engine.bundle.thr_matrix`/`thr_valid`, `combined_tau`, `composite_regime_to_tag`, `supported_contexts[tag].ll_floor` | B |
+| B | ノード塗り（値 ÷ τ） | 上記 A/B からの表示上の正規化 | C |
+| C | Stage 1 / Stage 2 / realtime 比 | `stage1_ratio`, `realtime_stage2_ratio`, `realtime_ratio` | A |
+| C | 判定（realtime / Stage 2 / 監査） | `realtime_flagged`, `stage2_flagged`, `audit_flagged` | A |
+| C | **その行で Stage 2・監査が実行されたか** | `engine.cusum.cumulative_valid_frames` × `cumulative_stage2_active_fraction` / `cumulative_extra_audit_fraction` の行ごとの差分（因果的な遡及評価を含む） | B→C |
+| C | 支配的センサー・符号・安定化レジーム | `dominant_sensor`, `dominant_sign`, `stabilized_regimes` | A |
+| C | 四診断軸 Location / Variance / Coupling / Temporal | エピソード単位の `DiagnosedEpisode.spatial_verdict`（`path_a_z`, `path_b_z`, `deviated_components_*`, `sensor_*_z`） | A |
+| C | 軸ごとの最大 \|z\| | 上記 z 値の成分（接頭辞 `location_` 等）の最大絶対値 | C |
+| D | 現在タグ・支持済みタグ | 入力タグ／`fit_context_reference` に与えた参照タグ集合 | 入力 |
+| D | HOLD | `operational_status == CONTEXT_UNSEEN_OR_THIN_HOLD`, `hold_mask` | A |
+| D | 遷移窓内 / 定常の区分 | 支持済みタグ切替からの行数（60 行）による集計区分 | C |
+| E | 累積逸脱台帳 | `frozen_cumulative_ledger` | A |
+| E | 復元後の連続性 | 保存時の台帳値と復元後最初の観測値の比較 | C |
+| F | エピソード・診断・処置・通知候補 | `diagnosed_episodes`, `lifecycle_decisions`, `emitted_notifications` | A |
+| F | 遡及記録 | `retrospective_updates`, `retrospective_v51_episodes/decisions` | A |
+| F | 観測時刻 ↔ 内部有効観測指数 ↔ 返却時刻 | エピソードの `start_frame` 等（有効観測指数）を統合側 `ValidClock` で frame ID・時刻・行へ対応付け、返却は記録時の行と壁時計 | A＋統合側 |
+| F | 通信途絶インシデント | `notify_comm_loss()` の戻り値と復旧行の `comm_loss_events`（ウォーターマーク相関） | A＋C |
+| G | wheel SHA-256・RECORD 再検証 | `direct_url.json`（PEP 610）と wheel の RECORD | 配備 |
+| G | ソースコミット | `deploy/nsad_pin.json` の宣言（wheel SHA-256 に結び付け） | 配備 |
+| G | 実選択経路 Standard / Optimized | `engine.execution_info["path"]`, `["reason"]`, `["environment"]` | A |
+| G | 同一性指紋 | `get_identity_fingerprint()`（コア 6 領域＋合成、Phase 2 8 領域＋合成） | A |
+| G | 処理時間 | 統合側で `process_chunk` の所要時間を計測 | C |
+| G | 動的状態メモリ | `state_memory_bytes()` | A |
+| G | チェックポイント | `save_checkpoint()` の SHA-256、`load_checkpoint(expected_*)` | A |
+
+## 公開 API で取得できない項目（と NSAD-Control の扱い）
+
+| 項目 | 状況 | 画面での扱い |
+|---|---|---|
+| フレームごとの「Stage 2 未実行」フラグ | `realtime_stage2_ratio` は未実行でも 0.0（真のゼロと区別不能） | 公開カウンタの差分で実行有無を判定し、未実行は「未実行」と表示（0 と表示しない） |
+| フレームごとの四診断軸の値 | 診断はエピソード確定時のみ | 「未実行 — 診断はエピソード確定時のみ」。直近の確定診断を出所付きで表示 |
+| エポック ID | エンジンは持たない（仕様 §10.7） | 統合側で `(stream_id, epoch_id, 内部有効観測指数)` を管理 |
+| 有効観測指数 → frame ID / 時刻の対応 | エンジンは有効観測の通し番号のみを返す | 統合側 `ValidClock`（`cumulative_valid_frames` と毎行一致検査） |
+| wheel に埋め込まれたソースコミット | wheel は git コミットを持たない | ピン宣言として表示し、wheel SHA-256 と RECORD で検証 |
+| コア `operational_summary()` の台帳スカラー | 要約に台帳値は無い | 行ごとの `frozen_cumulative_ledger` を使用 |
+| 毎行の運用要約 | `operational_summary()` は 1 回 ≈2.6 ms | 1 Hz で更新（毎行の値は chunk 結果から） |
+| 指令切替直後のデバウンス | エンジンに無い（仕様 §10.10/10.11）。切替直後に `transition_plus_deviation` の通知候補が出る | 隠さず表示し、遷移窓（60 行）と定常で警報行数を分けて集計 |
+| 観測不能・HOLD 行のスコア | NaN / −1 / False の既定値 | `null` に変換し、運用状態を併記 |
+| 観測器ごとの閾値の正式な「割合」 | エンジンの判定は合成スコアのみ | 値 ÷ τ は表示上の正規化と明記 |
