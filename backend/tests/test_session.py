@@ -126,3 +126,19 @@ def test_gate2_call_work_and_current_frame_reading_are_distinct(storage):
     assert any(e["type"] == "retrospective_span" for e in session.records[640]["events"])
     zero = session.records[641]["core"]["gate2"]
     assert zero["stage2_ratio"] == 0.0 and zero["stage2_evaluations"] == 0  # exact zero, no work
+
+
+def test_gate2_judgment_without_new_computation_full_tour_row_432(storage):
+    """Reported reproduction: full_tour row 432, Phase 2, on the pinned wheel.
+
+    No new Stage 2 / audit computation in this call, yet the engine returns a Stage 2
+    ratio above the boundary with both the Stage 2 judgment and the audit flag set
+    (from values computed earlier).  a102b11 rendered all three as 「未実行」.
+    """
+    session = Session.start("full_tour", storage)
+    session.advance(433)
+    gate2 = session.records[432]["phase2"]["gate2"]
+    assert gate2["stage2_evaluations"] == 0 and gate2["audit_evaluations"] == 0
+    assert gate2["stage2_ratio"] > 1.0  # above the decision boundary
+    assert gate2["stage2_ratio"] == pytest.approx(1.106, abs=1e-3)  # host-independent precision
+    assert gate2["stage2_flagged"] is True and gate2["audit_flagged"] is True

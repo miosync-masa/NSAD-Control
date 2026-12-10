@@ -23,7 +23,7 @@
 | **M07** | Major | ローカル専用境界：CLI はループバック以外のバインドを拒否（exit 2）。REST と WebSocket に同じミドルウェアで接続元・`Host`・`Origin` を検査（不一致は 403／WS 1008） | `access.py`（新規）、`__main__.py`、`app.py` | `test_rest_and_ws_share_one_local_boundary`、`test_remote_peer_is_refused_even_with_local_headers`、`test_cli_refuses_a_non_loopback_bind` | `access_boundary`：未登録 Origin の WS **hello**、preflight **400** → WS **HTTP 403 で拒否**、preflight **403**。同一オリジンのローカル読取は 200 のまま（認証は未実装、共有ネットワークへの公開は禁止） |
 | **M08** | Major | 起動・復元の前に由来（RECORD・PEP 610 受領書）を再計測し `VERIFIED` 以外なら 409。拒否時は稼働セッション・再生状態を変更しない | `provenance.py`（`require_verified_provenance`）、`runner.py`、`app.py` | `test_unverified_nsad_refuses_start_and_restore_without_touching_the_session`、`test_refused_restore_keeps_the_running_session` | `provenance_runtime`（使い捨て venv で受領書のハッシュを改変）：`session_start_http` **200 → 409** |
 | 中断保存 | （C01/M02 受入条件） | ステージング名は ID として不正、起動時に残骸を削除、一覧・自動復元基点から除外 | `checkpoints.py`、`runner.py`、`session.py` | `test_interrupted_save_leaves_nothing_restorable`、`test_staging_names_cannot_be_checkpoint_ids` | — |
-| Gate 2 | （受入条件） | 「処理呼出しの作業数（遡及を含む）」と「現フレームの Stage 2 値」を分離表示。正値＝評価あり、0 は「未評価／評価して厳密 0」を公開出力では判別不可と明示 | `Gate2.tsx`、`timeline.ts`（`stage2Reading`/`stage2Work`）、`scripts/gate2_work_scan.py` | `test_gate2_call_work_and_current_frame_reading_are_distinct`、`timeline.test.ts`（Gate 2） | §2 |
+| Gate 2 | （受入条件） | 「処理呼出しの作業数（遡及を含む）」と「現フレームの Stage 2 値・判定・監査フラグ」を分離表示。正値＝判定あり（新規計算 0 件でも既計算の値で判定が返る）、0 は「判定なし／判定して厳密 0」を公開出力では判別不可と明示 | `Gate2.tsx`、`timeline.ts`（`stage2Reading`/`stage2Work`）、`scripts/gate2_work_scan.py` | `test_gate2_call_work_and_current_frame_reading_are_distinct`、`test_gate2_judgment_without_new_computation_full_tour_row_432`、`timeline.test.ts`（Gate 2） | §2 |
 | **m01** | Minor | 四軸ピーク列の見出しを「\|z\|最大成分 · 符号付き」とし、セルのツールチップに成分名と z を表示 | `Gate2.tsx` | ブラウザハーネス `checkAxes`（値・成分名） | 符号付き値（-0.56, -2.64）は見出しどおりの表示に |
 | **m02** | Minor | インシデントに `dropped_frames_basis`（`engine_estimate`／`frame_id_gap`／`elapsed_time_estimate`）を付け、集約後も推定であることを保持・表示 | `incidents.py`、`format.ts`（`droppedText`） | `test_dropped_frame_counts_keep_their_basis` | 「欠落 45」（推定の明示なし）→ エンジン層「欠落 N (推定 · NSAD dropped_frames_estimate)」、前処理層「欠落 N (frame ID 差分)」 |
 | **m03** | Minor | 長い ID（コミット・wheel・指紋・boot ID・ストリーム・チェックポイント）に全値の参照（ツールチップ）とコピー操作 | `Panel.tsx`（`KV full`、`CopyButton`）、`Integrity.tsx`、`Telemetry.tsx` | ブラウザハーネス（復元操作を含む全工程） | — |
@@ -33,7 +33,7 @@
 
 既存 23 試験は維持した。変更は `test_api.py` の `client` フィクスチャのみで、M07 のためループバックの接続元・`Host`
 （`http://127.0.0.1:8765`）を与える（5 行）。試験本体・期待値は無変更（リビジョンが空の保存領域で 0 から始まるため、
-`rev=0` 再接続と `rev == 1` の期待もそのまま通る）。全体は **58 passed**（既存 23 ＋ 新規 35）、ruff・`tsc`・
+`rev=0` 再接続と `rev == 1` の期待もそのまま通る）。全体は **59 passed**（既存 23 ＋ 新規 36）、ruff・`tsc`・
 `npm test`（6）・`npm run build` も成功。
 
 ## 2. Gate 2：作業数と現フレーム値の不一致・厳密ゼロ
@@ -46,6 +46,7 @@
 | 区分 | 件数 | 備考 |
 |---|---|---|
 | 作業 0・値 > 0（今回追加で観測） | core 3、phase2 3 | `checkpoint_restart` row 640（両エンジン）、`full_tour` core 672・1561、phase2 432・1571。いずれも遡及スパン返却行。旧 UI は「未実行」と誤表示 |
+| 　うち報告された再現例 | full_tour row 432 phase2 | 作業 0/0 で Stage 2 比 1.106・Stage 2 判定 true・監査フラグ true（既計算の値による判定）。a102b11 の画面は 3 つとも「未実行」。修正後は「1.106」「判定あり · true」「判定 true」と作業「0 / 0 フレーム」を別表示（実ブラウザで確認）。回帰試験を追加 |
 | 作業 > 0・値 = 0 | 0 | 本デモでは未観測。UI は値 0 を「未評価か厳密ゼロかは判別不可」と表示し、作業数を判定に使わない |
 | 値が厳密 0（観測可能行） | 例：normal 899/899 | 公開出力では「未評価」と「評価して 0」を区別できない旨を表示 |
 | 監査の作業 > 0 | 0 | 監査値はエンジンの `realtime_audit_flagged` をそのまま表示 |

@@ -86,4 +86,9 @@ test("Gate 2: look-back work never decides whether the current frame was evaluat
   assert.deepEqual(stage2Reading(g2(null, 0), true), { kind: "unobservable" });
   assert.deepEqual(stage2Reading(g2(0.5, 3), false), { kind: "unobservable" });
   assert.deepEqual(stage2Work(g2(0, null)), { stage2: null, audit: 0 });
+  // full_tour row 432, Phase 2 (pinned wheel): judged from already computed values with no
+  // new computation in this call.  The a102b11 screen showed all three as 「未実行」.
+  const row432 = g2(1.1061019676369266, 0);
+  assert.deepEqual(stage2Reading(row432, true), { kind: "value", value: 1.1061019676369266, realtime: "evaluated" });
+  assert.deepEqual(stage2Work(row432), { stage2: 0, audit: 0 });
 });

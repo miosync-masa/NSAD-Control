@@ -27,7 +27,7 @@
 | B | ノード塗り（値 ÷ τ） | 上記 A/B からの表示上の正規化 | C |
 | C | Stage 1 / Stage 2 / realtime 比 | `stage1_ratio`, `realtime_stage2_ratio`, `realtime_ratio` | A |
 | C | 判定（realtime / Stage 2 / 監査） | `realtime_flagged`, `realtime_stage2_flagged`, `realtime_audit_flagged`（Control の項目名は `flagged`, `stage2_flagged`, `audit_flagged`） | A |
-| C | 現フレームの Stage 2 リアルタイム値 | `realtime_stage2_ratio`（フレーム毎に 0 から始まり、そのフレームで確定した評価だけが上げる。正値＝評価あり、0＝評価なしと厳密ゼロを区別不能） | A |
+| C | 現フレームの Stage 2 リアルタイム値 | `realtime_stage2_ratio`（フレーム毎に 0 から始まり、そのフレームで返った判定だけが上げる。正値＝判定あり（新規計算 0 件でも既計算の値で判定が返る）、0＝判定なしと厳密ゼロを区別不能） | A |
 | C | **処理呼出し 1 回の割当器の作業量**（現フレームの評価有無ではない） | `engine.cusum.cumulative_valid_frames` × `cumulative_stage2_active_fraction` / `cumulative_extra_audit_fraction` の行ごとの差分（因果的な遡及評価を含む）。Control の項目名 `stage2_evaluations`, `audit_evaluations` | B→C |
 | C | 支配的センサー・符号・安定化レジーム | `dominant_sensor`, `dominant_sign`, `stabilized_regimes` | A |
 | C | 四診断軸 Location / Variance / Coupling / Temporal | エピソード単位の `DiagnosedEpisode.spatial_verdict`（`path_a_z`, `path_b_z`, `deviated_components_*`, `sensor_*_z`） | A |
@@ -54,7 +54,7 @@
 
 | 項目 | 状況 | 画面での扱い |
 |---|---|---|
-| フレームごとの「Stage 2 評価済み」フラグ | `realtime_stage2_ratio` は評価が無くても 0.0（真のゼロと区別不能）。公開カウンタの差分は遡及を含む呼出し単位の作業量で、現フレームの評価有無を表さない（7 シナリオ中、作業 0 なのに正値の行が実在：[gate2_work_scan.json](qa/gate2_work_scan.json)） | エンジン値は常に表示。正値は「評価あり」、0 は「未評価か厳密ゼロかは公開出力で判別不可」と明記。作業量は別項目「処理呼出しの作業」として表示（QA #2 で是正） |
+| フレームごとの「Stage 2 評価済み」フラグ | `realtime_stage2_ratio` は評価が無くても 0.0（真のゼロと区別不能）。公開カウンタの差分は遡及を含む呼出し単位の作業量で、現フレームの評価有無を表さない（7 シナリオ中、作業 0 なのに正値の行が実在：[gate2_work_scan.json](qa/gate2_work_scan.json)） | エンジン値は常に表示。正値は「判定あり」、0 は「未評価か厳密ゼロかは公開出力で判別不可」と明記。作業量は別項目「処理呼出しの作業」として表示（QA #2 で是正） |
 | フレームごとの四診断軸の値 | 診断はエピソード確定時のみ | 「未実行 — 診断はエピソード確定時のみ」。直近の確定診断を出所付きで表示 |
 | エポック ID | エンジンは持たない（仕様 §10.7） | 統合側で `(stream_id, epoch_id, 内部有効観測指数)` を管理 |
 | 有効観測指数 → frame ID / 時刻の対応 | エンジンは有効観測の通し番号のみを返す | 統合側 `ValidClock`（`cumulative_valid_frames` と毎行一致検査） |

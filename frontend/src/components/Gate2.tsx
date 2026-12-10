@@ -84,9 +84,9 @@ export function Gate2({ records, meta, engine, focus, known, diagnosed, onEpisod
         <KV k="REALTIME 判定" v={observable ? String(g2?.flagged) : reason} tone={g2?.flagged ? "alarm" : undefined} />
         <KV k="現フレーム STAGE 2" tone={g2?.stage2_flagged ? "alarm" : undefined}
           v={s2.kind === "unobservable" ? reason
-            : s2.realtime === "evaluated" ? `評価あり · 判定 ${String(g2?.stage2_flagged)}`
+            : s2.realtime === "evaluated" ? `判定あり · ${String(g2?.stage2_flagged)}`
             : "値 0 — 未評価か厳密ゼロかは公開出力で判別不可"}
-          title="realtime_stage2_ratio はフレーム毎に 0 から始まり、このフレームで確定した Stage 2 評価だけが値を上げる。正値＝評価あり。0 は「評価なし」と「評価して厳密に 0」を区別できない。" />
+          title="realtime_stage2_ratio はフレーム毎に 0 から始まり、このフレームで返った Stage 2 判定だけが値を上げる。正値＝判定あり（新規計算が 0 件でも既計算の値で判定が返る。計算件数は右の「処理呼出しの作業」）。0 は「判定なし」と「判定して厳密に 0」を区別できない。" />
         <KV k="監査 AUDIT (RT)" v={observable ? `判定 ${String(g2?.audit_flagged)}` : reason} tone={g2?.audit_flagged ? "alarm" : undefined}
           title="エンジンの realtime_audit_flagged をそのまま表示" />
         <KV k="処理呼出しの作業 STAGE2 / 監査" v={work.stage2 === null ? "導出不可" : `${work.stage2} / ${work.audit ?? "—"} フレーム`}
