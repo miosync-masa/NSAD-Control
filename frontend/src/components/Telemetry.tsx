@@ -68,14 +68,14 @@ export function Telemetry({ records, meta, focus, live, speed, connection, onRow
     <Panel code="A" title="設備テレメトリ" subtitle="PLANT TELEMETRY · ENGINE INPUT" className="telemetry"
       right={<span className="origin-tag">{meta?.scenario.origin === "synthetic" ? "SYNTHETIC DATA" : meta?.scenario.origin?.toUpperCase()}</span>}>
       <div className="kv-grid two">
-        <KV k="設備ID / STREAM" v={meta?.stream_id ?? "—"} />
+        <KV k="設備ID / STREAM" v={meta?.stream_id ?? "—"} full={meta?.stream_id} />
         <KV k="元 FRAME ID" v={current?.frame_id ?? (current ? "未受信" : "—")} />
         <KV k="採取時刻 (UTC)" v={utc(current?.timestamp)} />
         <KV k="指令タグ" v={current?.tag ?? "—"} />
-        <KV k="取得状態" v={connection === "open" ? (current?.kind === "lost" ? "途絶 · NO SIGNAL" : "受信中") : "接続断 · 観測不能"} tone={connection !== "open" || current?.kind === "lost" ? "void" : "normal"} />
+        <KV k="取得状態" v={connection === "open" ? (current?.kind === "lost" ? "途絶 · NO SIGNAL" : "受信中") : "接続断 · 以下は履歴"} tone={connection !== "open" || current?.kind === "lost" ? "void" : "normal"} />
         <KV k="再生速度" v={speed} />
         <KV k="欠損行" v={`${lostRows} rows`} tone={lostRows ? "hold" : undefined} />
-        <KV k="表示行" v={live ? `LIVE · ${focus}` : `INSPECT · ${focus}`} tone={live ? undefined : "hold"} />
+        <KV k="表示行" v={connection !== "open" ? `履歴 · ${focus}` : live ? `LIVE · ${focus}` : `INSPECT · ${focus}`} tone={live && connection === "open" ? undefined : "hold"} />
       </div>
       <div className="telemetry-labels">
         {names.map((name, index) => (

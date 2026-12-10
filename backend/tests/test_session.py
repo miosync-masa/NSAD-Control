@@ -91,3 +91,38 @@ def test_comm_loss_incidents_are_counted_once_per_layer(storage):
     for layer in ("preprocessor", "core", "phase2"):
         assert incidents[layer]["incident_count"] == 2
         assert incidents[layer]["unconfirmed"] == 0
+
+
+def test_dropped_frame_counts_keep_their_basis(storage):
+    """QA #2 m02: an aggregated count states whether it is an estimate and where it came from."""
+    session = Session.start("comm_loss", storage)
+    session.advance(10**6)
+    final = {}
+    for record in session.records:
+        for event in record["events"]:
+            if event["type"] == "incident":
+                final[event["incident"]["key"]] = event["incident"]
+    assert final
+    expected = {"engine_estimate": True, "elapsed_time_estimate": True, "frame_id_gap": False}
+    for incident in final.values():
+        assert incident["confirmed_resumed"] and incident["dropped_frames"] is not None
+        basis = incident["dropped_frames_basis"]
+        assert incident["dropped_frames_is_estimate"] is expected[basis]
+        if incident["origin"] in ("core", "phase2"):
+            assert basis == "engine_estimate"  # NSAD's dropped_frames_estimate, aggregated
+
+
+def test_gate2_call_work_and_current_frame_reading_are_distinct(storage):
+    """A positive realtime Stage 2 value can come with zero allocator work in the same call.
+
+    The UI must therefore never hide the engine's value behind the work counter
+    (docs/qa/gate2_work_scan.json lists every such row of the seven scenarios).
+    """
+    session = Session.start("checkpoint_restart", storage)
+    session.advance(642)
+    for name in ("core", "phase2"):
+        gate2 = session.records[640][name]["gate2"]
+        assert gate2["stage2_ratio"] > 0 and gate2["stage2_evaluations"] == 0
+    assert any(e["type"] == "retrospective_span" for e in session.records[640]["events"])
+    zero = session.records[641]["core"]["gate2"]
+    assert zero["stage2_ratio"] == 0.0 and zero["stage2_evaluations"] == 0  # exact zero, no work

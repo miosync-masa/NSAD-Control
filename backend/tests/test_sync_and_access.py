@@ -1,0 +1,196 @@
+"""M01 / M03 / M07: revisions, command targets, consistent status and the local-only boundary."""
+from __future__ import annotations
+
+import asyncio
+import subprocess
+import sys
+import threading
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from nsad_control.app import create_app
+from nsad_control.runner import Runner, StaleTarget
+from nsad_control.session import RevisionCounter, Session
+
+from .conftest import canonical
+
+BASE = "http://127.0.0.1:8765"
+
+
+def _client(storage, peer="127.0.0.1"):
+    return TestClient(create_app(storage), base_url=BASE, client=(peer, 50000))
+
+
+def _ws(client, query="", headers=None):
+    return client.websocket_connect(f"ws://127.0.0.1:8765/ws{query}", headers=headers or {})
+
+
+# ------------------------------------------------------------------- M01
+def test_repeated_restore_resynchronises_a_connected_client(storage):
+    with _client(storage) as client:
+        client.post("/api/session/start", json={"scenario": "normal"})
+        client.post("/api/session/seek", json={"row": 300})
+        identifier = client.post("/api/checkpoints").json()["checkpoint_id"]
+        first = client.post(f"/api/checkpoints/{identifier}/restore").json()["session"]
+        client.post("/api/session/play", json={"speed": 0})
+        with _ws(client) as ws:
+            assert ws.receive_json()["type"] == "hello"
+            rows = []
+            while len(rows) < 901:
+                message = ws.receive_json()
+                if message["type"] == "records":
+                    rows.extend(message["records"])
+            assert rows[-1]["kind"] == "end"
+            second = client.post(f"/api/checkpoints/{identifier}/restore").json()["session"]
+            assert second["session_id"] == first["session_id"] and second["rev"] > first["rev"]
+            reset = None
+            while True:
+                message = ws.receive_json()
+                if message["type"] == "reset":
+                    reset = message
+                    rows = rows[: message["keep_until"]]
+                elif message["type"] == "records" and reset is not None:
+                    assert message["start"] == len(rows)
+                    rows.extend(message["records"])
+                if reset is not None and len(rows) == second["head"]:
+                    break
+            assert reset["keep_until"] == 0 and reset["control_keep_until"] == 0
+            assert reset["rev"] == second["rev"]
+        server = client.get("/api/session/records").json()["records"]
+        assert [canonical(r) for r in rows] == [canonical(r) for r in server]
+
+
+def test_legacy_reconnect_with_a_superseded_revision_is_fully_resent(storage):
+    with _client(storage) as client:
+        client.post("/api/session/start", json={"scenario": "normal"})
+        client.post("/api/session/seek", json={"row": 120})
+        identifier = client.post("/api/checkpoints").json()["checkpoint_id"]
+        old = client.post(f"/api/checkpoints/{identifier}/restore").json()["session"]
+        client.post(f"/api/checkpoints/{identifier}/restore")
+        with _ws(client, f"?session={old['session_id']}&rev={old['rev']}&cursor=120&control=5") as ws:
+            ws.receive_json()
+            message = ws.receive_json()
+            assert message["type"] == "reset" and message["keep_until"] == 0
+            assert message["control_keep_until"] == 0
+
+
+def test_revisions_are_never_reissued_across_processes(storage):
+    counter = RevisionCounter(storage)
+    issued = [counter.next() for _ in range(3)]
+    again = RevisionCounter(storage).next()
+    assert issued == [0, 1, 2] and again == 3  # a fresh root starts at 0, as the MVP did
+    (storage / "state" / "revision.json").write_text("{broken", encoding="utf-8")
+    assert RevisionCounter(storage).next() > again  # an unreadable record never rewinds
+
+
+# ------------------------------------------------------------------- M03
+def test_command_target_is_fixed_inside_the_lock(storage, monkeypatch):
+    async def scenario():
+        runner = Runner(storage)
+        await runner.start_session("normal")
+        old = runner.session.session_id
+        original = Session.start
+        entered, release = threading.Event(), threading.Event()
+
+        def held_start(scenario_id, directory):
+            entered.set()
+            assert release.wait(30)
+            return original(scenario_id, directory)
+
+        monkeypatch.setattr(Session, "start", held_start)
+        start = asyncio.create_task(runner.start_session("unknown_tag_hold"))
+        assert await asyncio.to_thread(entered.wait, 30)
+        stale_save = asyncio.create_task(runner.save_checkpoint(expected=old))
+        stale_play = asyncio.create_task(runner.play(None, expected=old))
+        plain_save = asyncio.create_task(runner.save_checkpoint())
+        await asyncio.sleep(0.05)
+        release.set()
+        await start
+        new = runner.session.session_id
+        with pytest.raises(StaleTarget):
+            await stale_save
+        with pytest.raises(StaleTarget):
+            await stale_play
+        manifest = await plain_save
+        assert new != old and manifest["session_id"] == new  # never the replaced session
+        assert runner.playing is False
+        runner.executor.shutdown(wait=True)
+
+    asyncio.run(scenario())
+
+
+def test_status_never_shows_a_half_applied_seek(storage):
+    async def scenario():
+        runner = Runner(storage)
+        await runner.start_session("normal")
+        await runner.seek(503)
+        session = runner.session
+        original = session.seek
+        midway, release = threading.Event(), threading.Event()
+
+        def slow_seek(row):
+            session.advance(5)  # the worker has already moved the head
+            midway.set()
+            assert release.wait(30)
+            return original(row)
+
+        session.seek = slow_seek
+        task = asyncio.create_task(runner.seek(700))
+        assert await asyncio.to_thread(midway.wait, 30)
+        assert session.next_row == 508
+        assert runner.status()["session"]["head"] == 503
+        release.set()
+        result = await task
+        assert result["session"]["head"] == runner.status()["session"]["head"] == 700
+        runner.executor.shutdown(wait=True)
+
+    asyncio.run(scenario())
+
+
+def test_stale_session_commands_are_refused_over_http(storage):
+    with _client(storage) as client:
+        old = client.post("/api/session/start", json={"scenario": "normal"}).json()["session"]["session_id"]
+        client.post("/api/session/start", json={"scenario": "load_switch"})
+        for path, body in (("/api/session/play", {}), ("/api/session/pause", {}), ("/api/session/seek", {"row": 3}),
+                           ("/api/session/speed", {"speed": 4}), ("/api/session/comm-loss", {"active": True}),
+                           ("/api/checkpoints", {})):
+            response = client.post(path, json=dict(body, session_id=old))
+            assert response.status_code == 409, path
+        assert client.get("/api/session").json()["session"]["head"] == 0
+
+
+# ------------------------------------------------------------------- M07
+def test_rest_and_ws_share_one_local_boundary(storage):
+    with _client(storage) as client:
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/health", headers={"Origin": BASE}).status_code == 200
+        assert client.get("/api/health", headers={"Origin": "http://localhost:5173"}).status_code == 200
+        for headers in ({"Origin": "http://audit.invalid"}, {"Origin": "null"},
+                        {"Host": "attacker.example:8765"}, {"Host": "192.168.1.10:8765"}):
+            assert client.get("/api/session", headers=headers).status_code == 403, headers
+            assert client.post("/api/session/start", json={"scenario": "normal"},
+                               headers=headers).status_code == 403
+            assert client.options("/api/session/pause", headers={
+                **headers, "Access-Control-Request-Method": "POST"}).status_code == 403
+            with pytest.raises(WebSocketDisconnect) as refused, _ws(client, headers=headers):
+                pass
+            assert refused.value.code == 1008
+        assert client.get("/api/session").json()["session"] is None  # nothing was started
+        with _ws(client, headers={"Origin": BASE}) as ws:
+            assert ws.receive_json()["type"] == "hello"
+
+
+def test_remote_peer_is_refused_even_with_local_headers(storage):
+    with _client(storage, peer="10.1.2.3") as client:
+        assert client.get("/api/health").status_code == 403
+        with pytest.raises(WebSocketDisconnect), _ws(client):
+            pass
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.10", "example.com"])
+def test_cli_refuses_a_non_loopback_bind(host):
+    done = subprocess.run([sys.executable, "-m", "nsad_control", "--host", host, "--port", "1"],
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 2 and "loopback" in done.stderr

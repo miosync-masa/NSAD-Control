@@ -39,8 +39,8 @@ export interface Gate2View {
   stabilized_regime: number | null;
   dominant_sensor: number | null;
   dominant_sign: number | null;
-  stage2_evaluations: number;
-  audit_evaluations: number;
+  stage2_evaluations: number | null;
+  audit_evaluations: number | null;
 }
 
 export interface EngineView {
@@ -128,7 +128,8 @@ export interface IncidentEvent {
     resumed_timestamp: number | null;
     duration: number | null;
     dropped_frames: number | null;
-    dropped_frames_is_estimate: boolean;
+    dropped_frames_is_estimate: boolean | null;
+    dropped_frames_basis: "engine_estimate" | "frame_id_gap" | "elapsed_time_estimate" | null;
     first_row: number;
     last_row: number;
   };

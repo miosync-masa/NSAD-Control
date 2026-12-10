@@ -1,0 +1,292 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "scenarios": {
+    "normal": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 901,
+      "inspected": 125,
+      "status": [
+        "観測正常",
+        "観測正常"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 16,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 1745,
+      "observedZero": {
+        "row": 18,
+        "value": "0.000"
+      },
+      "flush_notifications": 0
+    },
+    "load_switch": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 1201,
+      "inspected": 260,
+      "status": [
+        "観測正常",
+        "観測正常"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 33,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 1728,
+      "phase2_notification_candidates": 9,
+      "alarm_row": 240,
+      "flush_notifications": 0
+    },
+    "unknown_tag_hold": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 901,
+      "inspected": 345,
+      "status": [
+        "逸脱検知",
+        "判定保留"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 32,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 1747,
+      "flush_notifications": 1,
+      "notificationRowsAtLive": 12,
+      "flush_return_row_visible_at_live": true
+    },
+    "structural_deviation": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 1101,
+      "inspected": 440,
+      "status": [
+        "観測正常",
+        "観測正常"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 20,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 1761,
+      "structuralAlarm": {
+        "row": 420,
+        "status": [
+          "未知状態",
+          "未知状態"
+        ]
+      },
+      "diagnosis": {
+        "start": 420,
+        "returned": 428,
+        "focus_before_return": 421,
+        "displayed_source": null
+      },
+      "signedAxisPeaksUnderAbsHeader": [
+        {
+          "text": "-0.56",
+          "label": "location_norm: z = -0.5643023831858318"
+        },
+        {
+          "text": "-2.64",
+          "label": "variance_frob: z = -2.6440552706214575"
+        }
+      ],
+      "detailModal": true,
+      "flush_notifications": 0
+    },
+    "comm_loss": {
+      "width": 1280,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 901,
+      "inspected": 315,
+      "status": [
+        "通信途絶",
+        "通信途絶"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1753,
+      "longest_scenario_label": 33,
+      "alternate_width": 1920,
+      "alternate_width_scroll_height": 1080,
+      "displayedIncidents": [
+        "preprocessor · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+        "core · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+        "phase2 · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧"
+      ],
+      "flush_notifications": 0
+    },
+    "checkpoint_restart": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 901,
+      "inspected": 365,
+      "status": [
+        "観測正常",
+        "観測正常"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 39,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 1793,
+      "restart_restored_at": 360,
+      "flush_notifications": 0
+    },
+    "full_tour": {
+      "width": 1920,
+      "engine_routes": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "rows": 1801,
+      "inspected": 1150,
+      "status": [
+        "観測正常",
+        "観測正常"
+      ],
+      "panels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "canvas_count": 4,
+      "horizontal_overflow": false,
+      "scroll_height": 1080,
+      "longest_scenario_label": 9,
+      "alternate_width": 1280,
+      "alternate_width_scroll_height": 2053,
+      "reconnect": true,
+      "rewind": 503,
+      "intermediate_seek_head": null,
+      "cpu_throttling": 4,
+      "flush_notifications": 0
+    }
+  },
+  "findings": {
+    "diagnosisBeforeReturn": false,
+    "incidentUsesFutureRecovery": false,
+    "staleValuesDuringDisconnect": {
+      "status": [
+        "接続断",
+        "接続断"
+      ],
+      "combined": [
+        "0.815",
+        "0.438"
+      ],
+      "waveform": [
+        "73.97",
+        "362.27",
+        "59.48",
+        "2.24",
+        "56.68",
+        "60.67"
+      ],
+      "shown": true
+    }
+  },
+  "empty": {
+    "ready": true,
+    "panels": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ]
+  },
+  "longLabel1280": {
+    "characters": 180,
+    "preservedInDOM": true,
+    "shownWithoutTextClipping": true,
+    "horizontalPageOverflow": false
+  },
+  "uncaughtBrowserErrors": []
+}

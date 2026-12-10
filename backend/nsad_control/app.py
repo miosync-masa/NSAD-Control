@@ -13,8 +13,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .access import DEV_ORIGINS, LocalOnlyMiddleware
 from .jsonsafe import dumps
-from .provenance import REPO_ROOT
+from .provenance import REPO_ROOT, ProvenanceRefused
 from .runner import Runner, restart_allowed
 from .scenarios import SCENARIOS
 
@@ -27,19 +28,25 @@ class StartRequest(BaseModel):
     scenario: str
 
 
-class PlayRequest(BaseModel):
+class Targeted(BaseModel):
+    """``session_id``: the session the client is acting on; a stale one is refused (409)."""
+
+    session_id: str | None = None
+
+
+class PlayRequest(Targeted):
     speed: float | None = None
 
 
-class SpeedRequest(BaseModel):
+class SpeedRequest(Targeted):
     speed: float
 
 
-class SeekRequest(BaseModel):
+class SeekRequest(Targeted):
     row: int
 
 
-class CommLossRequest(BaseModel):
+class CommLossRequest(Targeted):
     active: bool
 
 
@@ -62,16 +69,23 @@ def create_app(storage: Path | None = None) -> FastAPI:
     app.state.runner = runner
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+        allow_origins=list(DEV_ORIGINS),
         allow_methods=["GET", "POST"],
         allow_headers=["content-type"],
     )
+    # Outermost: every request and WebSocket passes the local-only boundary first.
+    app.add_middleware(LocalOnlyMiddleware)
 
     def guard(call):
         """Translate domain errors into HTTP errors."""
         async def wrapped(*args, **kwargs):
             try:
                 return await call(*args, **kwargs)
+            except ProvenanceRefused as exc:
+                raise HTTPException(status_code=409, detail={
+                    "reason": str(exc), "provenance_status": exc.provenance["status"],
+                    "installed_files": exc.provenance.get("installed_files"),
+                    "wheel_sha256_matches_pin": exc.provenance.get("wheel_sha256_matches_pin")}) from exc
             except LookupError as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
             except (ValueError, FileNotFoundError) as exc:
@@ -115,27 +129,27 @@ def create_app(storage: Path | None = None) -> FastAPI:
     async def session_start(body: StartRequest) -> dict:
         if body.scenario not in SCENARIOS:
             raise HTTPException(status_code=404, detail=f"unknown scenario {body.scenario!r}")
-        return await runner.start_session(body.scenario)
+        return await guard(runner.start_session)(body.scenario)
 
     @app.post("/api/session/play")
     async def session_play(body: PlayRequest) -> dict:
-        return await guard(runner.play)(body.speed)
+        return await guard(runner.play)(body.speed, body.session_id)
 
     @app.post("/api/session/pause")
-    async def session_pause() -> dict:
-        return await guard(runner.pause)()
+    async def session_pause(body: Targeted | None = None) -> dict:
+        return await guard(runner.pause)(body.session_id if body else None)
 
     @app.post("/api/session/speed")
     async def session_speed(body: SpeedRequest) -> dict:
-        return await guard(runner.set_speed)(body.speed)
+        return await guard(runner.set_speed)(body.speed, body.session_id)
 
     @app.post("/api/session/seek")
     async def session_seek(body: SeekRequest) -> dict:
-        return await guard(runner.seek)(body.row)
+        return await guard(runner.seek)(body.row, body.session_id)
 
     @app.post("/api/session/comm-loss")
     async def session_comm_loss(body: CommLossRequest) -> dict:
-        return await guard(runner.set_comm_loss)(body.active)
+        return await guard(runner.set_comm_loss)(body.active, body.session_id)
 
     @app.get("/api/session/records")
     async def session_records(start: int = Query(0, ge=0), end: int | None = Query(None, ge=0)) -> dict:
@@ -160,8 +174,8 @@ def create_app(storage: Path | None = None) -> FastAPI:
         return {"checkpoints": runner.checkpoints, "storage": "trusted local storage"}
 
     @app.post("/api/checkpoints")
-    async def checkpoint_save() -> dict:
-        return await guard(runner.save_checkpoint)()
+    async def checkpoint_save(body: Targeted | None = None) -> dict:
+        return await guard(runner.save_checkpoint)(body.session_id if body else None)
 
     @app.post("/api/checkpoints/{checkpoint_id}/restore")
     async def checkpoint_restore(checkpoint_id: str) -> dict:
@@ -231,10 +245,15 @@ def create_app(storage: Path | None = None) -> FastAPI:
                             messages.append(dumps({"type": "session", "session": current.describe(),
                                                    "meta": runner.meta}))
                         elif current.rev != client_rev:
+                            # A revision this session object never issued (e.g. the same
+                            # checkpoint restored again) keeps neither rows nor control entries.
+                            foreign = client_rev not in current.known_revs
                             keep = min(current.keep_since(client_rev), client_cursor)
-                            client_rev, client_cursor = current.rev, keep
+                            control_keep = 0 if foreign else min(client_control, len(current.control_log))
+                            client_rev, client_cursor, client_control = current.rev, keep, control_keep
                             messages.append(dumps({"type": "reset", "rev": current.rev, "keep_until": keep,
-                                                   "meta": runner.meta}))
+                                                   "control_keep_until": control_keep,
+                                                   "session": current.describe(), "meta": runner.meta}))
                         batch = current.records[client_cursor:client_cursor + _WS_BATCH]
                         if batch:
                             messages.append(dumps({"type": "records", "rev": current.rev,

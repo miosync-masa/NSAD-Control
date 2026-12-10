@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { EngineName, Status, SystemInfo } from "../types";
-import { api } from "../store";
+import { api, command } from "../store";
 
 interface Props {
   status: Status | null;
@@ -27,7 +27,7 @@ export function Controls({ status, system, engine, compare, live, focus, setEngi
     try {
       await action();
     } catch {
-      /* reported by api() */
+      /* reported by api(); a 409 means the session changed under this screen */
     } finally {
       setBusy(null);
     }
@@ -50,15 +50,15 @@ export function Controls({ status, system, engine, compare, live, focus, setEngi
       <div className="group">
         <span className="cap">再生</span>
         {playback?.playing ? (
-          <button disabled={!session} onClick={() => run("pause", () => api("/api/session/pause", {}))}>❚❚ 一時停止</button>
+          <button disabled={!session} onClick={() => run("pause", () => command("/api/session/pause", {}))}>❚❚ 一時停止</button>
         ) : (
-          <button disabled={!session || session.finished} onClick={() => run("play", () => api("/api/session/play", {}))}>▶ 再生</button>
+          <button disabled={!session || session.finished} onClick={() => run("play", () => command("/api/session/play", {}))}>▶ 再生</button>
         )}
         {speeds.map((s) => (
-          <button key={s} className={playback?.speed === s ? "on" : ""} disabled={!session} onClick={() => run("speed", () => api("/api/session/speed", { speed: s }))}>×{s}</button>
+          <button key={s} className={playback?.speed === s ? "on" : ""} disabled={!session} onClick={() => run("speed", () => command("/api/session/speed", { speed: s }))}>×{s}</button>
         ))}
         <button className={playback?.speed === 0 ? "on" : ""} disabled={!session} title="計算できる最速で処理（入力時刻と観測結果は不変）"
-          onClick={() => run("speed", () => api("/api/session/speed", { speed: 0 }))}>MAX</button>
+          onClick={() => run("speed", () => command("/api/session/speed", { speed: 0 }))}>MAX</button>
         <span className="rate">{playback?.effective_rows_per_second ? `${playback.effective_rows_per_second.toFixed(1)} rows/s` : ""}</span>
       </div>
       <div className="group">
@@ -70,7 +70,7 @@ export function Controls({ status, system, engine, compare, live, focus, setEngi
         <button className={live ? "on" : ""} onClick={goLive}>LIVE</button>
         {!live && (
           <button className="warn" disabled={!session} title="状態復元＋再演算でエンジンをこの行へ移動"
-            onClick={() => run("seek", async () => { await api("/api/session/seek", { row: focus }); goLive(); })}>
+            onClick={() => run("seek", async () => { await command("/api/session/seek", { row: focus }); goLive(); })}>
             {busy === "seek" ? "再演算中…" : `row ${focus} へシーク`}
           </button>
         )}
@@ -78,10 +78,10 @@ export function Controls({ status, system, engine, compare, live, focus, setEngi
       <div className="group">
         <span className="cap">運用</span>
         <button className={session?.comm_loss_simulated ? "danger on" : ""} disabled={!session || session.finished}
-          onClick={() => run("comm", () => api("/api/session/comm-loss", { active: !session?.comm_loss_simulated }))}>
+          onClick={() => run("comm", () => command("/api/session/comm-loss", { active: !session?.comm_loss_simulated }))}>
           {session?.comm_loss_simulated ? "通信 復旧" : "通信途絶 模擬"}
         </button>
-        <button disabled={!session || session.finished} onClick={() => run("ckpt", () => api("/api/checkpoints", {}))}>チェックポイント保存</button>
+        <button disabled={!session || session.finished} onClick={() => run("ckpt", () => command("/api/checkpoints", {}))}>チェックポイント保存</button>
         <button className="danger" disabled={!status?.server.restart_allowed}
           onClick={() => { if (window.confirm("バックエンドを再起動します。メモリ上のエンジン状態は失われます。")) void run("restart", () => api("/api/system/restart", {})); }}>
           バックエンド再起動

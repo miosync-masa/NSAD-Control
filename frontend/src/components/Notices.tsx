@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import type { EpisodeEntry } from "../store";
-import type { EngineName, IncidentEvent, Status } from "../types";
-import { ENGINE_LABEL, utc, wallTime } from "../format";
+import { episodesKnownAt, incidentsKnownAt, lastReturnedRow, type IncidentHistory } from "../timeline";
+import type { EngineName, Status } from "../types";
+import { ENGINE_LABEL, droppedText, utc, wallTime } from "../format";
 import { Panel } from "./Panel";
 
 interface Props {
   episodes: Map<string, EpisodeEntry>;
-  incidents: Map<string, IncidentEvent["incident"]>;
+  incidents: IncidentHistory;
   status: Status | null;
   connection: string;
-  focus: number;
+  /** Information horizon: only results returned at or before this row are shown. */
+  known: number;
+  live: boolean;
   onEpisode: (key: string) => void;
   onRow: (row: number) => void;
 }
@@ -17,18 +20,18 @@ interface Props {
 type Filter = "all" | "notify" | "retro";
 
 /** F. Episodes, notification candidates and retrospective records with their three clocks. */
-export function Notices({ episodes, incidents, status, connection, focus, onEpisode, onRow }: Props) {
+export function Notices({ episodes, incidents, status, connection, known, live, onEpisode, onRow }: Props) {
   const [engine, setEngine] = useState<EngineName | "both">("both");
   const [filter, setFilter] = useState<Filter>("all");
   const list = useMemo(() => {
-    return [...episodes.values()]
+    return episodesKnownAt(episodes.values(), known)
       .filter((e) => engine === "both" || e.engine === engine)
       .filter((e) => (filter === "notify" ? e.decision?.emits_notification : filter === "retro" ? e.channel === "retrospective" : true))
-      .filter((e) => (e.decisionReturnedRow ?? e.episodeReturnedRow ?? 0) <= focus)
-      .sort((a, b) => (b.decisionReturnedRow ?? b.episodeReturnedRow ?? 0) - (a.decisionReturnedRow ?? a.episodeReturnedRow ?? 0));
-  }, [episodes, episodes.size, engine, filter, focus]);
-  const tallies = status?.session?.tallies;
-  const incidentList = [...incidents.values()].filter((i) => i.first_row <= focus);
+      .sort((a, b) => lastReturnedRow(b) - lastReturnedRow(a));
+  }, [episodes, episodes.size, engine, filter, known]);
+  // Tallies are session totals; they are shown only in LIVE, where they are known.
+  const tallies = live ? status?.session?.tallies : undefined;
+  const incidentList = incidentsKnownAt(incidents, known);
 
   return (
     <Panel code="F" title="診断・通知管理" subtitle="EPISODES · NOTIFICATION CANDIDATES · RETROSPECTIVE" className="notices"
@@ -44,6 +47,7 @@ export function Notices({ episodes, incidents, status, connection, focus, onEpis
       }>
       <div className="never-normal">
         <b>未通知 ≠ 正常</b>
+        {!live && <span className="horizon">row {known} 時点で返却済みの情報のみ</span>}
         {connection !== "open" && <span className="void">通信途絶中 — 現在は観測不能（通知が無いことは何も意味しない）</span>}
         {tallies && (["core", "phase2"] as const).map((e) => {
           const t = tallies[e];
@@ -100,7 +104,10 @@ export function Notices({ episodes, incidents, status, connection, focus, onEpis
         {incidentList.length === 0 && <span className="muted">なし</span>}
         {incidentList.map((i) => (
           <button key={i.key} className={`incident ${i.confirmed_resumed ? "" : "open"}`} onClick={() => onRow(i.first_row)}>
-            {i.origin} · rows {i.first_row}–{i.last_row} · {i.duration ?? "—"} s · 欠落 {i.dropped_frames ?? "?"}{i.dropped_frames_is_estimate ? " (推定)" : ""} · {i.confirmed_resumed ? "復旧確認" : "未復旧"}
+            {i.confirmed_resumed
+              ? `${i.origin} · rows ${i.first_row}–${i.last_row} · ${i.duration ?? "—"} s · 欠落 ${droppedText(i)} · 復旧確認 @row ${i.last_row}`
+              // Still open: the extent is unknown; duration and gap are those of the last returned update.
+              : `${i.origin} · rows ${i.first_row}– 継続中 · row ${i.last_row} 返却時点 ${i.duration ?? "—"} s · 欠落 ${droppedText(i)} · ${live ? "未復旧" : `row ${known} 時点で未復旧`}`}
           </button>
         ))}
       </div>

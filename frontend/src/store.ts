@@ -6,7 +6,6 @@
 import type {
   ControlEntry,
   DecisionEvent,
-  EngineName,
   EpisodeEvent,
   IncidentEvent,
   Meta,
@@ -15,20 +14,10 @@ import type {
   SystemInfo,
   TimelineRecord,
 } from "./types";
+import type { EpisodeEntry, IncidentHistory } from "./timeline";
 
+export type { EpisodeEntry } from "./timeline";
 export type Connection = "connecting" | "open" | "closed";
-
-export interface EpisodeEntry {
-  key: string;
-  engine: EngineName;
-  channel: "realtime" | "retrospective";
-  episode?: EpisodeEvent;
-  decision?: DecisionEvent;
-  episodeReturnedRow?: number;
-  episodeReturnedWall?: string;
-  decisionReturnedRow?: number;
-  decisionReturnedWall?: string;
-}
 
 export interface TagSwitch {
   row: number;
@@ -57,7 +46,8 @@ export class ObservationStore {
   sessionId: string | null = null;
   rev = -1;
   episodes = new Map<string, EpisodeEntry>();
-  incidents = new Map<string, IncidentEvent["incident"]>();
+  /** Every state of every incident with the row that produced it (time-consistent views). */
+  incidentHistory: IncidentHistory = new Map();
   tagSwitches: TagSwitch[] = [];
   notices: Notice[] = [];
   version = 0;
@@ -140,10 +130,17 @@ export class ObservationStore {
         break;
       }
       case "reset": {
+        // A rewind (seek) keeps the unchanged prefix; a restore (a revision this client
+        // never saw issued by the restored session) keeps nothing, so no old frame or
+        // derived history survives it.
         const keep = message.keep_until as number;
+        const controlKeep = (message.control_keep_until as number | undefined) ?? this.control.length;
+        const info = message.session as { session_id: string } | undefined;
         this.rev = message.rev as number;
+        if (info) this.sessionId = info.session_id;
         this.meta = (message.meta as Meta | null) ?? this.meta;
         this.records.length = Math.min(this.records.length, keep);
+        this.control.length = Math.min(this.control.length, controlKeep);
         this.rebuildDerived();
         break;
       }
@@ -190,7 +187,7 @@ export class ObservationStore {
 
   private rebuildDerived(): void {
     this.episodes = new Map();
-    this.incidents = new Map();
+    this.incidentHistory = new Map();
     this.tagSwitches = [];
     for (const record of this.records) this.absorb(record);
   }
@@ -212,7 +209,9 @@ export class ObservationStore {
         this.episodes.set(typed.key, entry);
       } else if (event.type === "incident") {
         const incident = (event as IncidentEvent).incident;
-        this.incidents.set(incident.key, incident);
+        const states = this.incidentHistory.get(incident.key) ?? [];
+        states.push({ row: record.row, incident });
+        this.incidentHistory.set(incident.key, states);
       } else if (event.type === "tag_switch") {
         this.tagSwitches.push({
           row: record.row,
@@ -239,31 +238,23 @@ export class ObservationStore {
     return this.records.length;
   }
 
-  episodeContaining(engine: EngineName, row: number): EpisodeEntry | undefined {
-    let found: EpisodeEntry | undefined;
-    for (const entry of this.episodes.values()) {
-      if (entry.engine !== engine || !entry.episode) continue;
-      const start = entry.episode.start.row ?? Infinity;
-      const end = entry.episode.end.row ?? -Infinity;
-      if (start <= row && row <= end && (!found || entry.channel === "realtime")) found = entry;
-    }
-    return found;
-  }
-
-  latestDiagnosed(engine: EngineName, atRow: number): EpisodeEntry | undefined {
-    let found: EpisodeEntry | undefined;
-    for (const entry of this.episodes.values()) {
-      if (entry.engine !== engine || !entry.episode || entry.channel !== "realtime") continue;
-      if ((entry.episodeReturnedRow ?? Infinity) > atRow) continue;
-      if (!found || (entry.episodeReturnedRow ?? 0) >= (found.episodeReturnedRow ?? 0)) found = entry;
-    }
-    return found;
+  get lastRecord(): TimelineRecord | undefined {
+    return this.records[this.records.length - 1];
   }
 }
 
 export const store = new ObservationStore();
 
 // ------------------------------------------------------------------ API calls
+/**
+ * A command on the active session.  It names the session this screen shows, so a
+ * command issued just before another operator (or tab) replaced the session is
+ * refused by the backend (409) instead of acting on the new one.
+ */
+export async function command<T = unknown>(path: string, body: Record<string, unknown> = {}): Promise<T> {
+  return api<T>(path, { ...body, session_id: store.sessionId });
+}
+
 export async function api<T = unknown>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method: body === undefined ? "GET" : "POST",

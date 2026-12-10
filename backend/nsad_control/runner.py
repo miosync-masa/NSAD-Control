@@ -21,10 +21,11 @@ from typing import Any
 import numpy as np
 
 from . import __version__
+from .checkpoints import remove_stale_staging
 from .observer import ENGINES
-from .provenance import nsad_provenance
+from .provenance import nsad_provenance, require_verified_provenance
 from .scenarios import DEFAULT_SCENARIO, SCENARIOS
-from .session import Session, list_checkpoints, utc_now
+from .session import RevisionCounter, Session, list_checkpoints, utc_now
 
 SPEEDS = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0)
 #: ``0`` means "as fast as the engine computes".
@@ -32,10 +33,16 @@ SPEED_MAX = 0.0
 _BATCH_ROWS = 32
 
 
+class StaleTarget(LookupError):
+    """A command named a session (or revision) that is no longer the active one."""
+
+
 class Runner:
     def __init__(self, storage: Path) -> None:
         self.storage = storage
         self.session: Session | None = None
+        self.revisions = RevisionCounter(storage)
+        remove_stale_staging(storage / "checkpoints")
         self.lock = asyncio.Lock()
         self.changed = asyncio.Condition()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nsad-engine")
@@ -54,6 +61,9 @@ class Runner:
         self._task: asyncio.Task | None = None
         self.checkpoints = list_checkpoints(storage)
         self._checkpoint_events = 0
+        #: Session view published at the end of every locked mutation, so that a
+        #: reader never sees a position in the middle of a command.
+        self._published: dict | None = None
 
     # ------------------------------------------------------------------ helpers
     async def run_sync(self, fn: Callable, *args: Any) -> Any:
@@ -98,90 +108,125 @@ class Runner:
         self._rate_window.clear()
 
     # ----------------------------------------------------------------- commands
+    def _install(self, session: Session) -> None:
+        """Make ``session`` the active one.  Called with the lock held, after acceptance."""
+        session.bind_revisions(self.revisions)
+        self.playing = False
+        self.session = session
+        self._clear_measurements()
+
     async def start_session(self, scenario_id: str) -> dict:
         if scenario_id not in SCENARIOS:
             raise KeyError(scenario_id)
         async with self.lock:
-            self.playing = False
-            self.session = await self.run_sync(Session.start, scenario_id, self.storage)
-            self._clear_measurements()
+            # Refused before anything changes: the running session stays as it is.
+            await self.run_sync(require_verified_provenance)
+            session = await self.run_sync(Session.start, scenario_id, self.storage)
+            self._install(session)
             await self.run_sync(self._refresh_static)
             self._refresh_checkpoints()
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
     async def restore(self, checkpoint_id: str) -> dict:
         async with self.lock:
-            self.playing = False
-            self.session = await self.run_sync(Session.restore, checkpoint_id, self.storage)
-            self._clear_measurements()
+            # Acceptance (provenance, members, positions) runs before the swap; a
+            # refusal raises here and leaves the running session untouched.
+            await self.run_sync(require_verified_provenance)
+            session = await self.run_sync(Session.restore, checkpoint_id, self.storage)
+            self._install(session)
             await self.run_sync(self._refresh_static)
             self._refresh_checkpoints()
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
-    def _require(self) -> Session:
+    def _target(self, expected: str | None) -> Session:
+        """The active session, resolved with the lock held.
+
+        ``expected`` is the session the client is looking at; a command aimed at
+        a session that has since been replaced is refused instead of being
+        applied to the new one.
+        """
         if self.session is None:
             raise LookupError("no active session")
+        if expected is not None and expected != self.session.session_id:
+            raise StaleTarget(f"session {expected!r} is no longer active (active: {self.session.session_id!r})")
         return self.session
 
-    async def play(self, speed: float | None = None) -> dict:
-        session = self._require()
+    async def play(self, speed: float | None = None, expected: str | None = None) -> dict:
         if speed is not None:
-            self._set_speed(speed)
+            self._check_speed(speed)
         async with self.lock:
+            session = self._target(expected)
+            if speed is not None:
+                self.speed = float(speed)
             if not session.finished:
                 self.playing = True
                 session.log_control("playback", action="play", speed=self.speed)
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
-    async def pause(self) -> dict:
-        session = self._require()
-        self.playing = False
+    async def pause(self, expected: str | None = None) -> dict:
         async with self.lock:
+            session = self._target(expected)
+            self.playing = False
             session.log_control("playback", action="pause")
             await self.run_sync(self._refresh_summaries)
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
-    def _set_speed(self, speed: float) -> None:
-        speed = float(speed)
-        if speed != SPEED_MAX and speed not in SPEEDS:
+    @staticmethod
+    def _check_speed(speed: float) -> None:
+        if float(speed) != SPEED_MAX and float(speed) not in SPEEDS:
             raise ValueError(f"speed must be one of {SPEEDS} or {SPEED_MAX} for maximum")
-        self.speed = speed
 
-    async def set_speed(self, speed: float) -> dict:
-        session = self._require()
-        self._set_speed(speed)
+    async def set_speed(self, speed: float, expected: str | None = None) -> dict:
+        self._check_speed(speed)
         async with self.lock:
+            session = self._target(expected)
+            self.speed = float(speed)
             session.log_control("playback", action="speed", speed=self.speed)
-        self._rate_window.clear()
+            self._rate_window.clear()
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
-    async def seek(self, row: int) -> dict:
-        session = self._require()
+    async def seek(self, row: int, expected: str | None = None) -> dict:
         async with self.lock:
+            session = self._target(expected)
             self.playing = False
             result = await self.run_sync(session.seek, row)
             self._clear_measurements()
             await self.run_sync(self._refresh_static)
+            self._publish()
+            status = self.status()
         await self.touch()
-        return dict(self.status(), seek=result)
+        return dict(status, seek=result)
 
-    async def set_comm_loss(self, active: bool) -> dict:
-        session = self._require()
+    async def set_comm_loss(self, active: bool, expected: str | None = None) -> dict:
         async with self.lock:
+            session = self._target(expected)
             session.set_comm_loss(bool(active))
+            self._publish()
+            result = self.status()
         await self.touch()
-        return self.status()
+        return result
 
-    async def save_checkpoint(self) -> dict:
-        session = self._require()
+    async def save_checkpoint(self, expected: str | None = None) -> dict:
         async with self.lock:
+            session = self._target(expected)
             manifest = await self.run_sync(session.save_checkpoint, "manual")
             self._refresh_checkpoints()
+            self._publish()
         await self.touch()
         return manifest
 
@@ -213,7 +258,10 @@ class Runner:
                 credit = 0.0
                 continue
             if session.finished:
-                self.playing = False
+                async with self.lock:
+                    if self.session is session:
+                        self.playing = False
+                        self._publish()
                 await self.touch()
                 continue
             if maximum:
@@ -239,6 +287,9 @@ class Runner:
                 saved = sum(1 for entry in session.control_log if entry["type"] == "checkpoint_saved")
                 if saved != self._checkpoint_events:
                     self._refresh_checkpoints()
+                if session.finished:
+                    self.playing = False
+                self._publish()
             await self.touch()
 
     # ------------------------------------------------------------------- status
@@ -273,17 +324,30 @@ class Runner:
             "restart_allowed": restart_allowed(),
         }
 
-    def status(self) -> dict:
+    def _publish(self) -> None:
+        """Snapshot the session view.  Call only with the lock held, between commands."""
         session = self.session
+        self._published = {
+            "playback": {"playing": self.playing, "speed": self.speed},
+            "session": None if session is None else session.describe(),
+            "summaries": self.summaries if session is not None else None,
+            "checkpoints": list(self.checkpoints),
+            "memory": self.memory,
+        }
+
+    def status(self) -> dict:
+        """The last published, internally consistent view (never a half-applied command)."""
+        published = self._published or {"playback": {"playing": False, "speed": self.speed}, "session": None,
+                                         "summaries": None, "checkpoints": list(self.checkpoints),
+                                         "memory": None}
         return {
             "server": self.server_info(),
-            "playback": {"playing": self.playing, "speed": self.speed,
-                         "effective_rows_per_second": self._effective_rate(),
+            "playback": {**published["playback"], "effective_rows_per_second": self._effective_rate(),
                          "speeds": list(SPEEDS), "speed_max": SPEED_MAX},
-            "session": None if session is None else session.describe(),
-            "performance": {"latency_ms": self._latency_stats(), "state_memory_bytes": self.memory},
-            "summaries": self.summaries if session is not None else None,
-            "checkpoints": self.checkpoints,
+            "session": published["session"],
+            "performance": {"latency_ms": self._latency_stats(), "state_memory_bytes": published["memory"]},
+            "summaries": published["summaries"],
+            "checkpoints": published["checkpoints"],
         }
 
     def system(self) -> dict:

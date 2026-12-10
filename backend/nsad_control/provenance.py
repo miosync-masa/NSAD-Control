@@ -52,7 +52,41 @@ def _verify_record(dist: importlib.metadata.Distribution) -> dict:
 
 @lru_cache(maxsize=1)
 def nsad_provenance() -> dict:
-    """Pin, installed-wheel hash and the result of comparing the two."""
+    """Pin, installed-wheel hash and the result of comparing the two (cached for display)."""
+    return _measure()
+
+
+def runtime_provenance() -> dict:
+    """Measure provenance afresh and refresh the cached value.
+
+    Used before an engine is started or restored, so that a change to the
+    installed files after the process started is still caught.
+    """
+    nsad_provenance.cache_clear()
+    return nsad_provenance()
+
+
+class ProvenanceRefused(RuntimeError):
+    """The installed NSAD is not the verified, pinned wheel; no engine may run on it."""
+
+    def __init__(self, provenance: dict) -> None:
+        self.provenance = provenance
+        record = provenance.get("installed_files") or {}
+        super().__init__(
+            f"NSAD provenance is {provenance['status']} (wheel matches pin: "
+            f"{provenance.get('wheel_sha256_matches_pin')}, RECORD verified: {record.get('verified')}, "
+            f"mismatched {record.get('files_mismatched')}, missing {record.get('files_missing')}); "
+            "starting or restoring an engine is refused")
+
+
+def require_verified_provenance() -> dict:
+    provenance = runtime_provenance()
+    if provenance["status"] != "VERIFIED":
+        raise ProvenanceRefused(provenance)
+    return provenance
+
+
+def _measure() -> dict:
     pin = json.loads(PIN_PATH.read_text(encoding="utf-8")) if PIN_PATH.is_file() else None
     try:
         dist = importlib.metadata.distribution(DISTRIBUTION)

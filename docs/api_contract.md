@@ -1,6 +1,12 @@
 # API 接続仕様（NSAD-Control backend ↔ frontend）
 
 * 既定のバインド：`127.0.0.1:8765`（`--host/--port` または `NSAD_CONTROL_HOST/PORT`）。
+  **ループバック以外（`0.0.0.0`, `::`, LAN アドレス, ホスト名）へのバインドは起動時に拒否する（終了コード 2）。**
+  初版には認証・認可が無いため、共有ネットワークへの公開は行わない。
+* **ローカル専用境界（REST と WebSocket で同一）**：次のいずれかに当たる接続は 403（WebSocket はハンドシェイクを
+  403 で拒否、close code 1008）。① 接続元がループバックでない ② `Host` ヘッダがループバック名でない
+  （DNS リバインディング対策） ③ `Origin` ヘッダがあり、自オリジン（`http://<Host>`）または開発用の
+  `http://127.0.0.1:5173` / `http://localhost:5173` でない。`Origin` の無いローカルのスクリプトは①②で足りる。
 * すべての JSON は厳格 JSON（`allow_nan=False`）。数値が無いときは `null` で、その理由は隣接する状態フィールド
   （`status`, `kind`, `observable`, `hold`, `stage2_evaluations` など）が表す。**`null` を 0 とみなしてはならない。**
 * モード：`DEMO_SHADOW`。制御出力は無い（`control_outputs: "none"`）。
@@ -13,33 +19,68 @@
 | GET | `/api/system` | `server`, `nsad`（由来検証）, `scenarios`, `default_scenario` | — |
 | GET | `/api/session` | 状態 `Status`（下記） | — |
 | GET | `/api/session/meta` | セッションのメタ情報 `Meta` | 409 セッションなし |
-| POST | `/api/session/start` | `{"scenario": id}` 参照学習→新セッション（エポック 0） | 404 不明シナリオ |
-| POST | `/api/session/play` | `{"speed"?: number}` | 409 |
-| POST | `/api/session/pause` | — | 409 |
-| POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0}`（0 = MAX） | 400 / 409 |
-| POST | `/api/session/seek` | `{"row": n}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 |
-| POST | `/api/session/comm-loss` | `{"active": bool}` 現在行からの受信途絶を模擬／復旧 | 409 |
+| POST | `/api/session/start` | `{"scenario": id}` 由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 由来不一致 |
+| POST | `/api/session/play` | `{"speed"?: number, "session_id"?: id}` | 409 |
+| POST | `/api/session/pause` | `{"session_id"?: id}`（本文省略可） | 409 |
+| POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0, "session_id"?: id}`（0 = MAX） | 400 / 409 |
+| POST | `/api/session/seek` | `{"row": n, "session_id"?: id}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 |
+| POST | `/api/session/comm-loss` | `{"active": bool, "session_id"?: id}` 現在行からの受信途絶を模擬／復旧 | 409 |
 | GET | `/api/session/records?start=&end=` | タイムライン行の範囲取得 | 409 |
 | GET | `/api/session/control-log` | 制御ログ（操作・保存・復元・連続性検査） | 409 |
 | GET | `/api/checkpoints` | 保存済みチェックポイント（信頼済みローカル保存のみ） | — |
-| POST | `/api/checkpoints` | 現在位置で保存 | 400 終了済み / 409 |
-| POST | `/api/checkpoints/{id}/restore` | ID 検証→ハッシュ照合→読み込み | 400 |
+| POST | `/api/checkpoints` | `{"session_id"?: id}` 現在位置で保存（一つのトランザクション、下記） | 400 終了済み / 409 |
+| POST | `/api/checkpoints/{id}/restore` | 由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 由来不一致 |
 | POST | `/api/system/restart` | プロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 |
 | GET | `/api/export/records.jsonl` | 観測ログ（1 行 1 JSON、タイムライン全行） | 409 |
 | GET | `/api/export/events.jsonl` | エンジン・前処理・制御イベント（返却行・壁時計・エポック付き） | 409 |
 
 `seek.method`: `none` / `forward_recompute` / `checkpoint_restore_and_recompute` / `epoch_start_full_replay`。
 
+### 操作対象と状態の整合（QA #2 M03）
+
+* 操作対象のセッションはロック内で確定する。本文の `session_id` が現在のセッションと異なれば **409**
+  （差し替え直前の画面から出た操作を新しいセッションに適用しない）。`session_id` 省略時は、ロック取得時点の
+  現在セッションが対象（差し替え前のセッションを保存することはない）。フロントエンドは常に `session_id` を送る。
+* `GET /api/session` と WebSocket の `status` は、ロック内で各操作の完了時に公開したスナップショットを返す。
+  シーク等の実行途中の位置は見えない。
+
+### 由来ゲート（QA #2 M08）
+
+開始・復元の前に NSAD の由来を測り直す（PEP 610 の wheel SHA-256 とピン、RECORD の全ファイル再ハッシュ）。
+`VERIFIED` 以外なら 409 で拒否し、`detail` に `provenance_status`, `installed_files`, `wheel_sha256_matches_pin`
+を返す。**拒否しても稼働中のセッション・再生状態は変わらない。** 診断は `GET /api/system` の `nsad`。
+
+### チェックポイントの保存と受理（QA #2 C01 / M02）
+
+* 保存は隠しステージングディレクトリ（`.<id>.staging-*`、ID としては無効な名前）に全メンバーとマニフェストを書き、
+  fsync 後に改名する。中断した保存は一覧にも復元にも現れず、起動時に削除される。
+* マニフェスト形式 `nsad_control_checkpoint_v2`。必須：`files` が厳密に
+  `core.ckpt, phase2.ckpt, rates.pkl, adapter.json, timeline.jsonl, control.jsonl` で、各 `sha256`, `bytes`
+  （エンジン 2 本は `nsad_payload_sha256` も）を持つこと、`nsad.wheel_sha256` / `source_commit`、`state`（各メンバーの自己申告位置）。
+  ディレクトリに余分なファイルがあっても拒否。v1 は受理しない。
+* 受理検査（すべて稼働セッションを変更する前）：① マニフェスト構造 ② NSAD 同一性（検証済み・ピン・導入 wheel・コミットの一致）
+  ③ 配備マニフェスト ④ 各メンバーのサイズと SHA-256 ⑤ モデル同一性（マニフェストと、この配備が学習する参照の両方と一致）
+  ⑥ **位置の相互整合**：前処理（`get_state()` の `last_id`・時刻・直前フレーム・途絶保留）、両エンジン
+  （`operational_summary()` の `last_frame_id`・`last_timestamp`・`cumulative_valid_frames`・`n_comm_loss_events`、
+  Phase 2 の `last_context_tag`・台帳）、有効観測時計の全エントリ、タイムライン（行番号・種別・入力フレーム・エポック）、
+  途絶計画、制御ログが同一の入力位置を指すこと。個々のファイルハッシュが正しくても、別位置のメンバーが混ざれば 400。
+* シークに使う自動チェックポイントも同じ検査を通す。通らなければ使わず（制御ログ `auto_checkpoint_rejected`）、
+  より古い基点またはエポック先頭から再演算する。
+
 ## WebSocket `/ws`
 
 クエリ：`session`（既知のセッション ID）, `rev`（既知のリビジョン, 初回 -1）, `cursor`（受信済み行数）,
 `control`（受信済み制御ログ件数）。サーバはカーソルから順に送るだけで、**接続や再接続が処理を起動することはない**。
 
+リビジョンは保存領域ごとに永続化したカウンタから払い出し、**同じ値を二度使わない**（新セッション・復元・後方シークのたびに増加、
+プロセス再起動後も継続。空の保存領域では MVP と同じく 0 から始まり、記録が読めない場合は過去値に戻らない時刻由来の下限から再開する）。クライアントの `rev` が現在のセッションオブジェクトの払い出したものでなければ
+（同じチェックポイントの再復元、別プロセス、未知の値）、行も制御ログも保持させず全件を再送する（QA #2 M01）。
+
 | `type` | 内容 |
 |---|---|
 | `hello` | `server`（`boot_id` が変わっていればバックエンド再起動） |
 | `session` | セッションが変わった／無くなった：`session`（`describe()` または `null`）, `meta`。クライアントは全消去 |
-| `reset` | 後方シーク・復元で過去が書き換わった：`rev`, `keep_until`（この行未満は保持、以降は再送される）, `meta` |
+| `reset` | 後方シーク・復元で過去が書き換わった：`rev`, `keep_until`（この行未満は保持、以降は再送される）, `control_keep_until`（制御ログの保持件数）, `session`, `meta`。復元では両方 0 |
 | `records` | `rev`, `start`（最初の行番号）, `records[]`（最大 240 行/メッセージ）。`start` は必ずクライアントの行数以下。超えていたらギャップとして再購読する |
 | `control` | `entries[]` 制御ログの追記分 |
 | `status` | `Status`（変化時と 1 秒ごと） |
