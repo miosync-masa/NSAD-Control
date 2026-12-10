@@ -1,0 +1,869 @@
+{
+  "scenarios": {
+    "normal": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "load_switch": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "unknown_tag_hold": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "structural_deviation": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "comm_loss": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "checkpoint_restart": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ],
+    "full_tour": [
+      {
+        "move": "seek",
+        "target": 310,
+        "row": 310,
+        "rev": 0,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 1,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 220,
+        "row": 220,
+        "rev": 2,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 0,
+        "row": 0,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 45,
+        "row": 45,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_on",
+        "target": 0,
+        "row": 82,
+        "rev": 3,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 80,
+        "row": 80,
+        "rev": 4,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 50,
+        "row": 50,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "comm_loss_off",
+        "target": 0,
+        "row": 87,
+        "rev": 5,
+        "max_logged_row": 310,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 311,
+        "row": 311,
+        "rev": 5,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      },
+      {
+        "move": "seek",
+        "target": 250,
+        "row": 250,
+        "rev": 6,
+        "max_logged_row": 311,
+        "accepted": true,
+        "same_head_timeline_state": true,
+        "same_control_history": true,
+        "resumed_rows_equal": true
+      }
+    ]
+  },
+  "failures": [],
+  "probes": 77,
+  "after_backward_seek": 63,
+  "seconds": 175.0
+}

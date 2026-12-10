@@ -1,0 +1,10 @@
+{
+  "route": "Standard",
+  "first_seek_head": 700,
+  "rewind_head": 380,
+  "checkpoint_count_before_rewind": 1,
+  "checkpoint_count_after_rewind": 2,
+  "immediately_listed_scripted_row": 360,
+  "seek_response_and_both_GET_inventories_equal": true,
+  "manual_saves": 0
+}

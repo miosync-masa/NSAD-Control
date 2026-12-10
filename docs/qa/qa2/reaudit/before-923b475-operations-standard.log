@@ -1,0 +1,488 @@
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/uvicorn/protocols/http/httptools_impl.py", line 427, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/applications.py", line 1221, in __call__
+    await super().__call__(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/access.py", line 92, in __call__
+    await self.app(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 1381, in handle
+    await super().handle(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/routing.py", line 289, in handle
+    await self.app(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/app.py", line 182, in checkpoint_restore
+    return await guard(runner.restore)(checkpoint_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/app.py", line 83, in wrapped
+    return await call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/runner.py", line 138, in restore
+    session = await self.run_sync(Session.restore, checkpoint_id, self.storage)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/runner.py", line 70, in run_sync
+    return await asyncio.get_running_loop().run_in_executor(self.executor, fn, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/session.py", line 481, in restore
+    verify_members(directory, manifest["files"], SESSION_FILES)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/951302699919/scratchpad/wt923/backend/nsad_control/checkpoints.py", line 180, in verify_members
+    if path.stat().st_size != files[member]["bytes"]:
+                              ~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+{
+  "members": {
+    "mixes": {
+      "earlier_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor stands at frame 99, timeline at frame 109; preprocessor timestamp differs from the timeline; preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "earlier_core": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core engine stands at frame 99, timeline at 109; core engine timestamp differs from the timeline; core engine counted 99 valid frames, timeline 109",
+        "running_state_unchanged": true
+      },
+      "earlier_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 engine stands at frame 99, timeline at 109; phase2 engine timestamp differs from the timeline; phase2 engine counted 99 valid frames, timeline 109; phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "earlier_clock": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core valid clock has 99 entries, timeline 109; phase2 valid clock has 99 entries, timeline 109",
+        "running_state_unchanged": true
+      },
+      "other_stream_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "other_stream_core": {
+        "http": 200,
+        "detail": null,
+        "accepted_session": "normal-20261210T034432083369Z",
+        "next_rows": [
+          {
+            "row": 110,
+            "expected_core_score": 0.8125809748499008,
+            "restored_core_score": 0.8125809748499008,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.041457556773319804,
+            "restored_stage1_ratio": 0.009315026751167969,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 111,
+            "expected_core_score": 0.8230680124538892,
+            "restored_core_score": 0.8230680124538892,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.04909406332325165,
+            "restored_stage1_ratio": 0.022204844340761008,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 112,
+            "expected_core_score": 0.8176145421744194,
+            "restored_core_score": 0.8176145421744194,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.054881492486707276,
+            "restored_stage1_ratio": 0.022398823549318613,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 113,
+            "expected_core_score": 0.8241985668945752,
+            "restored_core_score": 0.8241985668945752,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.06589224434283276,
+            "restored_stage1_ratio": 0.033571988750131045,
+            "core_equal": false,
+            "phase2_equal": true
+          }
+        ]
+      },
+      "other_stream_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "other_stream_timeline": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      }
+    },
+    "manifest": {
+      "missing_timeline_digest": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_wheel": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_source": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_engine_payload_digest": {
+        "http": 200,
+        "running_state_unchanged": false
+      },
+      "missing_member": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "malformed_member_entry": {
+        "http": 500,
+        "running_state_unchanged": true
+      }
+    }
+  },
+  "revision_target": {
+    "old_revision": 6,
+    "active_revision": 7,
+    "http": 200,
+    "speed_before": 8.0,
+    "speed_after": 32.0
+  },
+  "access": {
+    "labels": [
+      "foreign_origin",
+      "nonlocal_host",
+      "same_origin"
+    ],
+    "http": [
+      403,
+      403,
+      200
+    ],
+    "ws_labels": [
+      "foreign_origin",
+      "same_origin"
+    ],
+    "ws": [
+      403,
+      101
+    ]
+  },
+  "genuine_positions": {
+    "640": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "950": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "970": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "971": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    }
+  }
+}
+{
+  "members": {
+    "mixes": {
+      "earlier_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor stands at frame 99, timeline at frame 109; preprocessor timestamp differs from the timeline; preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "earlier_core": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core engine stands at frame 99, timeline at 109; core engine timestamp differs from the timeline; core engine counted 99 valid frames, timeline 109",
+        "running_state_unchanged": true
+      },
+      "earlier_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 engine stands at frame 99, timeline at 109; phase2 engine timestamp differs from the timeline; phase2 engine counted 99 valid frames, timeline 109; phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "earlier_clock": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: core valid clock has 99 entries, timeline 109; phase2 valid clock has 99 entries, timeline 109",
+        "running_state_unchanged": true
+      },
+      "other_stream_rates": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: preprocessor holds a different previous frame",
+        "running_state_unchanged": true
+      },
+      "other_stream_core": {
+        "http": 200,
+        "detail": null,
+        "accepted_session": "normal-20261210T034432083369Z",
+        "next_rows": [
+          {
+            "row": 110,
+            "expected_core_score": 0.8125809748499008,
+            "restored_core_score": 0.8125809748499008,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.041457556773319804,
+            "restored_stage1_ratio": 0.009315026751167969,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 111,
+            "expected_core_score": 0.8230680124538892,
+            "restored_core_score": 0.8230680124538892,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.04909406332325165,
+            "restored_stage1_ratio": 0.022204844340761008,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 112,
+            "expected_core_score": 0.8176145421744194,
+            "restored_core_score": 0.8176145421744194,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.054881492486707276,
+            "restored_stage1_ratio": 0.022398823549318613,
+            "core_equal": false,
+            "phase2_equal": true
+          },
+          {
+            "row": 113,
+            "expected_core_score": 0.8241985668945752,
+            "restored_core_score": 0.8241985668945752,
+            "expected_core_ledger": 5.767459707298702,
+            "restored_core_ledger": 6.202678916592352,
+            "expected_stage1_ratio": 0.06589224434283276,
+            "restored_stage1_ratio": 0.033571988750131045,
+            "core_equal": false,
+            "phase2_equal": true
+          }
+        ]
+      },
+      "other_stream_phase2": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      },
+      "other_stream_timeline": {
+        "http": 400,
+        "detail": "checkpoint members stand at different positions: phase2 ledger differs from the timeline",
+        "running_state_unchanged": true
+      }
+    },
+    "manifest": {
+      "missing_timeline_digest": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_wheel": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_source": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "wrong_engine_payload_digest": {
+        "http": 200,
+        "running_state_unchanged": false
+      },
+      "missing_member": {
+        "http": 400,
+        "running_state_unchanged": true
+      },
+      "malformed_member_entry": {
+        "http": 500,
+        "running_state_unchanged": true
+      }
+    }
+  },
+  "revision_target": {
+    "old_revision": 6,
+    "active_revision": 7,
+    "http": 200,
+    "speed_before": 8.0,
+    "speed_after": 32.0
+  },
+  "access": {
+    "labels": [
+      "foreign_origin",
+      "nonlocal_host",
+      "same_origin"
+    ],
+    "http": [
+      403,
+      403,
+      200
+    ],
+    "ws_labels": [
+      "foreign_origin",
+      "same_origin"
+    ],
+    "ws": [
+      403,
+      101
+    ]
+  },
+  "genuine_positions": {
+    "640": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "950": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "970": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    },
+    "971": {
+      "http": 200,
+      "detail": null,
+      "tail_equal": true
+    }
+  },
+  "revisions": {
+    "initial_revision": 0,
+    "rescans": [
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 1,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 2,
+        "types": [
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      },
+      {
+        "rows_from_zero": 950,
+        "control_entries_from_zero": 3,
+        "revision": 3,
+        "types": [
+          "hello",
+          "reset",
+          "records",
+          "control",
+          "status",
+          "records",
+          "records",
+          "records"
+        ]
+      }
+    ],
+    "outage_tail_equal": true
+  },
+  "concurrency": {
+    "start_published_atomically": true,
+    "untargeted_save_uses_new_session": true,
+    "stale_id_http": 409
+  },
+  "interruption": {
+    "stage_members_at_kill": [
+      "adapter.json",
+      "control.jsonl",
+      "core.ckpt",
+      "manifest.json",
+      "phase2.ckpt",
+      "rates.pkl",
+      "timeline.jsonl"
+    ],
+    "staging_left_by_kill": true,
+    "removed_on_boot": true,
+    "public_list": [],
+    "restore_http": 400
+  }
+}

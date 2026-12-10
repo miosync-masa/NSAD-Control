@@ -9,7 +9,11 @@ from .conftest import canonical
 
 @pytest.fixture()
 def client(storage):
-    with TestClient(create_app(storage)) as test_client:
+    # The app serves this machine only: present a loopback peer and Host like a local browser.
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765",
+                    client=("127.0.0.1", 50000)) as test_client:
+        connect = test_client.websocket_connect
+        test_client.websocket_connect = lambda url, **kw: connect("ws://127.0.0.1:8765" + url, **kw)
         yield test_client
 
 

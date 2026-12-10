@@ -1,0 +1,114 @@
+{
+  "manual": {
+    "route": {
+      "core": "Standard",
+      "phase2": "Standard"
+    },
+    "saved_row": 250,
+    "listed_after_save": true,
+    "seek_method": "checkpoint_restore_and_recompute",
+    "manifest_revision": 1,
+    "saved_control": [
+      {
+        "index": 0,
+        "type": "session_started",
+        "row": 0,
+        "rev": 0
+      },
+      {
+        "index": 1,
+        "type": "seek",
+        "row": 310,
+        "rev": 0
+      },
+      {
+        "index": 2,
+        "type": "seek",
+        "row": 250,
+        "rev": 1
+      }
+    ],
+    "prefix_sha256": "099cfa92538351f7090284aac691ef9db0f689041a9ef5d25343d825a8a990c3",
+    "continued_sha256": "6061cafce4690ad89e8ffdd0c331f7416e754d326914daae4785a4461349e094",
+    "continued_through": 320,
+    "warm": {
+      "http": 200,
+      "prefix_equal": true,
+      "control_prefix_equal": true,
+      "continued_equal": true
+    },
+    "cold": {
+      "http": 200,
+      "prefix_equal": true,
+      "control_prefix_equal": true,
+      "continued_equal": true
+    },
+    "different_process": true,
+    "python_hash_seed": [
+      11,
+      29
+    ]
+  },
+  "scripted": {
+    "route": {
+      "core": "Standard",
+      "phase2": "Standard"
+    },
+    "saved_row": 360,
+    "listed_after_save": true,
+    "seek_method": "epoch_start_full_replay",
+    "manifest_revision": 2,
+    "saved_control": [
+      {
+        "index": 0,
+        "type": "session_started",
+        "row": 0,
+        "rev": 0
+      },
+      {
+        "index": 1,
+        "type": "restored",
+        "row": 360,
+        "rev": 1
+      },
+      {
+        "index": 2,
+        "type": "ledger_continuity",
+        "row": 361,
+        "rev": 1
+      },
+      {
+        "index": 3,
+        "type": "ledger_continuity",
+        "row": 361,
+        "rev": 1
+      },
+      {
+        "index": 4,
+        "type": "seek",
+        "row": 700,
+        "rev": 1
+      }
+    ],
+    "prefix_sha256": "57910fcd6aade6d4d6b414abf90bb88c59da9451e8c26b10ea1c89e000e90ee9",
+    "continued_sha256": "df55f09a4b2cf1d3033797c85cc81d4ca53d8b499def3dfe806985a7ed2416f7",
+    "continued_through": 720,
+    "warm": {
+      "http": 200,
+      "prefix_equal": true,
+      "control_prefix_equal": true,
+      "continued_equal": true
+    },
+    "cold": {
+      "http": 200,
+      "prefix_equal": true,
+      "control_prefix_equal": true,
+      "continued_equal": true
+    },
+    "different_process": true,
+    "python_hash_seed": [
+      11,
+      29
+    ]
+  }
+}

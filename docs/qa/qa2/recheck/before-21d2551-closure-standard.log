@@ -1,0 +1,182 @@
+/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+/home/user/nsad-control/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{
+  "route": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "previous_row110": {
+    "without_reseal": {
+      "http": 400,
+      "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+      "state_unchanged": true
+    },
+    "with_reseal": {
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702",
+      "state_unchanged": true
+    },
+    "genuine_restore_after_fixture": 200
+  },
+  "metadata": {
+    "resealed_payload_digest_mismatch": {
+      "http": 400,
+      "detail": "NSAD payload rejected: core.ckpt: NSAD payload differs from the digest declared in the manifest",
+      "state_unchanged": true
+    },
+    "member_entry_null": {
+      "http": 400,
+      "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+      "state_unchanged": true
+    },
+    "member_entry_array": {
+      "http": 400,
+      "detail": "incomplete manifest: rates.pkl: verification entry is not an object",
+      "state_unchanged": true
+    }
+  },
+  "mutators": {
+    "old_revision": 4,
+    "new_revision": 5,
+    "rejections": {
+      "/api/session/play": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/pause": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/speed": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/seek": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/session/comm-loss": {
+        "http": 409,
+        "snapshot_unchanged": true
+      },
+      "/api/checkpoints": {
+        "http": 409,
+        "snapshot_unchanged": true
+      }
+    },
+    "current_revision_accepted": true
+  },
+  "fresh_key_mode": "0o600",
+  "initial_prefix_row3": {
+    "without_reseal": {
+      "http": 400,
+      "detail": "checkpoint seal rejected: the manifest or a member entry was combined from another save or edited after the save",
+      "state_unchanged": true
+    },
+    "with_reseal": {
+      "http": 200,
+      "detail": null,
+      "changed_core_frames_in_next_32": 32,
+      "first_difference": {
+        "row": 3,
+        "expected_core": {
+          "status": "OBSERVED_NORMAL",
+          "observable": true,
+          "hold": false,
+          "normal_confirmed": true,
+          "valid_index": 2,
+          "gate1": {
+            "score": 0.8188597043610375,
+            "binary": false,
+            "unknown": false,
+            "regime": 2,
+            "severity_margin": -10.984144895974763,
+            "state": 0,
+            "scorers": {
+              "jump": 0.1729137799058652,
+              "gradual": 0.012077774499441443,
+              "drift": 0.10773534547607032,
+              "reconstruction": 1.1002396999709985,
+              "kernel": 10.632676830838907,
+              "structural": 0.9872645460453444
+            }
+          },
+          "gate2": {
+            "stage1_ratio": 0.09476149902776977,
+            "stage2_ratio": 0.0,
+            "realtime_ratio": 0.09476149902776977,
+            "flagged": false,
+            "stage2_flagged": false,
+            "audit_flagged": false,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          "ledger": 0.0,
+          "in_candidate_episode": false,
+          "in_notification_hold": false
+        },
+        "restored_core": {
+          "status": "OBSERVED_NORMAL",
+          "observable": true,
+          "hold": false,
+          "normal_confirmed": true,
+          "valid_index": 2,
+          "gate1": {
+            "score": 0.8188597043610375,
+            "binary": false,
+            "unknown": false,
+            "regime": 2,
+            "severity_margin": -10.984144895974763,
+            "state": 0,
+            "scorers": {
+              "jump": 0.17601436027110678,
+              "gradual": 0.012077867668561457,
+              "drift": 0.10758499565822312,
+              "reconstruction": 1.1150710234560586,
+              "kernel": 10.632676830838907,
+              "structural": 1.1434934023718346
+            }
+          },
+          "gate2": {
+            "stage1_ratio": 0.12160921713179938,
+            "stage2_ratio": 0.0,
+            "realtime_ratio": 0.12160921713179938,
+            "flagged": false,
+            "stage2_flagged": false,
+            "audit_flagged": false,
+            "stabilized_regime": 2,
+            "dominant_sensor": 2,
+            "dominant_sign": 1,
+            "stage2_evaluations": 0,
+            "audit_evaluations": 0
+          },
+          "ledger": 0.0,
+          "in_candidate_episode": false,
+          "in_notification_hold": false
+        }
+      }
+    },
+    "genuine_restore_after_fixture": 200
+  },
+  "interrupted_first_key": {
+    "stage": "key inode created before key bytes were written",
+    "key_size_after_kill": 0,
+    "key_mode": "0o600",
+    "published_checkpoints_on_restart": [],
+    "manual_save_after_restart": {
+      "http": 400,
+      "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+    },
+    "forward_seek_through_first_auto_save": {
+      "http": 400,
+      "detail": "the storage seal key is damaged; checkpoints cannot be verified"
+    },
+    "published_status_head": 0,
+    "records_head": 200
+  }
+}

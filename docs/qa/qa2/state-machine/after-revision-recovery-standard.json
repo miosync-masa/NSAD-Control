@@ -1,0 +1,56 @@
+{
+  "intact": {
+    "counter": "intact",
+    "old_target_http": 409,
+    "speed_before": 8.0,
+    "speed_after": 8.0,
+    "actual_route": "Standard",
+    "checkpoint_revision": 0,
+    "client_revision_before_restart": 1,
+    "restored_revision": 2,
+    "same_session_id": true,
+    "restore_http": 200,
+    "cached_count": 55,
+    "restored_count": 90,
+    "websocket_types": [
+      "hello",
+      "reset",
+      "records",
+      "control",
+      "status"
+    ],
+    "websocket_keep_until": 0,
+    "websocket_control_keep_until": 0,
+    "first_record_index": 0,
+    "mismatched_client_rows": [],
+    "first_mismatched_kind": null,
+    "restored_records_sha256": "0940eb85500578d9d3e0e28ddb699802f3d16d5b61896e9c25bd95d7f38df4b0"
+  },
+  "missing": {
+    "counter": "missing",
+    "old_target_http": 409,
+    "speed_before": 8.0,
+    "speed_after": 8.0,
+    "actual_route": "Standard",
+    "checkpoint_revision": 0,
+    "client_revision_before_restart": 1,
+    "restored_revision": 1796892017997793,
+    "same_session_id": true,
+    "restore_http": 200,
+    "cached_count": 55,
+    "restored_count": 90,
+    "websocket_types": [
+      "hello",
+      "reset",
+      "records",
+      "control",
+      "status"
+    ],
+    "websocket_keep_until": 0,
+    "websocket_control_keep_until": 0,
+    "first_record_index": 0,
+    "mismatched_client_rows": [],
+    "first_mismatched_kind": null,
+    "restored_records_sha256": "0940eb85500578d9d3e0e28ddb699802f3d16d5b61896e9c25bd95d7f38df4b0"
+  }
+}

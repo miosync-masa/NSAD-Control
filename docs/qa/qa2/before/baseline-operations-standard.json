@@ -1,0 +1,89 @@
+{
+  "mode": {
+    "mode": "DEMO_SHADOW",
+    "control_outputs": "none",
+    "restart_allowed": true
+  },
+  "pause": {
+    "stable_head": 33,
+    "flush_before_end": false
+  },
+  "parallel_ws_reconnect": {
+    "rows": 1801,
+    "first_cursor": 33,
+    "complete_and_ordered": true
+  },
+  "speed": {
+    "mixed_64_pause_MAX_vs_MAX": true,
+    "compared_rows": 1801
+  },
+  "backward_seek": {
+    "method": "checkpoint_restore_and_recompute",
+    "from": 1801,
+    "to": 950,
+    "recomputed_rows": 150,
+    "restored_row": 800
+  },
+  "cold_restart_during_outage": {
+    "save_position": {
+      "next_row": 950,
+      "last_frame_id": 929,
+      "last_timestamp": 1767226529.0
+    },
+    "identities_equal": true,
+    "all_rows_equal_except_wall_and_latency": 1801,
+    "epochs": [
+      0
+    ]
+  },
+  "repeat_restore_cursor": {
+    "before_head": 1801,
+    "after_head": 950,
+    "before_rev": 2,
+    "after_rev": 2,
+    "messages": [
+      "status"
+    ],
+    "reset_received": false
+  },
+  "checkpoint_validation": {
+    "damaged_hashed_file_http": 400,
+    "absent_checkpoint_http": 400,
+    "missing_timeline_hash_http": 200,
+    "wrong_wheel_hash_http": 200,
+    "wrong_wheel_hash_report_flag": false
+  },
+  "mixed_checkpoint": {
+    "source_rows": [
+      100,
+      110
+    ],
+    "restore_http": 200,
+    "next_row": 110,
+    "expected": "OBSERVED_NORMAL",
+    "actual": "UNOBSERVABLE_MISSING_VALUE",
+    "same_observation": false,
+    "expected_rates_observable": true,
+    "actual_rates_observable": false,
+    "engine_identity_verification": {
+      "core": true,
+      "phase2": true
+    }
+  },
+  "access_boundary": {
+    "unauthenticated_read_http": 200,
+    "unlisted_origin_preflight_http": 400,
+    "unlisted_origin_ws_message": "hello"
+  },
+  "non_default_bind_restart": {
+    "bind": "127.0.0.2",
+    "restart_allowed": false,
+    "restart_http": 403
+  },
+  "concurrent_start_save": {
+    "before": "normal-20261210T021908951955Z",
+    "after": "unknown_tag_hold-20261210T021909021574Z",
+    "saved_session": "normal-20261210T021908951955Z",
+    "pending_save_used_current_session": false
+  }
+}

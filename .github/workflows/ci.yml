@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.13.18"
       - name: Locked backend dependencies
         run: |
           python -m venv .venv
@@ -27,13 +27,21 @@ jobs:
       - name: Install the verified wheel and the backend
         run: |
           .venv/bin/python scripts/install_nsad_wheel.py
-          .venv/bin/python -m pip install --no-deps -e backend
+          .venv/bin/python -m pip install --require-hashes -r deploy/control-build-requirements.txt
+          .venv/bin/python -m pip install --no-deps --no-build-isolation -e backend
           .venv/bin/python -m pip check
       - name: Lint
         working-directory: backend
         run: ../.venv/bin/ruff check .
       - name: Tests (connection, strict JSON, seek, checkpoint save/restore, process restart)
         working-directory: backend
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        # Includes the QA #2 regressions: checkpoint acceptance (mixed positions, metadata,
+        # interrupted saves, provenance gate), repeated restore, command targets, consistent
+        # status, Gate 2 work vs current frame, and the local-only REST/WS boundary.
         run: ../.venv/bin/python -m pytest -p no:cacheprovider
 
   frontend:
@@ -43,10 +51,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.24.0"
       - name: Install locked packages
         working-directory: frontend
         run: npm ci
+      - name: Information horizon, outage history and Gate 2 display logic
+        working-directory: frontend
+        run: npm test
       - name: Typecheck and build
         working-directory: frontend
         run: npm run build

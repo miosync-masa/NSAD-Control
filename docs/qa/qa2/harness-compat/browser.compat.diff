@@ -1,0 +1,21 @@
+--- a/audit/mvp/browser.cjs	2026-12-10 02:05:26.000000000 +0000
++++ b/audit/mvp/browser.cjs	2026-12-10 02:41:11.595755054 +0000
+@@ -125,7 +125,8 @@
+       const g2 = view.gate2;
+       assert.deepEqual(read.gate2, [
+         formatted(g2.stage1_ratio, 3, reason),
+-        g2.stage2_evaluations ? formatted(g2.stage2_ratio, 3, reason) : view.observable ? "未実行" : reason,
++        // QA#2 fix: the current-frame Stage 2 value is shown whatever the call's look-back work was.
++        view.observable ? formatted(g2.stage2_ratio, 3, reason) : reason,
+         formatted(g2.realtime_ratio, 3, reason),
+       ]);
+     }
+@@ -139,7 +140,7 @@
+       values.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+       if (values.length) {
+         assert.equal(read.axis[i][j].text, formatted(values[0][1], 2, "—"));
+-        assert.equal(read.axis[i][j].label, values[0][0]);
++        assert.equal(read.axis[i][j].label.split(":")[0], values[0][0]);  // QA#2 m01: title is "name: z = value"
+       }
+     }
+   }

@@ -52,6 +52,7 @@ class IncidentLedger:
                 "raw_events": 0, "notifications": 0, "recovery_rows": 0,
                 "confirmed_resumed": False, "resumed_timestamp": None,
                 "duration": None, "dropped_frames": None, "dropped_frames_is_estimate": None,
+                "dropped_frames_basis": None,
                 "first_row": int(row), "last_row": int(row),
             }
         incident["raw_events"] += 1
@@ -62,18 +63,21 @@ class IncidentLedger:
             incident["recovery_rows"] += 1
             incident["confirmed_resumed"] = True
             incident["resumed_timestamp"] = resume
-            dropped = raw.get("dropped_frames_estimate")
+            # NSAD names its own count an estimate (dropped_frames_estimate); keep that label.
+            dropped, basis = raw.get("dropped_frames_estimate"), "engine_estimate"
             if dropped is None and raw.get("frame_id") is not None and raw.get("previous_frame_id") is not None:
-                dropped = raw["frame_id"] - raw["previous_frame_id"] - 1
+                dropped, basis = raw["frame_id"] - raw["previous_frame_id"] - 1, "frame_id_gap"
             if dropped is not None:
                 incident["dropped_frames"] = int(dropped)
-                incident["dropped_frames_is_estimate"] = False
+                incident["dropped_frames_is_estimate"] = basis == "engine_estimate"
+                incident["dropped_frames_basis"] = basis
         else:
             incident["notifications"] += 1
             if not incident["confirmed_resumed"] and incident["duration"] is not None:
                 # Only an explicit notification so far: the frame count is an estimate.
                 incident["dropped_frames"] = int(incident["duration"] // self.sampling_interval)
                 incident["dropped_frames_is_estimate"] = True
+                incident["dropped_frames_basis"] = "elapsed_time_estimate"
         return dict(incident)
 
     def summary(self) -> dict:

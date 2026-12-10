@@ -1,4 +1,4 @@
-import type { EngineName, OperationalStatus, TimelineRecord } from "./types";
+import type { EngineName, IncidentEvent, OperationalStatus, TimelineRecord } from "./types";
 
 export const ENGINE_LABEL: Record<EngineName, string> = { core: "CORE", phase2: "PHASE 2" };
 
@@ -69,4 +69,17 @@ export function bytes(value: number | null | undefined): string {
 
 export function wallTime(iso: string | null | undefined): string {
   return iso ? iso.replace("T", " ").slice(0, 23) + "Z" : "—";
+}
+
+const DROPPED_BASIS: Record<string, string> = {
+  engine_estimate: "推定 · NSAD dropped_frames_estimate",
+  frame_id_gap: "frame ID 差分",
+  elapsed_time_estimate: "推定 · 経過時間÷周期（復旧前）",
+};
+
+/** Dropped frames with the basis of the count; an estimate is never shown as a count. */
+export function droppedText(incident: IncidentEvent["incident"]): string {
+  if (incident.dropped_frames === null) return "?";
+  const basis = incident.dropped_frames_basis ? DROPPED_BASIS[incident.dropped_frames_basis] : null;
+  return `${incident.dropped_frames}${basis ? ` (${basis})` : incident.dropped_frames_is_estimate ? " (推定)" : ""}`;
 }

@@ -1,0 +1,54 @@
+{
+  "storage_is_fresh_temporary": true,
+  "mixes": {
+    "earlier_rates": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: preprocessor stands at frame 99, timeline at frame 109; preprocessor timestamp differs from the timeline; preprocessor holds a different previous frame",
+      "running_state_unchanged": true
+    },
+    "earlier_core": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: core engine stands at frame 99, timeline at 109; core engine timestamp differs from the timeline; core engine counted 99 valid frames, timeline 109; core engine's per-status counts {'OBSERVED_NORMAL': 99, 'UNOBSERVABLE_MISSING_VALUE': 1} differ from the timeline {'OBSERVED_NORMAL': 109, 'UNOBSERVABLE_MISSING_VALUE': 1}",
+      "running_state_unchanged": true
+    },
+    "earlier_phase2": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: phase2 engine stands at frame 99, timeline at 109; phase2 engine timestamp differs from the timeline; phase2 engine counted 99 valid frames, timeline 109; phase2 engine's per-status counts {'OBSERVED_ALARM': 1, 'OBSERVED_NORMAL': 98, 'UNOBSERVABLE_MISSING_VALUE': 1} differ from the timeline {'OBSERVED_ALARM': 1, 'OBSERVED_NORMAL': 108, 'UNOBSERVABLE_MISSING_VALUE': 1}; phase2 engine's cumulative ledger 5.810526001614448 differs from the timeline 5.81110264539948; phase2 ledger differs from the timeline",
+      "running_state_unchanged": true
+    },
+    "earlier_timeline": {
+      "resealed": true,
+      "http": 400,
+      "detail": "timeline rejected: timeline holds 100 rows, position is 110",
+      "running_state_unchanged": true
+    },
+    "other_stream_rates": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: preprocessor holds a different previous frame",
+      "running_state_unchanged": true
+    },
+    "other_stream_core": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 6.202678916592352 differs from the timeline 5.767459707298702",
+      "running_state_unchanged": true
+    },
+    "other_stream_phase2": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: phase2 engine's per-status counts {'OBSERVED_NORMAL': 109, 'UNOBSERVABLE_MISSING_VALUE': 1} differ from the timeline {'OBSERVED_ALARM': 1, 'OBSERVED_NORMAL': 108, 'UNOBSERVABLE_MISSING_VALUE': 1}; phase2 engine's cumulative ledger 6.306437517163029 differs from the timeline 5.81110264539948; phase2 engine's realtime episode total differs from the timeline; phase2 ledger differs from the timeline",
+      "running_state_unchanged": true
+    },
+    "other_stream_timeline": {
+      "resealed": true,
+      "http": 400,
+      "detail": "checkpoint members disagree on their position or history: core engine's cumulative ledger 5.767459707298702 differs from the timeline 6.202678916592352; phase2 engine's per-status counts {'OBSERVED_ALARM': 1, 'OBSERVED_NORMAL': 108, 'UNOBSERVABLE_MISSING_VALUE': 1} differ from the timeline {'OBSERVED_NORMAL': 109, 'UNOBSERVABLE_MISSING_VALUE': 1}; phase2 engine's cumulative ledger 5.81110264539948 differs from the timeline 6.306437517163029; phase2 engine's realtime episode total differs from the timeline; phase2 ledger differs from the timeline",
+      "running_state_unchanged": true
+    }
+  },
+  "genuine_restore_http": 200
+}

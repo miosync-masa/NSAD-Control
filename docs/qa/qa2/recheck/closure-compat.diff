@@ -1,0 +1,24 @@
+--- recheck/audit/recheck/closure.py	2026-12-10 04:20:55.779766861 +0000
++++ recheck-compat/closure.py	2026-12-10 04:46:12.192421329 +0000
+@@ -205,8 +205,8 @@
+ 
+     def at_first_key(size):
+         key = storage / KEY
+-        if size == 32 and key.is_file() and key.stat().st_size == 0:
+-            marker.write_text("key inode created before key bytes were written")
++        if size == 32 and not (key.is_file() and key.stat().st_size == 32):
++            marker.write_text("first key being created; key bytes not yet written")
+             signal.pause()
+         return random(size)
+ 
+@@ -230,8 +230,8 @@
+     key = storage / KEY
+     out = {
+         "stage": marker.read_text(),
+-        "key_size_after_kill": key.stat().st_size,
+-        "key_mode": oct(stat.S_IMODE(key.stat().st_mode)),
++        "key_size_after_kill": key.stat().st_size if key.exists() else None,
++        "key_mode": oct(stat.S_IMODE(key.stat().st_mode)) if key.exists() else None,
+     }
+     with local(storage) as fresh:
+         out["published_checkpoints_on_restart"] = get(fresh, "/api/checkpoints")[

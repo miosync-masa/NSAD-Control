@@ -80,7 +80,16 @@ button.link { background: none; border: none; clip-path: none; padding: 0; color
 .link-open { color: var(--green); }
 .link-connecting { color: var(--hold); }
 .link-closed { color: var(--red); animation: blink 1s steps(2) infinite; }
+/* M05: while the backend link is down every panel shows history, labelled as such. */
+.stale-banner { border: 1px solid var(--red); background: rgba(255, 59, 48, 0.12); color: #ffb0aa; padding: 6px 12px; font-size: 0.95rem; font-family: var(--mincho); letter-spacing: 0.04em; }
+.grid.stale .panel { position: relative; }
+.grid.stale .panel-body { opacity: 0.55; filter: grayscale(0.7); }
+.grid.stale .panel::after { content: "履歴 · HISTORY — 接続断"; position: absolute; top: 4px; right: 8px; padding: 1px 6px; border: 1px solid var(--red); color: #ffb0aa; background: rgba(6, 17, 13, 0.92); font-size: 0.68rem; letter-spacing: 0.1em; pointer-events: none; z-index: 5; }
+/* M04: INSPECT shows only information returned up to the inspected row. */
+.horizon-banner { border: 1px dashed var(--hold); color: var(--hold); padding: 3px 12px; font-size: 0.8rem; }
+.horizon { color: var(--hold); font-size: 0.75rem; }
 .empty-banner { border: 1px dashed var(--amber-dim); color: var(--amber); padding: 6px 12px; font-size: 0.9rem; }
+.revision-banner { border: 1px solid var(--red); background: rgba(255, 59, 48, 0.16); color: #ffb0aa; padding: 6px 12px; font-size: 0.92rem; font-family: var(--mincho); letter-spacing: 0.03em; }
 
 /* ------------------------------------------------------------------- grid */
 .grid { flex: 1; min-height: 0; display: grid; gap: 6px;
@@ -125,7 +134,10 @@ button.link { background: none; border: none; clip-path: none; padding: 0; color
 .kv-grid.four { grid-template-columns: repeat(4, 1fr); }
 .kv { display: flex; flex-direction: column; border-left: 2px solid var(--deep); padding-left: 6px; min-width: 0; }
 .kv .k { color: var(--muted); font-size: 0.66rem; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kv .v { font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--amber); }
+.kv .v { font-size: 0.88rem; white-space: nowrap; color: var(--amber); display: flex; align-items: center; gap: 4px; min-width: 0; }
+.kv .v-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+button.copy { flex: none; padding: 0 4px; font-size: 0.7rem; line-height: 1.2; border: 1px solid var(--deep); background: transparent; color: var(--muted); cursor: copy; }
+button.copy:hover { color: var(--amber); border-color: var(--amber-dim); }
 .kv.tone-normal .v { color: var(--green); }
 .kv.tone-alarm { border-color: var(--red); }
 .kv.tone-alarm .v { color: var(--red); }
@@ -235,7 +247,7 @@ td { padding: 2px 4px; border-bottom: 1px solid #0b2019; white-space: nowrap; }
 .restore-report { font-size: 0.72rem; padding: 3px 6px; border: 1px solid var(--green-dim); color: var(--green); }
 .restore-report.bad { border-color: var(--red); color: var(--red); }
 .checkpoints { display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; }
-.ckpt { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.ckpt { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; }
 .ckpt button { font-size: 0.7rem; padding: 0 8px; }
 
 /* -------------------------------------------------------------- bottom bar */

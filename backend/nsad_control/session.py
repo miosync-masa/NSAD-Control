@@ -9,17 +9,45 @@ speed, on how many clients are connected, or on how often a client reconnects.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import json
+import os
+import pickle
 import re
 import shutil
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from . import synthetic as syn
+from .checkpoints import (
+    CHECKPOINT_FORMAT,
+    HOST_FILES,
+    MANIFEST,
+    SESSION_FILES,
+    CheckpointRejected,
+    ensure_seal_key,
+    is_staging_name,
+    read_manifest,
+    remove_stale_staging,
+    require_runtime_identity,
+    seal_key,
+    seal_manifest,
+    state_fingerprint,
+    state_positions,
+    transaction,
+    validate_manifest,
+    verify_engine_payloads,
+    verify_identity,
+    verify_members,
+    verify_seal,
+    verify_state,
+)
 from .incidents import IncidentLedger
 from .jsonsafe import dumps
 from .observer import (
@@ -35,7 +63,6 @@ from .observer import (
 from .provenance import nsad_provenance
 from .scenarios import SCENARIOS, Scenario
 
-CHECKPOINT_FORMAT = "nsad_control_checkpoint_v1"
 AUTO_CHECKPOINT_ROWS = 200
 #: The receiver notifies once the silence exceeds the outage threshold, then
 #: repeats the heartbeat notification at this period (rows).
@@ -77,6 +104,274 @@ def safe_id(value: str) -> str:
     return value
 
 
+class RevisionStateError(RuntimeError):
+    """The storage root's revision issuance record is missing, corrupted, or rolled back."""
+
+    def __init__(
+        self,
+        status: str,
+        reason: str,
+        *,
+        found_last_rev: int | None = None,
+        recorded_max_rev: int | None = None,
+    ) -> None:
+        self.status = status
+        self.reason = reason
+        self.found_last_rev = found_last_rev
+        self.recorded_max_rev = recorded_max_rev
+        super().__init__(reason)
+
+
+def _fsync_state_dir(path: Path) -> None:
+    with contextlib.suppress(OSError):
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def _recorded_max_rev(storage: Path) -> int:
+    """Highest revision recorded in any checkpoint manifest, checkpoint control log, or auto-checkpoint."""
+    highest = -1
+    checkpoints_root = storage / "checkpoints"
+    if checkpoints_root.is_dir():
+        for directory in checkpoints_root.iterdir():
+            if not directory.is_dir() or is_staging_name(directory.name):
+                continue
+            manifest_path = directory / MANIFEST
+            try:
+                data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                data = None
+            if isinstance(data, dict) and type(data.get("rev")) is int and data["rev"] >= 0:
+                highest = max(highest, data["rev"])
+            control_path = directory / "control.jsonl"
+            if control_path.is_file():
+                try:
+                    for line in control_path.read_text(encoding="utf-8").splitlines():
+                        if not line.strip():
+                            continue
+                        entry = json.loads(line)
+                        if isinstance(entry, dict) and type(entry.get("rev")) is int and entry["rev"] >= 0:
+                            highest = max(highest, entry["rev"])
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                    pass
+    sessions_root = storage / "sessions"
+    if sessions_root.is_dir():
+        for auto_manifest in sessions_root.glob("*/auto/*/manifest.json"):
+            if is_staging_name(auto_manifest.parent.name):
+                continue
+            try:
+                data = json.loads(auto_manifest.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if isinstance(data, dict) and type(data.get("rev")) is int and data["rev"] >= 0:
+                highest = max(highest, data["rev"])
+    return highest
+
+
+def _storage_has_prior_activity(storage: Path) -> bool:
+    """Whether ``storage`` shows evidence of prior revision issuance or finalized saved checkpoints."""
+    state_dir = storage / "state"
+    if (state_dir / ".revision-initialized").exists():
+        return True
+    if state_dir.is_dir() and any(state_dir.glob(".revision-*.tmp")):
+        return True
+    checkpoints_root = storage / "checkpoints"
+    if checkpoints_root.is_dir() and any(
+        not is_staging_name(entry.name) for entry in checkpoints_root.iterdir()
+    ):
+        return True
+    sessions_root = storage / "sessions"
+    if sessions_root.is_dir():
+        for auto_root in sessions_root.glob("*/auto"):
+            if auto_root.is_dir() and any(
+                not is_staging_name(entry.name) for entry in auto_root.iterdir()
+            ):
+                return True
+    return False
+
+
+class RevisionCounter:
+    """Timeline revisions that never repeat within one storage root (Invariant I-3).
+
+    Every new session object (start or restore) and every rewind takes the next
+    value, persisted with ``fsync`` + atomic rename so that a revision is never
+    reissued after a restart.
+
+    Fail-closed recovery policy:
+    * A genuinely fresh storage root issues ``0`` first.
+    * An already-used storage root is recovered **only** when ``state/revision.json``
+      is present, well-formed (``{"last_rev": int >= 0}``), and not rolled back below
+      any revision recorded on disk or already issued by this process.
+    * If ``state/revision.json`` in a used storage root is missing, unreadable,
+      malformed, or detectably rolled back, no revision number is ever synthesized
+      from wall clock or ``mtime``: existing saved files are left untouched and all
+      mutating operations are refused with :class:`RevisionStateError`.
+    """
+
+    def __init__(self, storage: Path) -> None:
+        self.storage = storage
+        self.path = storage / "state" / "revision.json"
+        self.marker_path = storage / "state" / ".revision-initialized"
+        self._boot_had_prior_activity = _storage_has_prior_activity(storage)
+        self.value = -1
+        self._floor_issued = -1
+        self._recorded_max: int | None = None
+        self._status = "FRESH"
+        self._error: RevisionStateError | None = None
+        self._refresh_from_disk()
+
+    def _refresh_from_disk(self) -> None:
+        if self._error is not None:
+            return
+        recorded = _recorded_max_rev(self.storage)
+        self._recorded_max = recorded if recorded >= 0 else None
+        required_floor = max(recorded, self._floor_issued)
+
+        if self.path.exists() or self.path.is_symlink():
+            if not self.path.is_file():
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json が通常ファイルではないため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
+            try:
+                payload = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json が破損しており読み取れないため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
+            if (
+                not isinstance(payload, dict)
+                or set(payload) != {"last_rev"}
+                or type(payload.get("last_rev")) is not int
+                or payload["last_rev"] < 0
+            ):
+                self._error = RevisionStateError(
+                    "CORRUPTED",
+                    "発番記録 state/revision.json の形式が不正なため復旧できません。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    recorded_max_rev=self._recorded_max,
+                )
+                self._status = self._error.status
+                return
+            last_rev = payload["last_rev"]
+            if last_rev < required_floor:
+                self._error = RevisionStateError(
+                    "ROLLED_BACK",
+                    f"発番記録 state/revision.json の巻き戻りを検出したため復旧できません"
+                    f"（記録値 last_rev={last_rev} < 既知の到達リビジョン {required_floor}）。"
+                    "既存の保存物は保護され、操作は受け付けません。",
+                    found_last_rev=last_rev,
+                    recorded_max_rev=required_floor,
+                )
+                self._status = self._error.status
+                return
+            self.value = last_rev
+            self._floor_issued = max(self._floor_issued, last_rev)
+            self._status = "HEALTHY"
+            return
+
+        used = (
+            self._boot_had_prior_activity
+            or self._floor_issued >= 0
+            or recorded >= 0
+            or _storage_has_prior_activity(self.storage)
+        )
+        if used:
+            self._error = RevisionStateError(
+                "MISSING",
+                "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません"
+                "（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。"
+                "既存の保存物は保護され、操作は受け付けません。",
+                recorded_max_rev=self._recorded_max,
+            )
+            self._status = self._error.status
+            return
+
+        self.value = -1
+        self._status = "FRESH"
+
+    def cleanup_temporaries(self) -> bool:
+        """Recheck storage health and report whether startup maintenance may continue."""
+        if not self.healthy:
+            return False
+        if self.path.parent.is_dir():
+            for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
+                stale_tmp.unlink(missing_ok=True)
+        return True
+
+    @property
+    def healthy(self) -> bool:
+        self._refresh_from_disk()
+        return self._error is None
+
+    @property
+    def error(self) -> RevisionStateError | None:
+        self._refresh_from_disk()
+        return self._error
+
+    def require_healthy(self) -> None:
+        self._refresh_from_disk()
+        if self._error is not None:
+            raise self._error
+
+    def describe(self) -> dict[str, Any]:
+        self._refresh_from_disk()
+        if self._error is not None:
+            return {
+                "healthy": False,
+                "status": self._error.status,
+                "last_rev": self._error.found_last_rev,
+                "recorded_max_rev": self._error.recorded_max_rev,
+                "reason": self._error.reason,
+            }
+        return {
+            "healthy": True,
+            "status": self._status,
+            "last_rev": self.value if self.value >= 0 else None,
+            "recorded_max_rev": self._recorded_max,
+            "reason": None,
+        }
+
+    def _persist(self) -> None:
+        state_dir = self.path.parent
+        state_dir.mkdir(parents=True, exist_ok=True)
+        if not self.marker_path.exists():
+            marker_tmp = state_dir / f".revision-init-{os.getpid()}-{time.time_ns()}.tmp"
+            with marker_tmp.open("w", encoding="utf-8") as handle:
+                handle.write("initialized\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(marker_tmp, self.marker_path)
+        temporary = self.path.with_name(f".revision-{os.getpid()}-{time.time_ns()}.tmp")
+        with temporary.open("w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"last_rev": self.value}))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, self.path)
+        _fsync_state_dir(state_dir)
+
+    def next(self, min_rev: int = 0) -> int:
+        self.require_healthy()
+        candidate = max(self.value + 1, int(min_rev))
+        self.value = candidate
+        self._persist()
+        self._floor_issued = candidate
+        self._status = "HEALTHY"
+        return self.value
+
+
 def child_dir(root: Path, name: str) -> Path:
     """A directory strictly inside ``root``; rejects any path escape."""
     path = (root / safe_id(name)).resolve()
@@ -105,8 +400,11 @@ class Session:
         self.threshold_rows = self._timeout_rows()
 
         self.rev = 0
+        #: Revisions this session object issued; any other revision is foreign.
+        self.known_revs: set[int] = {0}
         #: ``(rev, first_row_that_changed)`` for every timeline rewind.
         self.rewinds: list[tuple[int, int]] = []
+        self._rev_source: Callable[[int], int] | None = None
         self.next_row = 0
         self.finished = False
         self.records: list[dict] = []
@@ -114,6 +412,9 @@ class Session:
         #: Outage intervals ``[first_lost_row, first_delivered_row | None, source]``.
         self.outages: list[list[Any]] = [[a, b, "scenario"] for a, b in scenario.outages]
         self.auto_checkpoints: dict[int, dict] = {}
+        #: Bit-exact state fingerprints of the auto checkpoints this process saved, held only in
+        #: memory: a seek base must decode to exactly the state that was saved (re-check C01).
+        self._auto_fingerprints: dict[int, dict[str, str]] = {}
         self.pending_continuity: dict[str, float] = {}
         self.restored_from: dict | None = None
         self.created_utc = utc_now()
@@ -132,6 +433,22 @@ class Session:
                       deployment=deployment, references=references, host=host)
         session.log_control("session_started", scenario=scenario.id)
         return session
+
+    def bind_revisions(self, counter: RevisionCounter) -> None:
+        """Take a fresh, never-reissued revision from the runner's counter."""
+        initial_rev = self.rev
+        self._rev_source = counter.next
+        self.rev = counter.next(min_rev=initial_rev)
+        if (self.control_log and self.control_log[-1]["rev"] == initial_rev
+                and self.control_log[-1]["type"] in ("session_started", "restored")):
+            self.control_log[-1]["rev"] = self.rev
+        self.known_revs = {self.rev}
+        self.rewinds = [(self.rev, 0)]
+
+    def _advance_rev(self) -> int:
+        self.rev = self._rev_source(self.rev + 1) if self._rev_source is not None else self.rev + 1
+        self.known_revs.add(self.rev)
+        return self.rev
 
     @property
     def session_dir(self) -> Path:
@@ -233,6 +550,8 @@ class Session:
 
     def set_comm_loss(self, active: bool) -> None:
         if active and not self.comm_loss_simulated:
+            if self.finished:
+                raise ValueError("the stream has been finalised; no further frames can be lost")
             self.outages.append([self.next_row, None, "operator"])
             self.log_control("comm_loss_simulation", active=True)
         elif not active and self.comm_loss_simulated:
@@ -256,28 +575,53 @@ class Session:
             count -= 1
         return produced
 
+    def _source_record(self, host: ObservationHost, row: int) -> dict:
+        """Feed source row ``row`` (a frame or a silent row) to ``host``; the engines' record."""
+        if self.is_lost(row):
+            events: list[dict] = []
+            silent = row - (self._last_delivered_row if self._last_delivered_row is not None else -1)
+            first = silent == self.threshold_rows
+            repeat = silent > self.threshold_rows and (silent - self.threshold_rows) % HEARTBEAT_PERIOD_ROWS == 0
+            if self._last_delivered_row is not None and (first or repeat):
+                events = host.notify_comm_loss(float(self.trace.timestamps[row]), reason="receiver_timeout")
+            return {"seq": row, "row": row, "kind": "lost", "origin": self.scenario.origin,
+                    # The receiver's own clock: when the frame was due, not a measurement.
+                    "expected_timestamp": float(self.trace.timestamps[row]),
+                    "rows_silent": silent, "events": events}
+        record = host.step(row, self.trace.values[row], self.trace.tags[row],
+                           int(self.trace.frame_ids[row]), float(self.trace.timestamps[row]))
+        record.update(seq=row, kind="frame", origin=self.scenario.origin)
+        return record
+
+    def replay(self, upto: int) -> tuple[ObservationHost, list[dict]]:
+        """Recompute rows ``[0, upto)`` of this stream and outage plan from the epoch start.
+
+        Nothing of this session changes: the replay runs on a fresh host and the
+        integrator-side accounting is reset before and after.  NSAD is
+        deterministic for a given input order (chunk size 1), so a genuine
+        checkpoint at ``upto`` carries exactly this host state and these records.
+        """
+        host = ObservationHost.start(self.deployment, self.references())
+        records: list[dict] = []
+        self._reset_derived()
+        try:
+            for row in range(upto):
+                record = self._source_record(host, row)
+                record["epoch_id"] = self.epoch_id
+                self._absorb(record, annotate=True)
+                records.append(record)
+        finally:
+            self._rebuild_derived()
+        return host, records
+
     def _advance_one(self) -> dict:
         row = self.next_row
         if row >= self.rows:
             record = {"seq": row, "row": row, "kind": "end", "origin": self.scenario.origin,
                       "events": self.host.flush()}
             self.finished = True
-        elif self.is_lost(row):
-            events: list[dict] = []
-            silent = row - (self._last_delivered_row if self._last_delivered_row is not None else -1)
-            first = silent == self.threshold_rows
-            repeat = silent > self.threshold_rows and (silent - self.threshold_rows) % HEARTBEAT_PERIOD_ROWS == 0
-            if self._last_delivered_row is not None and (first or repeat):
-                events = self.host.notify_comm_loss(float(self.trace.timestamps[row]),
-                                                    reason="receiver_timeout")
-            record = {"seq": row, "row": row, "kind": "lost", "origin": self.scenario.origin,
-                      # The receiver's own clock: when the frame was due, not a measurement.
-                      "expected_timestamp": float(self.trace.timestamps[row]),
-                      "rows_silent": silent, "events": events}
         else:
-            record = self.host.step(row, self.trace.values[row], self.trace.tags[row],
-                                    int(self.trace.frame_ids[row]), float(self.trace.timestamps[row]))
-            record.update(seq=row, kind="frame", origin=self.scenario.origin)
+            record = self._source_record(self.host, row)
         record["returned_wall_utc"] = utc_now()
         record["epoch_id"] = self.epoch_id
         self._absorb(record, annotate=True)
@@ -286,10 +630,20 @@ class Session:
         if record["kind"] == "frame" and self.pending_continuity:
             self._check_continuity(record)
         if record["kind"] != "end":
+            # Saves made while advancing are a side duty of the row: a failed save is recorded and
+            # the row stays processed, so the timeline and the published state never part ways.
             if self.next_row in self.scenario.checkpoint_rows and not self._has_scripted(self.next_row):
-                self.save_checkpoint(kind="scripted")
+                try:
+                    self.save_checkpoint(kind="scripted")
+                except (OSError, ValueError) as exc:  # CheckpointRejected is a ValueError
+                    self.log_control("checkpoint_save_failed", kind="scripted", reason=str(exc))
             if self.next_row % AUTO_CHECKPOINT_ROWS == 0:
-                self._save_auto()
+                try:
+                    self._save_auto()
+                except (OSError, ValueError) as exc:
+                    self.auto_checkpoints.pop(self.next_row, None)
+                    self._auto_fingerprints.pop(self.next_row, None)
+                    self.log_control("auto_checkpoint_failed", base_row=self.next_row, reason=str(exc))
         return record
 
     def _has_scripted(self, row: int) -> bool:
@@ -321,7 +675,8 @@ class Session:
     # -------------------------------------------------------------- checkpoints
     def _manifest(self, kind: str, checkpoint_id: str, files: dict) -> dict:
         integrity = self.host.integrity()
-        phase2_ledger = self.host.engines[PHASE2].operational_summary()["frozen_cumulative_ledger"]
+        provenance = nsad_provenance()
+        last = self._last_delivered_row
         return {
             "format": CHECKPOINT_FORMAT,
             "checkpoint_id": checkpoint_id,
@@ -335,101 +690,173 @@ class Session:
             "rev": self.rev,
             "position": {
                 "next_row": self.next_row,
-                "last_frame_id": None if self._last_delivered_row is None
-                else int(self.trace.frame_ids[self._last_delivered_row]),
-                "last_timestamp": None if self._last_delivered_row is None
-                else float(self.trace.timestamps[self._last_delivered_row]),
+                "last_delivered_row": last,
+                "last_frame_id": None if last is None else int(self.trace.frame_ids[last]),
+                "last_timestamp": None if last is None else float(self.trace.timestamps[last]),
             },
             "outages": [list(i) for i in self.outages],
             "outage_prefix": self._outage_prefix(self.next_row),
             "deployment": self.deployment.describe(),
             "files": files,
+            # Where each member stands, as it reports itself (checked again on restore).
+            "state": state_positions(self.host),
             "identity": {name: integrity[name]["fingerprint"] for name in ENGINES},
             "execution": {name: {"path": integrity[name]["execution_path"],
                                  "reason": integrity[name]["execution_reason"]} for name in ENGINES},
             "ledger": {CORE: self.last_ledger(CORE), PHASE2: self.last_ledger(PHASE2),
-                       "phase2_engine_hex": float(phase2_ledger).hex()},
-            "nsad": {"source_commit": nsad_provenance().get("source_commit"),
-                     "wheel_sha256": nsad_provenance().get("installed_wheel_sha256")},
+                       "phase2_engine_hex": float(
+                           self.host.engines[PHASE2].operational_summary()["frozen_cumulative_ledger"]).hex()},
+            "nsad": {"source_commit": provenance.get("source_commit"),
+                     "wheel_sha256": provenance.get("installed_wheel_sha256")},
         }
 
+    def _save_key(self) -> bytes:
+        key, replaced = ensure_seal_key(self.storage)
+        if replaced is not None:
+            self.log_control("seal_key_replaced", damaged_key_moved_to=replaced,
+                             note="checkpoints sealed with the damaged key stay refused")
+        return key
+
     def _save_auto(self) -> None:
-        directory = self.session_dir / "auto" / f"{self.next_row:08d}"
-        if directory.exists():
-            shutil.rmtree(directory)
-        files = self.host.save(directory)
-        manifest = self._manifest("auto", f"auto-{self.next_row:08d}", files)
-        (directory / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+        root = self.session_dir / "auto"
+        final = root / f"{self.next_row:08d}"
+        if final.exists():
+            shutil.rmtree(final)
+        with transaction(final) as staging:
+            files = self.host.save(staging)
+            manifest = self._manifest("auto", final.name, files)
+            manifest["seal"] = seal_manifest(manifest, self._save_key())
+            validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
+            (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.auto_checkpoints[self.next_row] = manifest
+        self._auto_fingerprints[self.next_row] = state_fingerprint(self.host)
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
-        """Save a self-contained checkpoint of this exact input position."""
+        """Save the whole stream state at this input position as one transaction."""
+        if kind not in ("manual", "scripted"):
+            raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
             raise ValueError("the stream has been finalised; no further state to save")
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
-        checkpoint_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
+        base_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
         root = self.storage / "checkpoints"
         root.mkdir(parents=True, exist_ok=True)
+        checkpoint_id = base_id
+        suffix = 2
+        while child_dir(root, checkpoint_id).exists():
+            checkpoint_id = f"{base_id}-{suffix}"
+            suffix += 1
         final = child_dir(root, checkpoint_id)
-        staging = child_dir(root, checkpoint_id + ".tmp")
-        files = self.host.save(staging)
-        timeline = staging / "timeline.jsonl"
-        with timeline.open("w", encoding="utf-8") as stream:
-            for record in self.records:
-                stream.write(dumps(record) + "\n")
-        control = staging / "control.jsonl"
-        with control.open("w", encoding="utf-8") as stream:
-            for entry in self.control_log:
-                stream.write(dumps(entry) + "\n")
-        for path in (timeline, control):
-            files[path.name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
-        manifest = self._manifest(kind, checkpoint_id, files)
-        (staging / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-        staging.replace(final)
+        with transaction(final) as staging:
+            files = self.host.save(staging)
+            for name, rows in (("timeline.jsonl", self.records), ("control.jsonl", self.control_log)):
+                path = staging / name
+                with path.open("w", encoding="utf-8") as stream:
+                    for row in rows:
+                        stream.write(dumps(row) + "\n")
+                files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
+            manifest = self._manifest(kind, checkpoint_id, files)
+            manifest["seal"] = seal_manifest(manifest, self._save_key())
+            validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
+            (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
                          composite={n: manifest["identity"][n]["composite_sha256"] for n in ENGINES})
         return manifest
 
     @classmethod
     def restore(cls, checkpoint_id: str, storage: Path) -> Session:
-        """Rebuild a session from a trusted local checkpoint (also after a restart)."""
+        """Accept a trusted local checkpoint only if all its members agree.
+
+        Nothing outside the returned object is modified, so a refused restore
+        leaves the running session exactly as it was.  Any malformed content is
+        a refusal (4xx), never an internal error.
+        """
+        try:
+            return cls._accept(checkpoint_id, storage)
+        except CheckpointRejected:
+            raise
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError, EOFError,
+                OSError, pickle.UnpicklingError) as exc:
+            raise CheckpointRejected(f"malformed checkpoint content ({type(exc).__name__}: {exc})") from exc
+
+    @classmethod
+    def _accept(cls, checkpoint_id: str, storage: Path) -> Session:
+        if is_staging_name(checkpoint_id):
+            raise CheckpointRejected("an unfinished save cannot be restored")
         directory = child_dir(storage / "checkpoints", checkpoint_id)
-        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-        if manifest.get("format") != CHECKPOINT_FORMAT:
-            raise ValueError(f"unsupported checkpoint format {manifest.get('format')!r}")
-        scenario = SCENARIOS[manifest["stream"]["scenario"]]
+        if not directory.is_dir():
+            raise CheckpointRejected(f"no checkpoint {checkpoint_id!r} in trusted storage")
+        manifest = read_manifest(directory)
+        validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
+        verify_members(directory, manifest["files"], SESSION_FILES)
+        verify_seal(manifest, seal_key(storage))  # before anything is unpickled
+        require_runtime_identity(manifest)
+        scenario = SCENARIOS.get(manifest["stream"].get("scenario"))
+        if scenario is None:
+            raise CheckpointRejected("the checkpoint names an unknown stream")
         deployment = synthetic_deployment()
         if deployment.describe() != manifest["deployment"]:
-            raise ValueError("the checkpoint was saved under a different deployment manifest")
+            raise CheckpointRejected("the checkpoint was saved under a different deployment manifest")
+        verify_engine_payloads(directory, manifest["files"])
+        records = _read_jsonl(directory / "timeline.jsonl")
+        control = _read_jsonl(directory / "control.jsonl")
         host = ObservationHost.load(deployment, directory, manifest["files"])
-        session = cls(scenario, storage, session_id=manifest["session_id"], deployment=deployment,
+        verify_identity(host, manifest, expected_identity(deployment))
+        session = cls(scenario, storage, session_id=safe_id(manifest["session_id"]), deployment=deployment,
                       references=None, host=host, epoch_id=int(manifest["epoch_id"]))
         if session.stream_digest != manifest["stream"]["stream_digest"]:
-            raise ValueError("the input stream no longer matches the checkpointed stream")
-        with (directory / "timeline.jsonl").open(encoding="utf-8") as stream:
-            session.records = [json.loads(line) for line in stream if line.strip()]
-        with (directory / "control.jsonl").open(encoding="utf-8") as stream:
-            session.control_log = [json.loads(line) for line in stream if line.strip()]
-        session.next_row = int(manifest["position"]["next_row"])
-        if len(session.records) != session.next_row:
-            raise ValueError("checkpoint timeline does not reach the checkpointed position")
-        session.outages = [list(i) for i in manifest["outages"]]
+            raise CheckpointRejected("the input stream no longer matches the checkpointed stream")
+        if session.reference_digest != manifest["stream"]["reference_digest"]:
+            raise CheckpointRejected("the normal reference no longer matches the checkpointed reference")
+        next_row = int(manifest["position"]["next_row"])
+        if next_row > session.rows:
+            raise CheckpointRejected("the checkpointed position lies beyond the stream")
+        session.outages = _valid_outages(manifest["outages"], session.rows, scenario)
+        if manifest["outage_prefix"] != session._outage_prefix(next_row):
+            raise CheckpointRejected("the outage plan does not match its recorded digest")
+        verify_state(host, records, next_row=next_row, trace=session.trace, is_lost=session.is_lost,
+                     epoch_id=session.epoch_id)
+        if state_positions(host) != manifest["state"]:
+            raise CheckpointRejected("restored member positions differ from those recorded at save time")
+        _verify_control_log(control, next_row=next_row, rev=int(manifest["rev"]), rows=session.rows,
+                            scenario_id=scenario.id)
+        session._verify_against_replay(host, records, next_row)
+        session.records = records
+        session.control_log = control
+        session.next_row = next_row
         session.rev = int(manifest["rev"]) + 1
+        session.known_revs = {session.rev}
         session.rewinds = [(session.rev, 0)]
         session._rebuild_derived()
-        session._load_auto_index()
+        # Auto checkpoints left on disk by an earlier process are not seek bases: only states
+        # whose fingerprint this process holds in memory are (a rewind before the restored row
+        # replays from the epoch start instead).  Unfinished auto saves are cleaned up.
+        if (session.session_dir / "auto").is_dir():
+            remove_stale_staging(session.session_dir / "auto")
         session._report_restore(manifest)
         return session
 
-    def _load_auto_index(self) -> None:
-        root = self.session_dir / "auto"
-        if not root.is_dir():
-            return
-        for directory in sorted(root.iterdir()):
-            manifest_path = directory / "manifest.json"
-            if manifest_path.is_file():
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                self.auto_checkpoints[int(manifest["position"]["next_row"])] = manifest
+    def _verify_against_replay(self, host: ObservationHost, records: list[dict], next_row: int) -> None:
+        """The decoded state and the timeline must be exactly this stream's at ``next_row``.
+
+        Summary counters can coincide between streams (e.g. two streams at row 3
+        with equal history totals), so the full state is compared bit for bit with
+        a deterministic replay of the pinned input stream and outage plan.  This
+        does not depend on the seal key: a re-sealed state of another stream is
+        refused here (independent re-check, C01).
+        """
+        replay_host, replay_records = self.replay(next_row)
+        expected, found = state_fingerprint(replay_host), state_fingerprint(host)
+        differing = [name for name in expected if expected[name] != found[name]]
+        if differing:
+            raise CheckpointRejected(
+                f"checkpoint state is not this stream's state at row {next_row}: "
+                f"{', '.join(differing)} differ from a replay of the stream to that row")
+        if len(records) != len(replay_records):
+            raise CheckpointRejected("the timeline length differs from a replay of the stream")
+        for saved, replayed in zip(records, replay_records, strict=True):
+            if _comparable(saved) != _comparable(replayed):
+                raise CheckpointRejected(f"timeline row {saved.get('row')} differs from a replay of the stream")
 
     def _report_restore(self, manifest: dict) -> None:
         integrity = self.host.integrity()
@@ -448,10 +875,49 @@ class Session:
             "identity_match": identity,
             "phase2_ledger_bit_identical": live_hex == manifest["ledger"]["phase2_engine_hex"],
             "wheel_sha256_match": provenance.get("installed_wheel_sha256") == manifest["nsad"]["wheel_sha256"],
+            "accepted_after": ["manifest_schema", "member_hashes", "seal", "nsad_identity", "nsad_payload",
+                               "model_identity", "member_positions", "state_history", "stream_replay",
+                               "timeline_continuity"],
         }
         self.log_control("restored", **self.restored_from)
 
     # --------------------------------------------------------------------- seek
+    def _auto_base(self, target: int) -> tuple[int, ObservationHost | None]:
+        """The newest auto checkpoint at or before ``target`` that passes acceptance."""
+        candidates = sorted((row for row, manifest in self.auto_checkpoints.items()
+                             if row <= target and manifest["outage_prefix"] == self._outage_prefix(row)),
+                            reverse=True)
+        for base in candidates:
+            manifest = self.auto_checkpoints[base]
+            directory = self.session_dir / "auto" / f"{base:08d}"
+            try:
+                validate_manifest(manifest, required_files=HOST_FILES, name=directory.name)
+                verify_members(directory, manifest["files"], HOST_FILES)
+                verify_seal(manifest, seal_key(self.storage))
+                require_runtime_identity(manifest)
+                if manifest["stream"]["stream_digest"] != self.stream_digest or int(manifest["epoch_id"]) \
+                        != self.epoch_id or manifest["deployment"] != self.deployment.describe():
+                    raise CheckpointRejected("auto checkpoint belongs to another stream or deployment")
+                verify_engine_payloads(directory, manifest["files"])
+                host = ObservationHost.load(self.deployment, directory, manifest["files"])
+                verify_identity(host, manifest, expected_identity(self.deployment))
+                verify_state(host, self.records[:base], next_row=base, trace=self.trace,
+                             is_lost=self.is_lost, epoch_id=self.epoch_id)
+                if state_positions(host) != manifest["state"]:
+                    raise CheckpointRejected("auto checkpoint member positions differ from its manifest")
+                saved = self._auto_fingerprints.get(base)
+                if saved is None:
+                    raise CheckpointRejected("auto checkpoint was not saved by this process")
+                if state_fingerprint(host) != saved:
+                    raise CheckpointRejected("auto checkpoint state differs from the state this process saved")
+            except (CheckpointRejected, OSError, ValueError, KeyError, TypeError, AttributeError,
+                    EOFError, pickle.UnpicklingError) as exc:
+                del self.auto_checkpoints[base]
+                self.log_control("auto_checkpoint_rejected", base_row=base, reason=str(exc))
+                continue
+            return base, host
+        return 0, None
+
     def seek(self, target: int) -> dict:
         """Move the head to ``target`` by state restoration and recomputation."""
         target = max(0, min(int(target), self.rows))
@@ -464,23 +930,17 @@ class Session:
                       "recomputed_rows": self.next_row - origin, "restored_row": None}
             self.log_control("seek", **result)
             return result
-        candidates = [row for row, manifest in self.auto_checkpoints.items()
-                      if row <= target and manifest["outage_prefix"] == self._outage_prefix(row)]
-        if candidates:
-            base = max(candidates)
-            manifest = self.auto_checkpoints[base]
-            directory = self.session_dir / "auto" / f"{base:08d}"
-            self.host = ObservationHost.load(self.deployment, directory, manifest["files"])
+        base, host = self._auto_base(target)
+        if host is not None:
             method = "checkpoint_restore_and_recompute"
         else:
-            base = 0
-            self.host = ObservationHost.start(self.deployment, self.references())
+            host = ObservationHost.start(self.deployment, self.references())
             method = "epoch_start_full_replay"
+        self.host = host
         del self.records[base:]
         self.next_row = base
         self.finished = False
-        self.rev += 1
-        self.rewinds.append((self.rev, base))
+        self.rewinds.append((self._advance_rev(), base))
         self.pending_continuity = {}
         self._rebuild_derived()
         self.advance(target - base)
@@ -490,7 +950,13 @@ class Session:
         return result
 
     def keep_since(self, client_rev: int) -> int:
-        """Rows a client that last saw ``client_rev`` may keep; later rows must be refetched."""
+        """Rows a client that last saw ``client_rev`` may keep; later rows must be refetched.
+
+        A revision this session object never issued (another session, an earlier
+        restore of the same checkpoint, a previous process) keeps nothing.
+        """
+        if client_rev not in self.known_revs:
+            return 0
         changed = [row for rev, row in self.rewinds if rev > client_rev]
         return min(changed) if changed else self.next_row
 
@@ -546,17 +1012,125 @@ def _fit_synthetic_references(deployment: Deployment) -> References:
     return _REFERENCE_CACHE[key]
 
 
+_IDENTITY_CACHE: dict[str, dict[str, str]] = {}
+
+
+def expected_identity(deployment: Deployment) -> dict[str, str]:
+    """Composite identity of the engines this deployment builds from its fitted references."""
+    key = json.dumps(deployment.describe(), sort_keys=True)
+    if key not in _IDENTITY_CACHE:
+        host = ObservationHost.start(deployment, _fit_synthetic_references(deployment))
+        integrity = host.integrity()
+        _IDENTITY_CACHE[key] = {name: integrity[name]["fingerprint"]["composite_sha256"] for name in ENGINES}
+    return _IDENTITY_CACHE[key]
+
+
+#: Record fields that legitimately differ between two computations of the same row.
+VOLATILE_RECORD_FIELDS = ("returned_wall_utc", "latency_ms")
+
+
+def _verify_control_log(
+    control: list[dict], *, next_row: int, rev: int, rows: int, scenario_id: str | None = None
+) -> None:
+    """The control log must satisfy the session's sparse operation-history invariants.
+
+    Invariants:
+    * Entries are non-empty, start with ``session_started`` at row 0 (for this
+      scenario when given), and are numbered ``0..len(control)-1`` without gaps.
+    * Revisions are non-negative integers, monotonically non-decreasing across
+      entries, and never exceed the checkpoint's ``rev``.
+    * Within any single revision, row positions are monotonically non-decreasing.
+    * Past-revision entries (``entry["rev"] < rev``) remain in place as history
+      and are bounded only by ``0 <= row <= rows + 1`` (``rows + 1`` is reached
+      when an earlier revision ran to ``finished`` before rewinding).
+    * Current-revision entries (``entry["rev"] == rev``) need not exist yet
+      (e.g. a scripted checkpoint saved during backward-seek recomputation
+      before the new revision logs its first control entry); every entry with
+      ``entry["rev"] == rev`` must satisfy ``0 <= row <= next_row``.
+    """
+    if rev < 0 or not 0 <= next_row <= rows:
+        raise CheckpointRejected("checkpoint revision or position is out of range")
+    if not control:
+        raise CheckpointRejected("the control log is empty")
+    if [entry.get("index") for entry in control] != list(range(len(control))):
+        raise CheckpointRejected("the control log is not numbered consecutively")
+    first = control[0]
+    if (first.get("type") != "session_started" or first.get("row") != 0
+            or (scenario_id is not None and first.get("scenario") != scenario_id)):
+        raise CheckpointRejected("the control log does not begin with this stream's session_started entry")
+    for entry in control:
+        if not (isinstance(entry.get("type"), str) and entry["type"] and entry.get("origin") == "control"
+                and isinstance(entry.get("wall_utc"), str) and entry["wall_utc"]):
+            raise CheckpointRejected("a control log entry is missing required control metadata")
+        if not all(isinstance(entry.get(key), int) and not isinstance(entry.get(key), bool)
+                   for key in ("row", "rev")):
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+        if entry["rev"] < 0:
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+        if entry["rev"] > rev:
+            raise CheckpointRejected("the control log holds a revision later than the checkpoint's")
+        max_row = next_row if entry["rev"] == rev else rows + 1
+        if not 0 <= entry["row"] <= max_row:
+            if entry["rev"] == rev and 0 <= entry["row"] <= rows + 1:
+                raise CheckpointRejected("the control log does not end at the checkpointed position")
+            raise CheckpointRejected("a control log entry has no valid row or revision")
+    for earlier, later in zip(control, control[1:], strict=False):
+        if later["rev"] < earlier["rev"] or (later["rev"] == earlier["rev"] and later["row"] < earlier["row"]):
+            raise CheckpointRejected("the control log goes back in revision or, within a revision, in row")
+
+
+def _comparable(record: dict) -> str:
+    return dumps({key: value for key, value in record.items() if key not in VOLATILE_RECORD_FIELDS})
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    rows = []
+    try:
+        with path.open(encoding="utf-8") as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    if not isinstance(row, dict):
+                        raise CheckpointRejected(f"{path.name} holds a non-object line")
+                    rows.append(row)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise CheckpointRejected(f"{path.name} is not valid JSON lines: {exc}") from exc
+    return rows
+
+
+def _valid_outages(raw: list, rows: int, scenario: Scenario) -> list[list[Any]]:
+    """The saved outage plan: well formed, within the stream, containing the scenario's own."""
+    outages: list[list[Any]] = []
+    for item in raw:
+        if (not isinstance(item, list) or len(item) != 3 or type(item[0]) is not int
+                or not (item[1] is None or type(item[1]) is int) or item[2] not in ("scenario", "operator")
+                or not 0 <= item[0] <= rows or (item[1] is not None and not item[0] < item[1] <= rows + 1)):
+            raise CheckpointRejected(f"malformed outage interval {item!r}")
+        outages.append(list(item))
+    scripted = sorted([a, b] for a, b, source in outages if source == "scenario")
+    if scripted != sorted([a, b] for a, b in scenario.outages):
+        raise CheckpointRejected("the outage plan does not contain exactly the scenario's outages")
+    return outages
+
+
 def list_checkpoints(storage: Path) -> list[dict]:
-    """Manifests of the saved checkpoints in trusted local storage, newest first."""
+    """Checkpoints in trusted local storage whose manifests are complete, newest first.
+
+    Listing checks the manifest only; the full acceptance runs on restore.
+    """
     root = storage / "checkpoints"
     found = []
     if root.is_dir():
         for directory in root.iterdir():
-            path = directory / "manifest.json"
-            if directory.is_dir() and not directory.name.endswith(".tmp") and path.is_file():
-                manifest = json.loads(path.read_text(encoding="utf-8"))
-                found.append({key: manifest[key] for key in (
-                    "checkpoint_id", "kind", "created_utc", "session_id", "stream", "epoch_id",
-                    "rev", "position", "ledger", "nsad", "execution")}
-                    | {"composite": {n: manifest["identity"][n]["composite_sha256"] for n in ENGINES}})
+            if not directory.is_dir() or is_staging_name(directory.name):
+                continue
+            try:
+                manifest = read_manifest(directory)
+                validate_manifest(manifest, required_files=SESSION_FILES, name=directory.name)
+            except CheckpointRejected:
+                continue
+            found.append({key: manifest[key] for key in (
+                "checkpoint_id", "kind", "created_utc", "session_id", "stream", "epoch_id",
+                "rev", "position", "ledger", "nsad", "execution")}
+                | {"composite": {n: manifest["identity"][n]["composite_sha256"] for n in ENGINES}})
     return sorted(found, key=lambda m: m["created_utc"], reverse=True)
