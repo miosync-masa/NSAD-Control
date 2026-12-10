@@ -171,8 +171,8 @@ def _recorded_max_rev(storage: Path) -> int:
     return highest
 
 
-def _storage_has_prior_activity(storage: Path, *, include_boot_session_footprint: bool) -> bool:
-    """Whether ``storage`` shows evidence of prior revision issuance or saved session activity."""
+def _storage_has_prior_activity(storage: Path) -> bool:
+    """Whether ``storage`` shows evidence of prior revision issuance or finalized saved checkpoints."""
     state_dir = storage / "state"
     if (state_dir / ".revision-initialized").exists():
         return True
@@ -190,14 +190,6 @@ def _storage_has_prior_activity(storage: Path, *, include_boot_session_footprint
                 not is_staging_name(entry.name) for entry in auto_root.iterdir()
             ):
                 return True
-    if include_boot_session_footprint:
-        key_path = state_dir / "checkpoint-seal.key"
-        try:
-            has_complete_key = key_path.is_file() and key_path.stat().st_size == 32
-        except OSError:
-            has_complete_key = False
-        if has_complete_key and sessions_root.is_dir() and any(p.is_dir() for p in sessions_root.iterdir()):
-            return True
     return False
 
 
@@ -223,9 +215,7 @@ class RevisionCounter:
         self.storage = storage
         self.path = storage / "state" / "revision.json"
         self.marker_path = storage / "state" / ".revision-initialized"
-        self._boot_had_prior_activity = _storage_has_prior_activity(
-            storage, include_boot_session_footprint=True
-        )
+        self._boot_had_prior_activity = _storage_has_prior_activity(storage)
         self.value = -1
         self._floor_issued = -1
         self._recorded_max: int | None = None
@@ -299,7 +289,7 @@ class RevisionCounter:
             self._boot_had_prior_activity
             or self._floor_issued >= 0
             or recorded >= 0
-            or _storage_has_prior_activity(self.storage, include_boot_session_footprint=False)
+            or _storage_has_prior_activity(self.storage)
         )
         if used:
             self._error = RevisionStateError(

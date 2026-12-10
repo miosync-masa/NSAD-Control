@@ -83,7 +83,7 @@ stateDiagram-v2
 
 ### I-3（リビジョンの単調増加と発番記録の信頼に基づくフェイルクローズ復旧）
 リビジョン $r$ は新規セッション開始、チェックポイント復元、および後方シーク（`finished` からのシークを含む）のたびに厳密に増加し、同一保存領域内で再発行されない。保存領域の復旧は**発番記録 `state/revision.json` を信頼できる場合にのみ**許可する。
-- **未使用の新規保存領域**：発番履歴・公開チェックポイント・自動保存・完了鍵付き稼働セッション痕跡のいずれも存在しない新規領域に限り、初回値 $0$ を払い出し、`state/.revision-initialized` および `state/revision.json` を `fsync`＋原子的置換で永続化する。
+- **未使用の新規保存領域**：発番標識（`state/.revision-initialized`・一時ファイル）・公開チェックポイント・確定済み自動保存のいずれも存在しない新規領域に限り、初回値 $0$ を払い出し、`state/.revision-initialized` および `state/revision.json` を `fsync`＋原子的置換で永続化する。
 - **健全な発番記録での復旧**：`state/revision.json` が `{"last_rev": n}`（`int` かつ $n \ge 0$）として読み取れ、かつ保存領域内の全マニフェスト・制御ログ（`checkpoints/*` および `sessions/*/auto/*`）および現プロセスの既発行値以上の $n$ を保持している場合に限り、次の発番を $n + 1$ 以上から継続する。このとき、未保存リビジョンを含む旧リビジョンのクライアントは再起動・別プロセス復元後の WebSocket 再接続で必ず全件再同期（`keep_until = 0, control_keep_until = 0`）され、旧リビジョン指定の操作は HTTP 409 で拒否される。
 - **不信時のフェイルクローズ停止（時刻合成の禁止と既存保存物の保全）**：使用済みの保存領域において `state/revision.json` の**欠損**（`MISSING`）・**破損／型不正**（`CORRUPTED`）・**検出可能な巻き戻り**（`ROLLED_BACK`：$n$ が保存物または既発行の到達リビジョン未満）のいずれかが検出された場合、壁時計やファイルシステム `mtime` から新しいリビジョン番号を合成してはならない。バックエンドは新しい番号を一切発行せず、既存の保存物（`checkpoints/`・`state/checkpoint-seal.key`・破損ファイル等）をディスク上でそのまま無変更に保ち、`GET /api/session`・`GET /api/system`・WebSocket `status` の `revision_state`（`healthy: false, status, reason`）および UI アラートで復旧不能理由を表示したうえで、全変更操作（`start`・`restore`・`play`・`pause`・`speed`・`seek`・`comm-loss`・`checkpoints` 保存・`restart`）を HTTP 409（`RevisionStateError`）で拒否する。
 
