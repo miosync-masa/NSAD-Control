@@ -15,6 +15,7 @@ import uuid
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -377,7 +378,8 @@ class Runner:
         session = self.session
         self._published = {
             "playback": {"playing": self.playing, "speed": self.speed},
-            "session": None if session is None else session.describe(),
+            # describe() includes live nested tallies that the worker updates in place.
+            "session": None if session is None else deepcopy(session.describe()),
             "summaries": self.summaries if session is not None else None,
             "checkpoints": list(self.checkpoints),
             "memory": self.memory,

@@ -5,6 +5,7 @@ import asyncio
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
@@ -127,32 +128,39 @@ def test_command_target_is_fixed_inside_the_lock(storage, monkeypatch):
     asyncio.run(scenario())
 
 
-def test_status_never_shows_a_half_applied_seek(storage):
-    async def scenario():
-        runner = Runner(storage)
-        await runner.start_session("normal")
-        await runner.seek(503)
-        session = runner.session
+def test_status_never_shows_a_half_applied_seek(storage, monkeypatch):
+    with _client(storage) as client, ThreadPoolExecutor(max_workers=1) as requests:
+        client.post("/api/session/start", json={"scenario": "normal"}).raise_for_status()
+        client.post("/api/session/seek", json={"row": 503}).raise_for_status()
+        before = client.get("/api/session").raise_for_status().json()["session"]
+        assert before["head"] == before["tallies"]["rows_delivered"] == 503
+
+        session = client.app.state.runner.session
         original = session.seek
         midway, release = threading.Event(), threading.Event()
 
         def slow_seek(row):
-            session.advance(5)  # the worker has already moved the head
+            session.advance(5)  # the worker has already moved the head and nested tallies
             midway.set()
             assert release.wait(30)
             return original(row)
 
-        session.seek = slow_seek
-        task = asyncio.create_task(runner.seek(700))
-        assert await asyncio.to_thread(midway.wait, 30)
-        assert session.next_row == 508
-        assert runner.status()["session"]["head"] == 503
-        release.set()
-        result = await task
-        assert result["session"]["head"] == runner.status()["session"]["head"] == 700
-        runner.executor.shutdown(wait=True)
+        monkeypatch.setattr(session, "seek", slow_seek)
+        seek = requests.submit(client.post, "/api/session/seek", json={"row": 700})
+        try:
+            assert midway.wait(30)
+            assert session.next_row == session.tallies["rows_delivered"] == 508
+            assert session.tallies["core"]["status"] != before["tallies"]["core"]["status"]
+            during = client.get("/api/session").raise_for_status().json()["session"]
+            assert during == before
+        finally:
+            release.set()
 
-    asyncio.run(scenario())
+        result = seek.result(timeout=30).raise_for_status().json()["session"]
+        after = client.get("/api/session").raise_for_status().json()["session"]
+        assert after == result
+        assert after["head"] == after["tallies"]["rows_delivered"] == 700
+        assert sum(after["tallies"]["core"]["status"].values()) == 700
 
 
 def test_stale_session_commands_are_refused_over_http(storage):
