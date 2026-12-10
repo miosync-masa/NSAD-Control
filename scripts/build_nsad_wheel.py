@@ -22,6 +22,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -61,8 +62,23 @@ def export_source(pin: dict, source: Path | None, workdir: Path) -> tuple[Path, 
     tree.mkdir()
     archive = workdir / "source.tar"
     run("git", "-C", str(source), "archive", "--format=tar", "-o", str(archive), commit)
-    run("tar", "-xf", str(archive), "-C", str(tree))
+    with tarfile.open(archive) as handle:
+        handle.extractall(tree, filter=_normalised_member)
     return tree, commit_time
+
+
+def _normalised_member(member: tarfile.TarInfo, path: str) -> tarfile.TarInfo | None:
+    """Extract with fixed ownership and modes so that the wheel does not depend on the build user.
+
+    File modes end up in the wheel's zip entries; without this, the result changes with the
+    user's umask and with whether tar preserves permissions (root) or not.
+    """
+    member = tarfile.data_filter(member, path)
+    if member is None:
+        return None
+    executable = member.isfile() and bool(member.mode & 0o111)
+    mode = 0o755 if member.isdir() or executable else 0o644
+    return member.replace(mode=mode, uid=0, gid=0, uname="", gname="", deep=False)
 
 
 def main() -> int:
@@ -72,6 +88,8 @@ def main() -> int:
     args = parser.parse_args()
 
     pin = json.loads(PIN_PATH.read_text(encoding="utf-8"))
+    # Files generated during the build (metadata, copies) take their mode from the umask.
+    os.umask(0o022)
     with tempfile.TemporaryDirectory(prefix="nsad-wheel-") as tmp:
         workdir = Path(tmp)
         tree, commit_time = export_source(pin, args.source, workdir)

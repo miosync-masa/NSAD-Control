@@ -8,7 +8,7 @@
 * バックエンド：Python 3.13 / FastAPI / WebSocket（`backend/`）
 * フロントエンド：React / TypeScript / Vite、ECharts と SVG（`frontend/`）
 * NSAD 本体とは完全分離：P1 承認ソース `cc892877e63a3080b7bddf575c0b965f155cbbb3` から再現ビルドした wheel
-  （SHA-256 `c6c5afe33d321ec8a023a7d8ef057db4de4bd377e4073dbc3f596a03692457bf`）を公開 API 経由でのみ使用。
+  （SHA-256 `df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0`）を公開 API 経由でのみ使用。
   数学実装の複製・内部状態の書き換え・エンジン改変・閾値変更は行わない。
 
 ## クイックスタート

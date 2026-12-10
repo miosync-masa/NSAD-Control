@@ -35,8 +35,17 @@ NSAD のチェックポイントと前処理状態は pickle を含む。信頼�
 
 ## D-7 NSAD はソースを同梱せず、固定コミットから再現ビルド
 NSAD 公開リポジトリの P1 承認コミット `cc892877…` を `git archive` し、ハッシュ固定のビルドツールと
-`SOURCE_DATE_EPOCH`（コミット時刻）で wheel を作る。2 回のビルドで同一 SHA-256 `c6c5afe3…` を確認し、ピンに記録。
-インストールは `--require-hashes` で行い、起動時に RECORD 全 84 ファイルを再検証する。
+`SOURCE_DATE_EPOCH`（コミット時刻）で wheel を作る。インストールは `--require-hashes` で行い、
+起動時に RECORD 全 84 ファイルを再検証する。ピン：SHA-256 `df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0`。
+
+**訂正の記録（PR #1 の CI で検出）**：当初のピン `c6c5afe3…` はビルド環境に依存していた。`git archive` は
+ファイル権限を 0664 で書き出す（`tar.umask` 既定値）。root で展開すると 0664 が保たれ、一般ユーザーで展開すると
+umask により 0644 になる。この権限が wheel 内 2 エントリ（`lambda3_detector/README.md`, `licenses/LICENSE`）の
+zip 属性に入っていた。コンテナ（root）では 2 回のビルドが一致したが、CI（一般ユーザー）では別の SHA になった。
+対策として、ビルドスクリプトで展開時の所有者・権限を正規化し（ディレクトリと実行可能ファイル 0755、他 0644）、
+umask を 0022 に固定した。umask 0022 / 0002 / 0077 のいずれでも、また CI でも同じ `df8f26b1…` になることを確認した。
+旧 wheel と新 wheel の全 82 エントリは名前・順序・中身・時刻がバイト単位で一致し、違いは上記 2 エントリの権限属性だけ。
+NSAD のソースや数値挙動は変わらない。
 
 ## D-8 依存関係の固定
 バックエンドは `uv pip compile --generate-hashes`（Python 3.13）で完全固定（`backend/requirements*.lock`）。

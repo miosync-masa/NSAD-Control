@@ -21,7 +21,7 @@ NSAD-Control は、凍結済み NSAD エンジン（Λ³-NSAD, `lambda3-detector
  │ provenance.py  wheel SHA-256 と RECORD 全ファイル再検証                            │
  └──────────────────────────────────────┬──────────────────────────────────────┘
                                         │ import lambda3_detector（公開 API のみ）
-          NSAD wheel（P1 承認ソース cc892877… から再現ビルド, SHA-256 c6c5afe3…）
+          NSAD wheel（P1 承認ソース cc892877… から再現ビルド, SHA-256 df8f26b1…）
 ```
 
 ## 分離の原則
