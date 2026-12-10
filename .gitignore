@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+# NSAD wheel built from the pinned public source (scripts/build_nsad_wheel.py)
+vendor/
+# Runtime storage: checkpoints, session timelines, auto-checkpoints
+var/
+# Frontend
+frontend/node_modules/
+frontend/dist/
+# Raw plant data for replay is never committed
+data/
+*.log

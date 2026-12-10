@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nsad-control"
+version = "0.1.0"
+description = "Demo and shadow-mode control-room interface for the NSAD observer"
+requires-python = ">=3.12"
+# Runtime dependencies are installed from the hash-pinned requirements.lock.
+# NSAD itself is installed from the wheel built by scripts/build_nsad_wheel.py.
+
+[tool.setuptools.packages.find]
+include = ["nsad_control*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

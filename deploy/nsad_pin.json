@@ -1,0 +1,11 @@
+{
+  "source_repository": "https://github.com/miosync-masa/NSAD",
+  "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+  "source_label": "P1 integrated and independently approved source",
+  "frozen_tag": "v5.2.3",
+  "frozen_tag_commit": "e00697c0b26bf0e66d32d7fd9341b113a2f557b3",
+  "distribution": "lambda3-detector",
+  "version": "0.1.1",
+  "wheel_filename": "lambda3_detector-0.1.1-py3-none-any.whl",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+}
