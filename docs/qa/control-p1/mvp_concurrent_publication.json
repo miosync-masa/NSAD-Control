@@ -1,0 +1,124 @@
+{
+  "route": "Standard",
+  "first_notification_row_used": 334,
+  "cases": {
+    "forward_seek": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "initial_head": 330,
+      "initial_notifications": {
+        "core": 0,
+        "phase2": 0
+      },
+      "during": {
+        "worker_head": 335,
+        "worker_notifications": {
+          "core": 2,
+          "phase2": 1
+        },
+        "rest_heads": [
+          330,
+          330,
+          330
+        ],
+        "rest_tallies_rows": [
+          330,
+          330,
+          330
+        ],
+        "rest_notifications": [
+          {
+            "core": 0,
+            "phase2": 0
+          },
+          {
+            "core": 0,
+            "phase2": 0
+          },
+          {
+            "core": 0,
+            "phase2": 0
+          }
+        ],
+        "rest_session_unchanged": true,
+        "retained_session_unchanged": true,
+        "ws_message_while_locked": null
+      },
+      "after": {
+        "head": 342,
+        "notifications": {
+          "core": 2,
+          "phase2": 1
+        },
+        "rest_and_websocket_session_equal": true,
+        "rest_and_websocket_records_equal": true,
+        "published_ws_heads": [
+          342
+        ],
+        "retained_session_unchanged": true
+      },
+      "pass": true
+    },
+    "play_batch": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "initial_head": 330,
+      "initial_notifications": {
+        "core": 0,
+        "phase2": 0
+      },
+      "during": {
+        "worker_head": 335,
+        "worker_notifications": {
+          "core": 2,
+          "phase2": 1
+        },
+        "rest_heads": [
+          330,
+          330,
+          330
+        ],
+        "rest_tallies_rows": [
+          330,
+          330,
+          330
+        ],
+        "rest_notifications": [
+          {
+            "core": 0,
+            "phase2": 0
+          },
+          {
+            "core": 0,
+            "phase2": 0
+          },
+          {
+            "core": 0,
+            "phase2": 0
+          }
+        ],
+        "rest_session_unchanged": true,
+        "retained_session_unchanged": true,
+        "ws_message_while_locked": null
+      },
+      "after": {
+        "head": 362,
+        "notifications": {
+          "core": 2,
+          "phase2": 1
+        },
+        "rest_and_websocket_session_equal": true,
+        "rest_and_websocket_records_equal": true,
+        "published_ws_heads": [
+          362
+        ],
+        "retained_session_unchanged": true
+      },
+      "pass": true
+    }
+  }
+}

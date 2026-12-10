@@ -1,0 +1,596 @@
+"""Control-P1 persistence transactions and OS-level storage write ownership.
+
+Implements the two guarantees formalised in ``docs/control_p1_design.md`` and
+``docs/state_transition_model.md`` (Section 5, invariants I-9..I-15):
+
+* **CP1-A (Persistence Transactions)**: strict file and directory ``fsync``
+  without error suppression, recursive durability of newly created ancestor
+  directories, exact-length write verification (short-write detection), and
+  explicit separation between ``COMMITTED``, ``ABORTED`` (pre-publish failure,
+  target untouched) and ``INDETERMINATE`` (post-rename/replace parent directory
+  ``fsync`` failure, fail-closed stop).
+* **CP1-B (Single-Writer Storage Ownership)**: zero-file kernel ``flock`` lease
+  held directly on the canonical storage root directory descriptor
+  (``O_RDONLY | O_DIRECTORY | O_CLOEXEC``), preserving zero storage diff in
+  fail-closed stop mode while preventing multi-process split-brain, symlink
+  alias bypass, and startup check-to-maintenance TOCTOU.
+"""
+from __future__ import annotations
+
+import contextlib
+import errno
+import fcntl
+import os
+import stat
+import threading
+import uuid
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+class RevisionStateError(RuntimeError):
+    """Raised when storage ownership, persistence durability or revision trust is unhealthy (HTTP 409)."""
+
+    def __init__(
+        self,
+        status: str,
+        reason: str,
+        *,
+        found_last_rev: int | None = None,
+        recorded_max_rev: int | None = None,
+    ) -> None:
+        self.status = status
+        self.reason = reason
+        self.found_last_rev = found_last_rev
+        self.recorded_max_rev = recorded_max_rev
+        super().__init__(reason)
+
+
+class StorageOwnershipError(RevisionStateError):
+    """Raised when another process owns the storage root or directory identity was lost (HTTP 409)."""
+
+    def __init__(self, status: str, message: str) -> None:
+        super().__init__(status, message)
+
+
+class PersistenceAbortedError(OSError):
+    """Raised when a persistence transaction fails BEFORE atomic name publication.
+
+    No committed target name was modified in VFS or on disk; temporary/staging
+    artifacts are rolled back and existing committed artifacts remain intact.
+    """
+
+    def __init__(self, message: str, *, err_no: int | None = None, filename: str | None = None) -> None:
+        code = errno.EIO if err_no is None else int(err_no)
+        super().__init__(code, message, filename)
+        self.outcome = "ABORTED"
+
+
+class PersistenceIndeterminateError(RevisionStateError):
+    """Raised when atomic ``rename`` / ``replace`` / ``link`` succeeded in VFS
+    but the subsequent parent-directory ``fsync`` failed.
+
+    Because VFS state and crash-recovery disk state may diverge, the transaction
+    must NEVER be reported as committed and the owning runner latches into
+    ``PERSISTENCE_INDETERMINATE`` fail-closed stop mode (HTTP 409).
+    """
+
+    def __init__(self, message: str, *, path: Path | None = None, cause: BaseException | None = None) -> None:
+        super().__init__("PERSISTENCE_INDETERMINATE", message)
+        self.outcome = "INDETERMINATE"
+        self.path = path
+        self.cause = cause
+
+
+# Runtime registry of checkpoint/target paths whose post-rename directory fsync
+# failed in this OS process.  Excluded from live publication so an unconfirmed
+# directory entry is never advertised as a durable checkpoint.
+_INDETERMINATE_LOCK = threading.Lock()
+_INDETERMINATE_PATHS: set[tuple[int, int] | str] = set()
+
+
+def mark_indeterminate_path(path: Path) -> None:
+    with _INDETERMINATE_LOCK:
+        _INDETERMINATE_PATHS.add(os.path.realpath(path))
+        with contextlib.suppress(OSError):
+            st = os.lstat(path)
+            _INDETERMINATE_PATHS.add((st.st_dev, st.st_ino))
+
+
+def is_indeterminate_path(path: Path) -> bool:
+    with _INDETERMINATE_LOCK:
+        if not _INDETERMINATE_PATHS:
+            return False
+        if os.path.realpath(path) in _INDETERMINATE_PATHS:
+            return True
+        with contextlib.suppress(OSError):
+            st = os.lstat(path)
+            return (st.st_dev, st.st_ino) in _INDETERMINATE_PATHS
+        return False
+
+
+# --------------------------------------------------------- low-level fsync I/O
+def _to_aborted(exc: OSError, context: str, target: Path) -> PersistenceAbortedError:
+    if isinstance(exc, PersistenceAbortedError):
+        return exc
+    return PersistenceAbortedError(
+        f"{context} ({type(exc).__name__}: {exc})",
+        err_no=exc.errno,
+        filename=str(target),
+    )
+
+
+def fsync_file_strict(path: Path) -> None:
+    """Flush file data and metadata of ``path`` to storage; never suppress errors."""
+    try:
+        st = os.lstat(path)
+        if not stat.S_ISREG(st.st_mode):
+            raise PersistenceAbortedError(
+                f"refusing to fsync non-regular file {path}",
+                err_no=errno.EINVAL,
+                filename=str(path),
+            )
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(path, flags)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        raise _to_aborted(exc, f"file fsync failed for {path.name}", path) from exc
+
+
+def fsync_dir_strict(path: Path) -> None:
+    """Flush directory entries of ``path`` to storage; never suppress errors."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
+    fd = os.open(path, flags)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_bytes_exact(fd: int, payload: bytes, *, target: Path) -> None:
+    """Write every byte of ``payload`` to ``fd``; treat short writes or <= 0 returns as I/O faults."""
+    view = memoryview(payload)
+    total = len(payload)
+    offset = 0
+    while offset < total:
+        try:
+            written = os.write(fd, view[offset:])
+        except OSError as exc:
+            raise _to_aborted(exc, f"write failed for {target.name}", target) from exc
+        if written <= 0:
+            raise PersistenceAbortedError(
+                f"short write on {target.name}: wrote {offset} of {total} bytes",
+                err_no=errno.ENOSPC,
+                filename=str(target),
+            )
+        offset += written
+
+
+def create_temp_file_durable(
+    directory: Path,
+    prefix: str,
+    payload: bytes | Callable[[], bytes],
+    *,
+    mode: int = 0o600,
+    suffix: str = ".tmp",
+) -> Path:
+    """Create a unique temporary file in ``directory``, write ``payload`` completely and ``fsync`` it."""
+    temp = directory / f"{prefix}{uuid.uuid4().hex[:12]}{suffix}"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd: int | None = None
+    try:
+        fd = os.open(temp, flags, mode)
+        os.fchmod(fd, mode)
+        raw_bytes = payload() if callable(payload) else payload
+        write_bytes_exact(fd, raw_bytes, target=temp)
+        os.fsync(fd)
+        os.close(fd)
+        fd = None
+        if os.lstat(temp).st_size != len(raw_bytes):
+            raise PersistenceAbortedError(
+                f"size mismatch after fsync on {temp.name}",
+                err_no=errno.EIO,
+                filename=str(temp),
+            )
+        return temp
+    except BaseException as exc:
+        if fd is not None:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+        with contextlib.suppress(OSError):
+            os.unlink(temp)
+        if isinstance(exc, OSError):
+            raise _to_aborted(exc, f"temporary file write/fsync failed for {temp.name}", temp) from exc
+        raise
+
+
+def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int = 0o700) -> list[Path]:
+    """Ensure ``target`` exists as a real directory and ``fsync`` any newly created hierarchy.
+
+    Tracks every directory level created from the first missing ancestor down to
+    ``target``, calling ``fsync`` on each created directory and its parent so
+    that newly created parent entries (e.g. ``storage/``, ``state/``,
+    ``checkpoints/``, ``sessions/<id>/auto/``) survive power loss.
+    """
+    resolved_target = Path(os.path.abspath(target))
+    if resolved_target.is_symlink():
+        if not resolved_target.is_dir():
+            raise PersistenceAbortedError(
+                f"directory path {target} is a broken or non-directory symlink",
+                err_no=errno.ENOTDIR,
+                filename=str(target),
+            )
+        return []
+    if resolved_target.exists():
+        if not resolved_target.is_dir():
+            raise PersistenceAbortedError(
+                f"path {target} exists and is not a directory",
+                err_no=errno.ENOTDIR,
+                filename=str(target),
+            )
+        return []
+
+    missing: list[Path] = []
+    cursor = resolved_target
+    stop_at = Path(os.path.abspath(boundary)).parent if boundary is not None else None
+    while not cursor.exists() and not cursor.is_symlink():
+        missing.append(cursor)
+        parent = cursor.parent
+        if parent == cursor or (stop_at is not None and cursor == stop_at):
+            break
+        cursor = parent
+
+    if cursor.is_symlink() and not cursor.is_dir():
+        raise PersistenceAbortedError(
+            f"ancestor {cursor} is not a valid directory",
+            err_no=errno.ENOTDIR,
+            filename=str(cursor),
+        )
+    if cursor.exists() and not cursor.is_dir():
+        raise PersistenceAbortedError(
+            f"ancestor {cursor} is not a directory",
+            err_no=errno.ENOTDIR,
+            filename=str(cursor),
+        )
+
+    created: list[Path] = []
+    try:
+        for level in reversed(missing):
+            try:
+                os.mkdir(level, mode)
+                created.append(level)
+            except FileExistsError:
+                if not level.is_dir():
+                    raise
+            fsync_dir_strict(level)
+            if level.parent != level:
+                fsync_dir_strict(level.parent)
+    except OSError as exc:
+        raise _to_aborted(exc, f"durable directory creation failed for {target}", target) from exc
+    return created
+
+
+# ------------------------------------------------ single-writer storage lease
+_REGISTRY_LOCK = threading.Lock()
+_PROCESS_LEASES: dict[tuple[int, int], StorageLease] = {}
+
+
+@dataclass
+class StorageLease:
+    """OS-level single-writer lease backed by ``flock(LOCK_EX)`` on the storage root directory FD."""
+
+    storage: Path
+    owned: bool
+    # "OWNED" | "RELEASED_STOP" | "STORAGE_LOCKED" | "INVALID_STORAGE_ROOT"
+    # | "OWNERSHIP_LOST" | "PERSISTENCE_INDETERMINATE"
+    status: str
+    canonical_path: str
+    fd: int | None = None
+    dev_ino: tuple[int, int] | None = None
+    reason: str | None = None
+    persistence_healthy: bool = True
+    scoped_depth: int = 0
+    long_lived: bool = False
+    thread_lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+
+    @classmethod
+    def acquire_owner(cls, storage: Path, *, create_if_missing: bool = True) -> StorageLease:
+        """Acquire a long-lived process-owner lease on ``storage`` (non-blocking).
+
+        * If ``storage`` already exists (including stop-mode roots), zero files
+          or directories are created, removed or touched.
+        * If ``storage`` does not exist and ``create_if_missing`` is True,
+          ``storage`` is created durably and locked immediately.
+        * If another OS process (or another ``Runner`` in this process) already
+          holds the lock, returns ``owned=False, status="STORAGE_LOCKED"`` with
+          zero filesystem modifications.
+        """
+        return _acquire_lease(storage, create_if_missing=create_if_missing, long_lived=True)
+
+    def verify_still_valid(self, expected_storage: Path | None = None) -> None:
+        """Verify this lease is still owned, healthy and bound to the live directory inode."""
+        if not self.persistence_healthy or self.status == "PERSISTENCE_INDETERMINATE":
+            default_msg = "永続化コミット結果が不確定（PERSISTENCE_INDETERMINATE）となったため操作を受け付けません。"
+            raise PersistenceIndeterminateError(self.reason or default_msg)
+        if not self.owned or self.fd is None or self.dev_ino is None:
+            raise StorageOwnershipError(
+                self.status,
+                self.reason or f"保存領域 {self.storage} の書き込み所有権を保持していないため操作を受け付けません。",
+            )
+        check_path = expected_storage or self.storage
+        try:
+            fd_st = os.fstat(self.fd)
+            path_st = os.stat(check_path)
+        except OSError as exc:
+            self._latch_lost(
+                f"保存領域ルート {check_path} が外部で削除または到達不能になりました（{type(exc).__name__}: {exc}）。"
+            )
+            raise StorageOwnershipError(self.status, self.reason or "storage root lost") from exc
+        if (
+            not stat.S_ISDIR(path_st.st_mode)
+            or (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino)
+            or (fd_st.st_dev, fd_st.st_ino) != self.dev_ino
+        ):
+            self._latch_lost(
+                f"保存領域ルート {check_path} のディレクトリ inode が外部で置換されたため"
+                "書き込み所有権を喪失しました（OWNERSHIP_LOST）。"
+            )
+            raise StorageOwnershipError(self.status, self.reason or "storage root replaced")
+
+    def mark_indeterminate(self, reason: str) -> None:
+        """Latch fail-closed stop mode after a post-rename directory fsync failure."""
+        self.persistence_healthy = False
+        self.status = "PERSISTENCE_INDETERMINATE"
+        self.reason = reason
+
+    def _latch_lost(self, reason: str) -> None:
+        self.owned = False
+        self.status = "OWNERSHIP_LOST"
+        self.reason = reason
+        self._close_fd()
+
+    def release_for_readonly_stop(self, reason: str | None = None) -> None:
+        """Release the kernel directory lock once a runner has permanently latched read-only stop mode."""
+        with _REGISTRY_LOCK:
+            self._release_locked(new_status="RELEASED_STOP", reason=reason)
+
+    def release(self) -> None:
+        """Release the kernel directory lock on normal stop, teardown or ``execv`` restart."""
+        with _REGISTRY_LOCK:
+            self._release_locked(new_status="RELEASED", reason=self.reason)
+
+    def _release_locked(self, *, new_status: str, reason: str | None) -> None:
+        if self.dev_ino is not None and _PROCESS_LEASES.get(self.dev_ino) is self:
+            _PROCESS_LEASES.pop(self.dev_ino, None)
+        self._close_fd()
+        self.owned = False
+        self.long_lived = False
+        self.scoped_depth = 0
+        if self.status not in ("PERSISTENCE_INDETERMINATE", "OWNERSHIP_LOST", "STORAGE_LOCKED", "INVALID_STORAGE_ROOT"):
+            self.status = new_status
+        if reason is not None:
+            self.reason = reason
+
+    def _close_fd(self) -> None:
+        fd = self.fd
+        self.fd = None
+        if fd is not None:
+            with contextlib.suppress(OSError):
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            with contextlib.suppress(OSError):
+                os.close(fd)
+
+    def describe(self) -> dict:
+        return {
+            "owned": bool(self.owned and self.persistence_healthy),
+            "status": self.status,
+            "canonical_path": self.canonical_path,
+            "persistence_healthy": self.persistence_healthy,
+            "reason": self.reason,
+        }
+
+
+def _open_and_verify_storage_dir(
+    storage: Path,
+    *,
+    create_if_missing: bool,
+) -> tuple[int | None, tuple[int, int] | None, str | None, str | None]:
+    """Open ``storage`` as a directory FD without mutating existing trees.
+
+    Returns ``(fd, (dev, ino), fail_status, fail_reason)``.
+    """
+    if storage.is_symlink() and not storage.exists():
+        return (
+            None,
+            None,
+            "INVALID_STORAGE_ROOT",
+            f"保存領域パス {storage} はリンク先が存在しない壊れたシンボリックリンクであるため起動停止しました。",
+        )
+    if storage.exists() and not storage.is_dir():
+        return (
+            None,
+            None,
+            "INVALID_STORAGE_ROOT",
+            f"保存領域パス {storage} がディレクトリではないため起動停止しました。",
+        )
+    if not storage.exists() and not storage.is_symlink():
+        if not create_if_missing:
+            return (
+                None,
+                None,
+                "INVALID_STORAGE_ROOT",
+                f"保存領域ディレクトリ {storage} が存在しません。",
+            )
+        ensure_durable_dir(storage.parent, boundary=storage.parent, mode=0o755)
+        try:
+            os.mkdir(storage, 0o700)
+        except FileExistsError:
+            if not storage.is_dir():
+                return (
+                    None,
+                    None,
+                    "INVALID_STORAGE_ROOT",
+                    f"保存領域パス {storage} がディレクトリとして作成できませんでした。",
+                )
+        fsync_dir_strict(storage.parent)
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
+    for _ in range(3):
+        fd = os.open(storage, flags)
+        try:
+            fd_st = os.fstat(fd)
+            path_st = os.stat(storage)
+            if stat.S_ISDIR(path_st.st_mode) and (fd_st.st_dev, fd_st.st_ino) == (path_st.st_dev, path_st.st_ino):
+                return fd, (fd_st.st_dev, fd_st.st_ino), None, None
+        except OSError:
+            os.close(fd)
+            raise
+        os.close(fd)
+    return (
+        None,
+        None,
+        "OWNERSHIP_LOST",
+        f"保存領域パス {storage} のディレクトリ inode が起動中に安定しませんでした。",
+    )
+
+
+def _acquire_lease(storage: Path, *, create_if_missing: bool, long_lived: bool) -> StorageLease:
+    canonical = os.path.realpath(storage)
+    with _REGISTRY_LOCK:
+        for _ in range(2):
+            try:
+                fd, dev_ino, fail_status, fail_reason = _open_and_verify_storage_dir(
+                    storage, create_if_missing=create_if_missing
+                )
+            except OSError as exc:
+                raise _to_aborted(exc, f"failed to open storage root {storage}", storage) from exc
+            if fd is None or dev_ino is None:
+                return StorageLease(
+                    storage=storage,
+                    owned=False,
+                    status=fail_status or "INVALID_STORAGE_ROOT",
+                    canonical_path=canonical,
+                    reason=fail_reason,
+                )
+
+            existing = _PROCESS_LEASES.get(dev_ino)
+            if existing is not None:
+                os.close(fd)
+                if long_lived:
+                    real = os.path.realpath(storage)
+                    return StorageLease(
+                        storage=storage,
+                        owned=False,
+                        status="STORAGE_LOCKED",
+                        canonical_path=real,
+                        reason=(
+                            f"保存領域 {real} は既に別インスタンスが書き込み所有権を保持しているため、"
+                            "保存領域を変更せず安全停止しました（STORAGE_LOCKED）。"
+                        ),
+                    )
+                existing.scoped_depth += 1
+                return existing
+
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                os.close(fd)
+                return StorageLease(
+                    storage=storage,
+                    owned=False,
+                    status="STORAGE_LOCKED",
+                    canonical_path=os.path.realpath(storage),
+                    reason=(
+                        f"保存領域 {os.path.realpath(storage)} は既に別プロセスが排他ロックを保持しているため、"
+                        "保存領域を変更せず安全停止しました（STORAGE_LOCKED）。"
+                    ),
+                )
+
+            # Re-verify inode identity AFTER flock acquisition so a concurrent rename/recreate
+            # between open() and flock() cannot split ownership.
+            try:
+                fd_st = os.fstat(fd)
+                path_st = os.stat(storage)
+            except OSError:
+                with contextlib.suppress(OSError):
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+                continue
+            if (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino):
+                with contextlib.suppress(OSError):
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+                continue
+
+            lease = StorageLease(
+                storage=storage,
+                owned=True,
+                status="OWNED",
+                canonical_path=os.path.realpath(storage),
+                fd=fd,
+                dev_ino=(fd_st.st_dev, fd_st.st_ino),
+                scoped_depth=0 if long_lived else 1,
+                long_lived=long_lived,
+            )
+            _PROCESS_LEASES[lease.dev_ino] = lease
+            return lease
+
+        return StorageLease(
+            storage=storage,
+            owned=False,
+            status="OWNERSHIP_LOST",
+            canonical_path=os.path.realpath(storage),
+            reason=f"保存領域 {storage} のディレクトリ inode がロック取得中に置換されたため停止しました。",
+        )
+
+
+def active_lease_for(storage: Path) -> StorageLease | None:
+    """Return this process's active ``StorageLease`` for ``storage`` if one is held."""
+    with _REGISTRY_LOCK:
+        with contextlib.suppress(OSError):
+            st = os.stat(storage)
+            return _PROCESS_LEASES.get((st.st_dev, st.st_ino))
+    return None
+
+
+def latch_indeterminate_for_storage(storage: Path, reason: str) -> None:
+    """If this process holds a lease for ``storage``, latch it into ``PERSISTENCE_INDETERMINATE``."""
+    lease = active_lease_for(storage)
+    if lease is not None:
+        lease.mark_indeterminate(reason)
+
+
+@contextlib.contextmanager
+def write_scope(storage: Path) -> Iterator[StorageLease]:
+    """Execute a persistence mutation under verified OS-level single-writer ownership.
+
+    * Reuses and validates the active ``Runner`` lease when called inside the
+      owning backend process (serialising concurrent threads via ``thread_lock``).
+    * Acquires a scoped non-blocking ``flock`` lease when called from a
+      standalone script/test process, raising ``StorageOwnershipError`` with
+      zero disk writes if another process owns ``storage``.
+    """
+    lease = _acquire_lease(storage, create_if_missing=True, long_lived=False)
+    if not lease.owned:
+        raise StorageOwnershipError(
+            lease.status,
+            lease.reason or f"保存領域 {storage} は別プロセスが排他所有しているため書き込みできません。",
+        )
+    try:
+        with lease.thread_lock:
+            lease.verify_still_valid(storage)
+            yield lease
+    finally:
+        with _REGISTRY_LOCK:
+            if not lease.long_lived:
+                lease.scoped_depth = max(0, lease.scoped_depth - 1)
+                if lease.scoped_depth == 0:
+                    lease._release_locked(new_status="RELEASED", reason=lease.reason)
+            elif lease.scoped_depth > 0:
+                lease.scoped_depth -= 1

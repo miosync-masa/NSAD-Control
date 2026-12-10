@@ -16,8 +16,6 @@ import json
 import os
 import pickle
 import re
-import shutil
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -34,7 +32,6 @@ from .checkpoints import (
     ensure_seal_key,
     is_staging_name,
     read_manifest,
-    remove_stale_staging,
     require_runtime_identity,
     seal_key,
     seal_manifest,
@@ -59,6 +56,18 @@ from .observer import (
     References,
     fit_references,
     sha256_file,
+)
+from .persistence import (
+    PersistenceAbortedError,
+    PersistenceIndeterminateError,
+    RevisionStateError,
+    create_temp_file_durable,
+    ensure_durable_dir,
+    fsync_dir_strict,
+    is_indeterminate_path,
+    latch_indeterminate_for_storage,
+    write_bytes_exact,
+    write_scope,
 )
 from .provenance import nsad_provenance
 from .scenarios import SCENARIOS, Scenario
@@ -104,31 +113,8 @@ def safe_id(value: str) -> str:
     return value
 
 
-class RevisionStateError(RuntimeError):
-    """The storage root's revision issuance record is missing, corrupted, or rolled back."""
-
-    def __init__(
-        self,
-        status: str,
-        reason: str,
-        *,
-        found_last_rev: int | None = None,
-        recorded_max_rev: int | None = None,
-    ) -> None:
-        self.status = status
-        self.reason = reason
-        self.found_last_rev = found_last_rev
-        self.recorded_max_rev = recorded_max_rev
-        super().__init__(reason)
-
-
 def _fsync_state_dir(path: Path) -> None:
-    with contextlib.suppress(OSError):
-        fd = os.open(path, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+    fsync_dir_strict(path)
 
 
 def _recorded_max_rev(storage: Path) -> int:
@@ -302,14 +288,26 @@ class RevisionCounter:
         self.value = -1
         self._status = "FRESH"
 
+    def latch_error(self, error: RevisionStateError) -> None:
+        """Permanently latch a fail-closed ownership or indeterminate-persistence error."""
+        self._error = error
+        self._status = error.status
+
     def cleanup_temporaries(self) -> bool:
-        """Recheck storage health and report whether startup maintenance may continue."""
+        """Recheck storage health under write ownership and clean stale revision temporaries."""
         if not self.healthy:
             return False
-        if self.path.parent.is_dir():
-            for stale_tmp in self.path.parent.glob(".revision-*.tmp"):
-                stale_tmp.unlink(missing_ok=True)
-        return True
+        with write_scope(self.storage):
+            if not self.healthy:
+                return False
+            if self.path.parent.is_dir() and not self.path.parent.is_symlink():
+                removed = 0
+                for stale_tmp in list(self.path.parent.glob(".revision-*.tmp")):
+                    stale_tmp.unlink(missing_ok=True)
+                    removed += 1
+                if removed > 0:
+                    _fsync_state_dir(self.path.parent)
+            return True
 
     @property
     def healthy(self) -> bool:
@@ -344,32 +342,82 @@ class RevisionCounter:
             "reason": None,
         }
 
-    def _persist(self) -> None:
+    def _persist(self, candidate: int) -> None:
         state_dir = self.path.parent
-        state_dir.mkdir(parents=True, exist_ok=True)
+        ensure_durable_dir(state_dir, boundary=self.storage, mode=0o700)
+        created_marker = False
         if not self.marker_path.exists():
-            marker_tmp = state_dir / f".revision-init-{os.getpid()}-{time.time_ns()}.tmp"
-            with marker_tmp.open("w", encoding="utf-8") as handle:
-                handle.write("initialized\n")
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(marker_tmp, self.marker_path)
-        temporary = self.path.with_name(f".revision-{os.getpid()}-{time.time_ns()}.tmp")
-        with temporary.open("w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"last_rev": self.value}))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, self.path)
-        _fsync_state_dir(state_dir)
+            marker_tmp = create_temp_file_durable(
+                state_dir,
+                f".revision-init-{os.getpid()}-",
+                b"initialized\n",
+                mode=0o600,
+                suffix=".tmp",
+            )
+            try:
+                os.replace(marker_tmp, self.marker_path)
+            except OSError as exc:
+                with contextlib.suppress(OSError):
+                    marker_tmp.unlink(missing_ok=True)
+                raise PersistenceAbortedError(
+                    f"failed to publish revision initialization marker ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(self.marker_path),
+                ) from exc
+            created_marker = True
+
+        published = False
+        temporary: Path | None = None
+        try:
+            temporary = create_temp_file_durable(
+                state_dir,
+                f".revision-{os.getpid()}-",
+                json.dumps({"last_rev": candidate}).encode("utf-8"),
+                mode=0o600,
+                suffix=".tmp",
+            )
+            try:
+                os.replace(temporary, self.path)
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"failed to publish revision record rev={candidate} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(self.path),
+                ) from exc
+            published = True
+        except BaseException:
+            if not published:
+                if temporary is not None:
+                    with contextlib.suppress(OSError):
+                        temporary.unlink(missing_ok=True)
+                if created_marker and self.value < 0 and not self.path.exists():
+                    with contextlib.suppress(OSError):
+                        self.marker_path.unlink(missing_ok=True)
+            raise
+
+        try:
+            _fsync_state_dir(state_dir)
+        except OSError as exc:
+            reason = (
+                f"発番記録 state/revision.json（last_rev={candidate}）の置換後に state ディレクトリ fsync が"
+                f"失敗したため永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。操作を受け付けません。"
+            )
+            err = PersistenceIndeterminateError(reason, path=self.path, cause=exc)
+            err.found_last_rev = candidate
+            err.recorded_max_rev = self._recorded_max
+            self.latch_error(err)
+            latch_indeterminate_for_storage(self.storage, reason)
+            raise err from exc
 
     def next(self, min_rev: int = 0) -> int:
-        self.require_healthy()
-        candidate = max(self.value + 1, int(min_rev))
-        self.value = candidate
-        self._persist()
-        self._floor_issued = candidate
-        self._status = "HEALTHY"
-        return self.value
+        with write_scope(self.storage):
+            self.require_healthy()
+            candidate = max(self.value + 1, int(min_rev))
+            self._persist(candidate)
+            self.value = candidate
+            self._floor_issued = max(self._floor_issued, candidate)
+            self._status = "HEALTHY"
+            return self.value
 
 
 def child_dir(root: Path, name: str) -> Path:
@@ -419,7 +467,6 @@ class Session:
         self.restored_from: dict | None = None
         self.created_utc = utc_now()
         self._reset_derived()
-        self.session_dir.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------ construction
     @classmethod
@@ -431,6 +478,8 @@ class Session:
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
         session = cls(scenario, storage, session_id=f"{scenario.id}-{stamp}",
                       deployment=deployment, references=references, host=host)
+        with write_scope(storage):
+            ensure_durable_dir(session.session_dir, boundary=storage)
         session.log_control("session_started", scenario=scenario.id)
         return session
 
@@ -630,19 +679,37 @@ class Session:
         if record["kind"] == "frame" and self.pending_continuity:
             self._check_continuity(record)
         if record["kind"] != "end":
-            # Saves made while advancing are a side duty of the row: a failed save is recorded and
-            # the row stays processed, so the timeline and the published state never part ways.
+            # Saves made while advancing are a side duty of the row: a pre-rename aborted save is
+            # recorded and the row stays processed, whereas a post-rename indeterminate commit or
+            # lost ownership propagates immediately to latch fail-closed stop mode.
             if self.next_row in self.scenario.checkpoint_rows and not self._has_scripted(self.next_row):
                 try:
                     self.save_checkpoint(kind="scripted")
+                except PersistenceIndeterminateError as exc:
+                    self.log_control("checkpoint_commit_indeterminate", kind="scripted", reason=str(exc))
+                    raise
                 except (OSError, ValueError) as exc:  # CheckpointRejected is a ValueError
                     self.log_control("checkpoint_save_failed", kind="scripted", reason=str(exc))
             if self.next_row % AUTO_CHECKPOINT_ROWS == 0:
+                prior_auto = self.auto_checkpoints.get(self.next_row)
+                keep_prior_on_abort = (
+                    isinstance(prior_auto, dict)
+                    and prior_auto.get("outage_prefix") == self._outage_prefix(self.next_row)
+                    and (self.session_dir / "auto" / f"{self.next_row:08d}").is_dir()
+                )
                 try:
                     self._save_auto()
-                except (OSError, ValueError) as exc:
+                except PersistenceIndeterminateError as exc:
                     self.auto_checkpoints.pop(self.next_row, None)
                     self._auto_fingerprints.pop(self.next_row, None)
+                    self.log_control(
+                        "checkpoint_commit_indeterminate", kind="auto", base_row=self.next_row, reason=str(exc)
+                    )
+                    raise
+                except (OSError, ValueError) as exc:
+                    if not keep_prior_on_abort:
+                        self.auto_checkpoints.pop(self.next_row, None)
+                        self._auto_fingerprints.pop(self.next_row, None)
                     self.log_control("auto_checkpoint_failed", base_row=self.next_row, reason=str(exc))
         return record
 
@@ -717,59 +784,72 @@ class Session:
                              note="checkpoints sealed with the damaged key stay refused")
         return key
 
+    @staticmethod
+    def _write_file_exact(path: Path, payload: bytes) -> None:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_CLOEXEC", 0)
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        fd = os.open(path, flags, 0o600)
+        try:
+            write_bytes_exact(fd, payload, target=path)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def _save_auto(self) -> None:
-        root = self.session_dir / "auto"
-        final = root / f"{self.next_row:08d}"
-        if final.exists():
-            shutil.rmtree(final)
-        with transaction(final) as staging:
-            files = self.host.save(staging)
-            manifest = self._manifest("auto", final.name, files)
-            manifest["seal"] = seal_manifest(manifest, self._save_key())
-            validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
-            (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-        self.auto_checkpoints[self.next_row] = manifest
-        self._auto_fingerprints[self.next_row] = state_fingerprint(self.host)
+        with write_scope(self.storage):
+            key = self._save_key()
+            root = self.session_dir / "auto"
+            final = root / f"{self.next_row:08d}"
+            with transaction(final, boundary=self.storage, allow_replace=True) as staging:
+                files = self.host.save(staging)
+                manifest = self._manifest("auto", final.name, files)
+                manifest["seal"] = seal_manifest(manifest, key)
+                validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
+                self._write_file_exact(staging / MANIFEST, json.dumps(manifest, indent=1).encode("utf-8"))
+            self.auto_checkpoints[self.next_row] = manifest
+            self._auto_fingerprints[self.next_row] = state_fingerprint(self.host)
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
-        """Save the whole stream state at this input position as one transaction."""
+        """Save the whole stream state at this input position as one durable transaction."""
         if kind not in ("manual", "scripted"):
             raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
             raise ValueError("the stream has been finalised; no further state to save")
-        stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
-        base_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
-        root = self.storage / "checkpoints"
-        root.mkdir(parents=True, exist_ok=True)
-        checkpoint_id = base_id
-        suffix = 2
-        while child_dir(root, checkpoint_id).exists():
-            checkpoint_id = f"{base_id}-{suffix}"
-            suffix += 1
-        final = child_dir(root, checkpoint_id)
-        with transaction(final) as staging:
-            files = self.host.save(staging)
-            for name, rows in (("timeline.jsonl", self.records), ("control.jsonl", self.control_log)):
-                path = staging / name
-                with path.open("w", encoding="utf-8") as stream:
-                    for row in rows:
-                        stream.write(dumps(row) + "\n")
-                files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
-            manifest = self._manifest(kind, checkpoint_id, files)
-            manifest["seal"] = seal_manifest(manifest, self._save_key())
-            validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
-            (staging / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-        self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
-                         composite={n: manifest["identity"][n]["composite_sha256"] for n in ENGINES})
-        return manifest
+        with write_scope(self.storage):
+            key = self._save_key()
+            stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
+            base_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
+            root = self.storage / "checkpoints"
+            ensure_durable_dir(root, boundary=self.storage)
+            checkpoint_id = base_id
+            suffix = 2
+            while child_dir(root, checkpoint_id).exists():
+                checkpoint_id = f"{base_id}-{suffix}"
+                suffix += 1
+            final = child_dir(root, checkpoint_id)
+            with transaction(final, boundary=self.storage, allow_replace=False) as staging:
+                files = self.host.save(staging)
+                for name, rows in (("timeline.jsonl", self.records), ("control.jsonl", self.control_log)):
+                    path = staging / name
+                    encoded = "".join(dumps(row) + "\n" for row in rows).encode("utf-8")
+                    self._write_file_exact(path, encoded)
+                    files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
+                manifest = self._manifest(kind, checkpoint_id, files)
+                manifest["seal"] = seal_manifest(manifest, key)
+                validate_manifest(manifest, required_files=SESSION_FILES, name=checkpoint_id)
+                self._write_file_exact(staging / MANIFEST, json.dumps(manifest, indent=1).encode("utf-8"))
+            self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
+                             composite={n: manifest["identity"][n]["composite_sha256"] for n in ENGINES})
+            return manifest
 
     @classmethod
     def restore(cls, checkpoint_id: str, storage: Path) -> Session:
         """Accept a trusted local checkpoint only if all its members agree.
 
         Nothing outside the returned object is modified, so a refused restore
-        leaves the running session exactly as it was.  Any malformed content is
-        a refusal (4xx), never an internal error.
+        leaves the running session and disk tree untouched.  Any malformed
+        content is a refusal (4xx), never an internal error.
         """
         try:
             return cls._accept(checkpoint_id, storage)
@@ -784,6 +864,8 @@ class Session:
         if is_staging_name(checkpoint_id):
             raise CheckpointRejected("an unfinished save cannot be restored")
         directory = child_dir(storage / "checkpoints", checkpoint_id)
+        if is_indeterminate_path(directory):
+            raise CheckpointRejected("checkpoint persistence outcome is indeterminate and cannot be restored")
         if not directory.is_dir():
             raise CheckpointRejected(f"no checkpoint {checkpoint_id!r} in trusted storage")
         manifest = read_manifest(directory)
@@ -828,11 +910,6 @@ class Session:
         session.known_revs = {session.rev}
         session.rewinds = [(session.rev, 0)]
         session._rebuild_derived()
-        # Auto checkpoints left on disk by an earlier process are not seek bases: only states
-        # whose fingerprint this process holds in memory are (a rewind before the restored row
-        # replays from the epoch start instead).  Unfinished auto saves are cleaned up.
-        if (session.session_dir / "auto").is_dir():
-            remove_stale_staging(session.session_dir / "auto")
         session._report_restore(manifest)
         return session
 
@@ -936,11 +1013,12 @@ class Session:
         else:
             host = ObservationHost.start(self.deployment, self.references())
             method = "epoch_start_full_replay"
+        new_rev = self._advance_rev()
         self.host = host
         del self.records[base:]
         self.next_row = base
         self.finished = False
-        self.rewinds.append((self._advance_rev(), base))
+        self.rewinds.append((new_rev, base))
         self.pending_continuity = {}
         self._rebuild_derived()
         self.advance(target - base)
@@ -1122,7 +1200,7 @@ def list_checkpoints(storage: Path) -> list[dict]:
     found = []
     if root.is_dir():
         for directory in root.iterdir():
-            if not directory.is_dir() or is_staging_name(directory.name):
+            if not directory.is_dir() or is_staging_name(directory.name) or is_indeterminate_path(directory):
                 continue
             try:
                 manifest = read_manifest(directory)

@@ -15,10 +15,10 @@ from pydantic import BaseModel
 
 from .access import DEV_ORIGINS, LocalOnlyMiddleware
 from .jsonsafe import dumps
+from .persistence import PersistenceAbortedError, RevisionStateError
 from .provenance import REPO_ROOT, ProvenanceRefused
 from .runner import Runner, restart_allowed
 from .scenarios import SCENARIOS
-from .session import RevisionStateError
 
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 _WS_BATCH = 240
@@ -57,11 +57,11 @@ class CommLossRequest(Targeted):
 
 
 def default_storage() -> Path:
-    return Path(os.environ.get("NSAD_CONTROL_STORAGE", REPO_ROOT / "var")).resolve()
+    return Path(os.path.abspath(os.environ.get("NSAD_CONTROL_STORAGE", REPO_ROOT / "var")))
 
 
 def create_app(storage: Path | None = None) -> FastAPI:
-    storage = (storage or default_storage()).resolve()
+    storage = Path(os.path.abspath(storage or default_storage()))
     runner = Runner(storage)
 
     @asynccontextmanager
@@ -95,6 +95,8 @@ def create_app(storage: Path | None = None) -> FastAPI:
                     "wheel_sha256_matches_pin": exc.provenance.get("wheel_sha256_matches_pin")}) from exc
             except LookupError as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except PersistenceAbortedError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
             except (ValueError, FileNotFoundError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         return wrapped
@@ -114,12 +116,13 @@ def create_app(storage: Path | None = None) -> FastAPI:
         if not restart_allowed():
             raise HTTPException(status_code=403, detail="restart is disabled")
         try:
-            runner.revisions.require_healthy()
+            runner.require_writable()
         except RevisionStateError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         previous = runner.boot_id
 
         def replace_process() -> None:
+            runner.release_for_exec()
             os.execv(sys.executable, [sys.executable, "-m", "nsad_control", *sys.argv[1:]])
 
         asyncio.get_running_loop().call_later(0.25, replace_process)

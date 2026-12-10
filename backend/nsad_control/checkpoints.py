@@ -66,6 +66,17 @@ from typing import Any
 import numpy as np
 
 from .observer import ENGINES, PHASE2, ObservationHost, sha256_file
+from .persistence import (
+    PersistenceAbortedError,
+    PersistenceIndeterminateError,
+    create_temp_file_durable,
+    ensure_durable_dir,
+    fsync_dir_strict,
+    fsync_file_strict,
+    latch_indeterminate_for_storage,
+    mark_indeterminate_path,
+    write_scope,
+)
 from .provenance import runtime_provenance
 
 CHECKPOINT_FORMAT = "nsad_control_checkpoint_v3"
@@ -92,17 +103,11 @@ class CheckpointRejected(ValueError):
 
 # ------------------------------------------------------------------ durability
 def _fsync_file(path: Path) -> None:
-    with path.open("rb") as stream:
-        os.fsync(stream.fileno())
+    fsync_file_strict(path)
 
 
 def _fsync_dir(path: Path) -> None:
-    with contextlib.suppress(OSError):  # not every filesystem allows a directory fsync
-        fd = os.open(path, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+    fsync_dir_strict(path)
 
 
 def is_staging_name(name: str) -> bool:
@@ -110,38 +115,120 @@ def is_staging_name(name: str) -> bool:
 
 
 @contextlib.contextmanager
-def transaction(final: Path) -> Iterator[Path]:
-    """Yield a staging directory that becomes ``final`` only if the block completes.
+def transaction(
+    final: Path,
+    *,
+    boundary: Path | None = None,
+    allow_replace: bool = False,
+) -> Iterator[Path]:
+    """Yield a staging directory that becomes ``final`` only after durable fsync.
 
-    The staging name starts with ``.``, which no checkpoint identifier may, so an
-    interrupted save is never listed or restorable.  On any error the staging
-    directory is removed and ``final`` is left as it was.
+    * All ancestor directories created up to ``boundary`` are ``fsync``ed.
+    * Every member file in ``staging`` and ``staging`` itself are ``fsync``ed
+      BEFORE ``rename`` so any crash converges to either absent or complete.
+    * Pre-``rename`` failures remove ``staging`` and raise
+      :class:`PersistenceAbortedError` (leaving any existing ``final`` intact).
+    * Post-``rename`` parent-directory ``fsync`` failures quarantine ``final``
+      from runtime publication, latch ``PERSISTENCE_INDETERMINATE``, and raise
+      :class:`PersistenceIndeterminateError` (never reporting save success).
     """
-    if final.exists():
+    if not allow_replace and (final.exists() or final.is_symlink()):
         raise FileExistsError(f"{final.name} already exists")
+    ensure_durable_dir(final.parent, boundary=boundary)
     staging = final.parent / f".{final.name}.staging-{uuid.uuid4().hex[:12]}"
-    final.parent.mkdir(parents=True, exist_ok=True)
-    staging.mkdir()
+    try:
+        os.mkdir(staging, 0o700)
+        _fsync_dir(staging)
+    except OSError as exc:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise PersistenceAbortedError(
+            f"failed to create staging directory {staging.name} ({type(exc).__name__}: {exc})",
+            err_no=exc.errno,
+            filename=str(staging),
+        ) from exc
+
+    published = False
+    backup: Path | None = None
     try:
         yield staging
-        for path in staging.iterdir():
+        entries = list(staging.iterdir())
+        if not entries:
+            raise PersistenceAbortedError(f"empty staging directory {staging.name}", filename=str(staging))
+        for path in entries:
             _fsync_file(path)
         _fsync_dir(staging)
-        staging.rename(final)
-        _fsync_dir(final.parent)
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
+
+        if allow_replace and (final.exists() or final.is_symlink()):
+            backup = final.parent / f".{final.name}.prev-{uuid.uuid4().hex[:12]}"
+            try:
+                os.rename(final, backup)
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"failed to rotate existing target {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+            try:
+                os.rename(staging, final)
+            except OSError as exc:
+                with contextlib.suppress(OSError):
+                    os.rename(backup, final)
+                raise PersistenceAbortedError(
+                    f"failed to publish {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+        else:
+            try:
+                os.rename(staging, final)
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"failed to publish {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+
+        published = True
+        try:
+            _fsync_dir(final.parent)
+            if backup is not None:
+                shutil.rmtree(backup, ignore_errors=True)
+                _fsync_dir(final.parent)
+        except OSError as exc:
+            reason = (
+                f"チェックポイント {final.name} の改名後に親ディレクトリ fsync が失敗したため、"
+                f"永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。"
+            )
+            mark_indeterminate_path(final)
+            if boundary is not None:
+                latch_indeterminate_for_storage(boundary, reason)
+            raise PersistenceIndeterminateError(reason, path=final, cause=exc) from exc
+    except BaseException as exc:
+        if not published:
+            shutil.rmtree(staging, ignore_errors=True)
+            if isinstance(exc, OSError) and not isinstance(exc, (PersistenceAbortedError, FileExistsError)):
+                raise PersistenceAbortedError(
+                    f"checkpoint transaction aborted for {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
         raise
 
 
 def remove_stale_staging(root: Path) -> int:
-    """Remove staging directories left by an interrupted save (never valid)."""
+    """Remove unfinished ``.staging-*`` and ``.prev-*`` directories and fsync ``root``."""
     removed = 0
-    if root.is_dir():
-        for path in root.iterdir():
-            if path.is_dir() and is_staging_name(path.name) and ".staging-" in path.name:
-                shutil.rmtree(path, ignore_errors=True)
+    if root.is_dir() and not root.is_symlink():
+        for path in list(root.iterdir()):
+            if is_staging_name(path.name) and (".staging-" in path.name or ".prev-" in path.name):
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    with contextlib.suppress(OSError):
+                        path.unlink()
                 removed += 1
+        if removed > 0:
+            _fsync_dir(root)
     return removed
 
 
@@ -250,10 +337,18 @@ def seal_key(storage: Path) -> bytes:
     by a new one on the restore path).
     """
     path = storage / SEAL_KEY_PATH
+    if path.is_symlink():
+        raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
     try:
+        if not path.exists():
+            raise CheckpointRejected("this storage has no seal key; its checkpoints cannot be verified")
+        if not path.is_file():
+            raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
         key = path.read_bytes()
     except FileNotFoundError:
         raise CheckpointRejected("this storage has no seal key; its checkpoints cannot be verified") from None
+    except OSError as exc:
+        raise CheckpointRejected(f"the storage seal key could not be read ({type(exc).__name__}: {exc})") from exc
     if len(key) != 32:
         raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
     return key
@@ -262,42 +357,104 @@ def seal_key(storage: Path) -> bytes:
 def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
     """The seal key for saving: created on first use, published only once complete.
 
-    The 32 random bytes are written and fsynced under a temporary name and then
-    hard-linked to the final name, which fails if it already exists; so the final
-    name never shows a partial key, even if the process is killed while creating
-    it (independent re-check, added Major).  Unfinished temporaries are removed.
-    A key that is present but damaged (e.g. the zero-length key an interrupted
-    first save of an earlier version left behind) is moved aside under a
-    ``.damaged-*`` name and replaced; checkpoints sealed with the old key stay
-    refused.  Returns the key and, if one was moved aside, its new name.
+    Executes under OS-level single-writer ownership (``write_scope``).  A fresh
+    32-byte temporary key is written, verified and ``fsync``ed BEFORE any
+    damaged key is backed up or replaced, so an I/O fault or crash mid-write
+    never deletes an existing file or exposes a partial key at the final name.
     """
-    path = storage / SEAL_KEY_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for temporary in _key_temporaries(path):
-        temporary.unlink(missing_ok=True)
-    replaced = None
-    try:
-        return seal_key(storage), None
-    except CheckpointRejected:
-        if path.exists():
-            replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
-            os.replace(path, path.with_name(replaced))
-            _fsync_dir(path.parent)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(os.urandom(32))
-            stream.flush()
-            os.fsync(stream.fileno())
+    with write_scope(storage):
+        path = storage / SEAL_KEY_PATH
         try:
-            os.link(temporary, path)  # atomic, and never replaces a key another writer published
-        except FileExistsError:
-            pass
-        _fsync_dir(path.parent)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return seal_key(storage), replaced
+            existing_key = seal_key(storage)
+        except CheckpointRejected:
+            existing_key = None
+
+        if existing_key is not None:
+            stale = _key_temporaries(path)
+            if stale:
+                for temporary in stale:
+                    with contextlib.suppress(OSError):
+                        temporary.unlink(missing_ok=True)
+                _fsync_dir(path.parent)
+            return existing_key, None
+
+        ensure_durable_dir(path.parent, boundary=storage, mode=0o700)
+        for temporary in _key_temporaries(path):
+            with contextlib.suppress(OSError):
+                temporary.unlink(missing_ok=True)
+
+        temporary = create_temp_file_durable(
+            path.parent,
+            f".{path.name}.",
+            lambda: os.urandom(32),
+            mode=0o600,
+            suffix=".tmp",
+        )
+        replaced: str | None = None
+        published = False
+        try:
+            if path.exists() or path.is_symlink():
+                replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
+                backup_path = path.with_name(replaced)
+                if not path.is_symlink() and path.is_file():
+                    try:
+                        os.link(path, backup_path)
+                        os.replace(temporary, path)
+                    except OSError as exc:
+                        with contextlib.suppress(OSError):
+                            os.unlink(backup_path)
+                        raise PersistenceAbortedError(
+                            f"failed to replace damaged seal key ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                else:
+                    try:
+                        os.rename(path, backup_path)
+                    except OSError as exc:
+                        raise PersistenceAbortedError(
+                            f"failed to move damaged seal key aside ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                    try:
+                        os.replace(temporary, path)
+                    except OSError as exc:
+                        with contextlib.suppress(OSError):
+                            os.rename(backup_path, path)
+                        raise PersistenceAbortedError(
+                            f"failed to install replacement seal key ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                published = True
+            else:
+                try:
+                    os.link(temporary, path)
+                except OSError as exc:
+                    raise PersistenceAbortedError(
+                        f"failed to publish seal key ({type(exc).__name__}: {exc})",
+                        err_no=exc.errno,
+                        filename=str(path),
+                    ) from exc
+                published = True
+                with contextlib.suppress(OSError):
+                    temporary.unlink(missing_ok=True)
+
+            try:
+                _fsync_dir(path.parent)
+            except OSError as exc:
+                reason = (
+                    f"封印鍵 {path.name} の公開後に state ディレクトリ fsync が失敗したため、"
+                    f"永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。"
+                )
+                latch_indeterminate_for_storage(storage, reason)
+                raise PersistenceIndeterminateError(reason, path=path, cause=exc) from exc
+        finally:
+            if not published:
+                with contextlib.suppress(OSError):
+                    temporary.unlink(missing_ok=True)
+        return seal_key(storage), replaced
 
 
 def _sealed_body(manifest: dict) -> bytes:

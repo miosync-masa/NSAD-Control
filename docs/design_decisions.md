@@ -191,3 +191,19 @@ I-3 を「発番記録 `state/revision.json` を信頼できる場合だけ復�
 ## D-27 起動はまず読み取り専用で発番記録を判定し、停止時は保存領域の作成・削除・移動を一切行わない（`556b346` の独立再監査 PR #11 への対応）
 `556b346` の独立再監査（PR #11）で、発番記録不信時の再発番停止・全 9 操作の 409 拒否・停止画面表示・健全時の手動／台本別プロセス復元がすべて合格した一方、`state/revision.json` の欠損と既存の封印鍵 `state/checkpoint-seal.key` の破損（16 バイト）を同時に模擬すると、`Runner.__init__` が停止状態判定後も無条件に `ensure_seal_key` を呼んでいたため、起動時に破損鍵が `.damaged-*` へ退避され新しい 32 バイト鍵が作成された。
 起動順序を**「まず読み取りだけを行い、発番記録が信頼できる（`revisions.healthy == True`）と判定した後にだけ、保存領域ディレクトリの作成・一時ファイル／ステージングの掃除・封印鍵の準備／破損鍵置換を実行する」**構成に改める。停止状態（`revisions.healthy == False`）では診断 API と停止画面の提供のみを行い、保存領域内でのファイル・ディレクトリの作成・削除・移動を一切行わない（起動前後の保存領域全体の差分ゼロ）。
+
+## D-28 永続化トランザクションの厳密化と 3 値コミット分類（Control-P1：CP1-A）
+MVP ではディレクトリ `fsync` の `OSError` を `suppress` しており、新規作成された祖先ディレクトリも `fsync` していなかった。さらに、`rename` 前に失敗した「未完了（`ABORTED`）」と、`rename` 成立後に親ディレクトリ `fsync` が失敗した「結果不確定（`INDETERMINATE`）」を区別していなかった。Control-P1（[`docs/control_p1_design.md`](control_p1_design.md)）では以下を強制する。
+* **ディレクトリ `fsync` 抑制の廃止と祖先ディレクトリ永続化**：`fsync_dir_strict` でディレクトリ `OSError` を一切無視せず、`ensure_durable_dir` で新規作成したすべての階層とその親を順に `fsync` する。
+* **ファイル全量書込検証と `rename` 前 `fsync` の徹底**：すべての制御ファイル・チェックポイントメンバーについて短い書込を検出し、ファイル `fsync` およびステージングディレクトリ `fsync` を `rename` / `replace` / `link` より前に完了させる。これにより電源断後は「未公開」か「全メンバー＋HMAC 封印＋発番整合が揃った確定状態」の二択に収束する。
+* **3 値分類（`COMMITTED` / `ABORTED` / `INDETERMINATE`）**：`rename` 前の失敗は `PersistenceAbortedError`（既存保存・リビジョン・稼働セッションは無傷；手動保存・発番 I/O 失敗は HTTP 503、付随保存は D-22 どおり制御ログ記録のうえ継続）。`rename` 成立後の親ディレクトリ `fsync` 失敗は `PersistenceIndeterminateError` として確定成功（HTTP 200）を返さず、当該チェックポイントを現プロセスの公開一覧から隔離し、ランナーを `PERSISTENCE_INDETERMINATE` 停止状態（以後の変更操作すべて HTTP 409）へラッチする。
+* **状態更新順序と既存保存の保護**：`RevisionCounter.next` は親ディレクトリ `fsync` 完了後にのみメモリ値を更新し、後方 `seek` はセッション状態を巻き戻す前に新リビジョンを永続化する。`_save_auto` は新ステージング永続化前に既存の確定 `auto/<row>` を削除せず、`ensure_seal_key` は新一時鍵の `fsync` 完了前に破損鍵を動かさず、`Session.restore` は受理確定前に `sessions/<id>` を作成しない（I-10〜I-13）。
+
+## D-29 保存領域ディレクトリ inode `flock` によるゼロファイル単一書き込み所有権（Control-P1：CP1-B）
+複数バックエンドの並行起動および起動時検査からメンテナンスまでの TOCTOU を排除しつつ、D-27 の「停止状態での保存領域差分ゼロ」を維持するため、保存領域内に `.lock` ファイルを作らず、**保存領域ルートディレクトリ自身の FD（`O_RDONLY | O_DIRECTORY | O_CLOEXEC`）に対するカーネル `flock(LOCK_EX | LOCK_NB)`**（`StorageLease`）で排他所有権を管理する。
+* ロックファイルが存在しないため、`unlink`＋再作成による排他分裂（split-brain）が起こらず、停止状態・ロック競合敗退時ともに保存領域への変更（ディレクトリ `mtime_ns` を含む）が完全ゼロになる。
+* カーネル inode にロックが結合されるため、シンボリックリンク・相対パス・末尾スラッシュ等の別名パスからの二重起動も同一ロックで即座に `EWOULDBLOCK`（`STORAGE_LOCKED`、全変更 POST 409）となる。また各書き込み前に `fstat(lock_fd)` と `stat(storage)` の `(st_dev, st_ino)` 一致を検査し、外部によるルートディレクトリ差し替えを `OWNERSHIP_LOST`（409）として検知する。
+* 健全性検査（`RevisionCounter`）はリース取得後に実行され、不信停止（`revisions.healthy == False`）と確定したプロセスは恒久読み取り専用停止にラッチしたうえでリースを解放する。`SIGKILL` 時はカーネル FD クローズにより即時解放され、`POST /api/system/restart`（`os.execv`）時は `execv` 直前の明示解放と `O_CLOEXEC` で引き継ぐ（I-9・I-14・I-15）。
+
+## D-30 信頼境界と電源断耐久性検証の範囲明示（Control-P1：CP1-B / CP1-D）
+POSIX 勧告ロック（`flock`）は協調的な複数 `NSAD-Control` プロセス間の単一書き込み所有権を保証するが、ロックを取得せず直接ファイルを操作する同一 UID の非協調プロセスを事前阻止することは主張しない（`(st_dev, st_ino)` 置換検知・発番再検査・HMAC 封印・再演算ビット照合で事後 Fail Closed とする）。また `SIGKILL` 試験を電源断耐久性の証明とは扱わず、未 `fsync` のファイルデータおよびディレクトリエントリを揮発消失させる電源断クラッシュシミュレーションと実カーネル `tmpfs` 容量上限（`ENOSPC`）・実 `ext4` 上での検証を実施したうえで、物理 SSD/NVMe のハードウェア PLP／キャッシュ設定要件を [`docs/control_p1_design.md`](control_p1_design.md) に明記する。
