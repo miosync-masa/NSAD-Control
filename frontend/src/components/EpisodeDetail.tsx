@@ -2,6 +2,7 @@ import type { EpisodeEntry } from "../store";
 import { ENGINE_LABEL, utc, wallTime } from "../format";
 
 interface Props {
+  sourceTime?: string;
   /** The entry as known at the information horizon (undefined: nothing returned yet). */
   entry: EpisodeEntry | undefined;
   full: EpisodeEntry;
@@ -12,7 +13,7 @@ interface Props {
 }
 
 /** Episode and decision records as the engine returned them, up to the information horizon. */
-export function EpisodeDetail({ entry, full, known, live, onClose, onRow }: Props) {
+export function EpisodeDetail({ sourceTime, entry, full, known, live, onClose, onRow }: Props) {
   const ep = entry?.episode;
   const d = entry?.decision;
   const later = [
@@ -21,7 +22,7 @@ export function EpisodeDetail({ entry, full, known, live, onClose, onRow }: Prop
   ].filter(Boolean);
   const clocks = (label: string, c: { timestamp: number | null; valid_index: number | null; frame_id: number | null; row: number | null } | undefined) => (
     <tr>
-      <td>{label}</td><td>{utc(c?.timestamp)}</td><td>{c?.valid_index ?? "—"}</td><td>{c?.frame_id ?? "—"}</td>
+      <td>{label}</td><td>{sourceTime ? `${c?.timestamp ?? "—"} s` : utc(c?.timestamp)}</td><td>{c?.valid_index ?? "—"}</td><td>{c?.frame_id ?? "—"}</td>
       <td>{c?.row !== null && c?.row !== undefined ? <button className="link" onClick={() => onRow(c.row as number)}>{c.row}</button> : "—"}</td>
     </tr>
   );
@@ -34,7 +35,7 @@ export function EpisodeDetail({ entry, full, known, live, onClose, onRow }: Prop
           <button onClick={onClose}>閉じる ✕</button>
         </header>
         <table className="clocks">
-          <thead><tr><th>時計</th><th>入力時刻 (UTC)</th><th>内部有効観測指数</th><th>元 frame ID</th><th>行</th></tr></thead>
+          <thead><tr><th>時計</th><th>{sourceTime ?? "入力時刻 (UTC)"}</th><th>内部有効観測指数</th><th>元 frame ID</th><th>行</th></tr></thead>
           <tbody>
             {clocks("開始", d?.start ?? ep?.start)}
             {clocks("終了", d?.end ?? ep?.end)}

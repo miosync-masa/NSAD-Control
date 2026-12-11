@@ -53,6 +53,7 @@ export function Integrity({ system, status, meta, onRestore }: Props) {
         <KV k="BACKEND" v={status ? `pid ${status.server.pid} · boot ${status.server.boot_id.slice(0, 8)}` : "—"} full={status?.server.boot_id} />
         <KV k="プロセス開始" v={wallTime(status?.server.process_started_utc)} />
         <KV k="EPOCH / REV" v={session ? `${session.epoch_id} / ${session.rev}` : "—"} />
+        {meta?.scenario.source && <KV k="配備マニフェスト SHA-256" v={shortHash(meta.reference_digest, 16)} full={meta.reference_digest} />}
         <KV k="STREAM DIGEST" v={shortHash(meta?.stream_digest, 16)} full={meta?.stream_digest} />
       </div>
       {restored && (

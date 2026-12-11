@@ -17,6 +17,7 @@ from .access import DEV_ORIGINS, LocalOnlyMiddleware
 from .jsonsafe import dumps
 from .persistence import PersistenceAbortedError, RevisionStateError
 from .provenance import REPO_ROOT, ProvenanceRefused
+from .replay import catalogue_entries
 from .runner import Runner, restart_allowed
 from .scenarios import SCENARIOS
 
@@ -141,7 +142,7 @@ def create_app(storage: Path | None = None) -> FastAPI:
 
     @app.post("/api/session/start")
     async def session_start(body: StartRequest) -> dict:
-        if body.scenario not in SCENARIOS:
+        if body.scenario not in SCENARIOS and body.scenario not in {e["id"] for e in catalogue_entries()}:
             raise HTTPException(status_code=404, detail=f"unknown scenario {body.scenario!r}")
         return await guard(runner.start_session)(body.scenario)
 

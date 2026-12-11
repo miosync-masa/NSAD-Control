@@ -6,6 +6,7 @@ import { ENGINE_LABEL, droppedText, utc, wallTime } from "../format";
 import { Panel } from "./Panel";
 
 interface Props {
+  sourceTime?: string;
   episodes: Map<string, EpisodeEntry>;
   incidents: IncidentHistory;
   status: Status | null;
@@ -20,7 +21,7 @@ interface Props {
 type Filter = "all" | "notify" | "retro";
 
 /** F. Episodes, notification candidates and retrospective records with their three clocks. */
-export function Notices({ episodes, incidents, status, connection, known, live, onEpisode, onRow }: Props) {
+export function Notices({ sourceTime, episodes, incidents, status, connection, known, live, onEpisode, onRow }: Props) {
   const [engine, setEngine] = useState<EngineName | "both">("both");
   const [filter, setFilter] = useState<Filter>("all");
   const list = useMemo(() => {
@@ -85,7 +86,7 @@ export function Notices({ episodes, incidents, status, connection, known, live, 
                   <td>{ep?.record.episode_id ?? d?.record.episode_id}</td>
                   <td>{d ? `${d.record.primary_mechanism} / ${d.record.action}` : "診断待ち (未確定)"}</td>
                   <td>{d ? (d.emits_notification ? `候補 @row ${d.notification.row ?? "—"}` : "なし") : "未確定"}</td>
-                  <td>{utc(start?.timestamp).slice(11)} – {utc(end?.timestamp).slice(11)}</td>
+                  <td>{sourceTime ? `${start?.timestamp ?? "—"} s` : utc(start?.timestamp).slice(11)} – {sourceTime ? `${end?.timestamp ?? "—"} s` : utc(end?.timestamp).slice(11)}</td>
                   <td>{start?.valid_index ?? "—"}–{end?.valid_index ?? "—"}</td>
                   <td>
                     <button className="link" title={`返却 壁時計 ${wallTime(e.decisionReturnedWall ?? e.episodeReturnedWall)}`}

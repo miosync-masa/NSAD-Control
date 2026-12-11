@@ -110,7 +110,7 @@ export function App() {
             onEpisode={setEpisodeKey} />
           <Phase2 records={records} meta={meta} status={status} focus={focus} switches={store.tagSwitches} onRow={setInspect} />
         </div>
-        <Notices episodes={store.episodes} incidents={store.incidentHistory} status={status} connection={connection} known={known} live={live} onEpisode={setEpisodeKey} onRow={setInspect} />
+        <Notices sourceTime={meta?.scenario.source?.time_origin} episodes={store.episodes} incidents={store.incidentHistory} status={status} connection={connection} known={known} live={live} onEpisode={setEpisodeKey} onRow={setInspect} />
         <Integrity system={system} status={status} meta={meta} onRestore={restore} />
       </main>
       <footer className="bottombar">
@@ -122,7 +122,7 @@ export function App() {
           <span className="muted">重複受信破棄 {store.duplicatesDropped} · 受信行 {records.length}</span>
         </div>
       </footer>
-      {fullEntry && <EpisodeDetail entry={entry} full={fullEntry} known={known} live={live} onClose={() => setEpisodeKey(null)} onRow={(row) => { setInspect(row); setEpisodeKey(null); }} />}
+      {fullEntry && <EpisodeDetail sourceTime={meta?.scenario.source?.time_origin} entry={entry} full={fullEntry} known={known} live={live} onClose={() => setEpisodeKey(null)} onRow={(row) => { setInspect(row); setEpisodeKey(null); }} />}
     </div>
   );
 }

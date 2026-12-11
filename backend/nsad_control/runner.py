@@ -35,6 +35,7 @@ from .persistence import (
     write_scope,
 )
 from .provenance import nsad_provenance, require_verified_provenance
+from .replay import catalogue_entries
 from .scenarios import DEFAULT_SCENARIO, SCENARIOS
 from .session import RevisionCounter, Session, list_checkpoints, utc_now
 
@@ -229,7 +230,7 @@ class Runner:
         self._clear_measurements()
 
     async def start_session(self, scenario_id: str) -> dict:
-        if scenario_id not in SCENARIOS:
+        if scenario_id not in SCENARIOS and scenario_id not in {e["id"] for e in catalogue_entries()}:
             raise KeyError(scenario_id)
         async with self.lock:
             self.require_writable()
@@ -541,7 +542,7 @@ class Runner:
             "revision_state": self.revisions.describe(),
             "storage_state": self.lease.describe(),
             "nsad": nsad_provenance(),
-            "scenarios": [scenario.describe() for scenario in SCENARIOS.values()],
+            "scenarios": [scenario.describe() for scenario in SCENARIOS.values()] + catalogue_entries(),
             "default_scenario": DEFAULT_SCENARIO,
         }
 

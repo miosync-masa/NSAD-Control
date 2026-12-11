@@ -143,6 +143,8 @@ export interface GenericEvent {
 export type TimelineEvent = EpisodeEvent | DecisionEvent | IncidentEvent | GenericEvent;
 
 export interface TimelineRecord {
+  source_id?: string;
+  counterfactual_tag?: boolean;
   row: number;
   seq: number;
   kind: "frame" | "lost" | "end";
@@ -188,7 +190,8 @@ export interface ScenarioInfo {
   title_en: string;
   summary: string;
   rows: number;
-  seed: number;
+  seed: number | null;
+  source?: { equipment_id: string; time_origin: string; reference: number[]; evaluation: number[]; tag_source: string | null };
   origin: string;
   sampling_interval: number;
   operator_steps: unknown[];
