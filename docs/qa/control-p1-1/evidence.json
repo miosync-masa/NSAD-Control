@@ -1,0 +1,287 @@
+{
+  "baseline_main": "6bd3a3f52739d72f617eeafafa5f40465130935c",
+  "approved_control_p1": "d609614a666305d7f912461951403375fcf63312",
+  "first_commit_with_product_changes": "e4e64bb4752ee5a524336312ff00f2ede8c18c32",
+  "independent_approval": "pending",
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "python": "3.13.18",
+    "blas_openmp_threads_requested": 1,
+    "filesystem": "overlayfs",
+    "kernel_enospc_filesystem": "tmpfs (6 MiB)",
+    "real_ext4": "not_run",
+    "physical_power_loss": "not_run"
+  },
+  "nsad": {
+    "source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "wheel_observer_lock_mvp_tests_and_audit_unchanged": true
+  },
+  "view_loss_unchanged_probe": {
+    "baseline_a_b_restore_http": 400,
+    "patched_a_b_restore_http": 200,
+    "baseline_live_catalog_count": 1,
+    "patched_live_catalog_count": 3
+  },
+  "baseline_legacy_crash_images": {
+    "tested": 1595,
+    "violations": 0,
+    "ambiguous_images": [
+      {
+        "audit_snapshot": 41,
+        "current_probe_snapshot": 41,
+        "operation": "write:var/state/.revision-init-389381-bddd9895d423.tmp(0B)",
+        "required_behavior": "fail_closed_missing"
+      },
+      {
+        "audit_snapshot": 42,
+        "current_probe_snapshot": 42,
+        "operation": "fsync_file:var/state/.revision-init-389381-bddd9895d423.tmp",
+        "required_behavior": "fail_closed_missing"
+      },
+      {
+        "audit_snapshot": 43,
+        "current_probe_snapshot": 43,
+        "operation": "rename:var/state/.revision-init-389381-bddd9895d423.tmp->var/state/.revision-initialized",
+        "required_behavior": "fail_closed_missing"
+      },
+      {
+        "audit_snapshot": 44,
+        "current_probe_snapshot": 44,
+        "operation": "write:var/state/.revision-389381-f28b1e073ec2.tmp(0B)",
+        "required_behavior": "fail_closed_missing"
+      },
+      {
+        "audit_snapshot": 45,
+        "current_probe_snapshot": 45,
+        "operation": "fsync_file:var/state/.revision-389381-f28b1e073ec2.tmp",
+        "required_behavior": "fail_closed_missing"
+      }
+    ]
+  },
+  "frontend": {
+    "passed": 7,
+    "build": true
+  },
+  "routes": {
+    "Standard": {
+      "backend": {
+        "existing": 131,
+        "added": 15
+      },
+      "independent_fixed_probes": {
+        "passed": 9,
+        "total": 9
+      },
+      "d33_probes": {
+        "R01": 4,
+        "R02": 10,
+        "R03": 3,
+        "A01": 4
+      },
+      "developer_fault_model": {
+        "total_persistence_syscalls_traced": 322,
+        "crash_images_evaluated": 644,
+        "crash_images_booted_and_verified": 24,
+        "post_crash_checkpoint_restores_verified": 15,
+        "committed_milestones_verified": 3
+      },
+      "boundary_fault_cases": 15,
+      "process_exclusion_cases": 7,
+      "crash_images": {
+        "tested": 1653,
+        "unhealthy_uncommitted_unique": 0,
+        "violations": 0,
+        "traced_operations": 322
+      },
+      "p11_process_probe": {
+        "passed": true,
+        "syscall_cases": 50,
+        "publication": {
+          "execution_paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "checks": {
+            "locked": true,
+            "view_ab": true,
+            "restore_409": true,
+            "save_409": true,
+            "no_rival_writes": true,
+            "no_save_ack": true,
+            "abc": true,
+            "restore_abc": true
+          },
+          "pass": true
+        },
+        "bootstrap": {
+          "execution_paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "checks": {
+            "locked": true,
+            "start_409": true,
+            "save_409": true,
+            "no_rival_writes": true,
+            "no_start_ack": true,
+            "initializing": true,
+            "first_rev_0": true,
+            "next_rev_1": true
+          },
+          "pass": true
+        }
+      },
+      "actual_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "state_machine": {
+        "transitions": 130,
+        "manual_restored": 37,
+        "scripted_restored": 3,
+        "scripted_sparse_rev_restored": 1,
+        "auto_verified": 63,
+        "negative_mutations_refused": 6,
+        "healthy_revision_restarts_verified": 1,
+        "revision_fail_closed_verified": 4,
+        "failures": 0
+      },
+      "numeric_oracle": {
+        "scenarios": 7,
+        "comparisons": 92445,
+        "mismatches": 0,
+        "stage2": 6
+      },
+      "chromium": {
+        "scenarios": 7,
+        "errors": 0,
+        "stage2": 6
+      },
+      "stop_screens": [
+        "MISSING",
+        "STORAGE_LOCKED"
+      ],
+      "concurrent_publication_cases": 2,
+      "real_kernel_tmpfs_enospc": {
+        "ok": true,
+        "first_checkpoint": "normal-r000025-20261211T131757793665Z",
+        "enospc_status": 503
+      }
+    },
+    "Optimized": {
+      "backend": {
+        "existing": 131,
+        "added": 15
+      },
+      "independent_fixed_probes": {
+        "passed": 9,
+        "total": 9
+      },
+      "d33_probes": {
+        "R01": 4,
+        "R02": 10,
+        "R03": 3,
+        "A01": 4
+      },
+      "developer_fault_model": {
+        "total_persistence_syscalls_traced": 322,
+        "crash_images_evaluated": 644,
+        "crash_images_booted_and_verified": 24,
+        "post_crash_checkpoint_restores_verified": 15,
+        "committed_milestones_verified": 3
+      },
+      "boundary_fault_cases": 15,
+      "process_exclusion_cases": 7,
+      "crash_images": {
+        "tested": 1653,
+        "unhealthy_uncommitted_unique": 0,
+        "violations": 0,
+        "traced_operations": 322
+      },
+      "p11_process_probe": {
+        "passed": true,
+        "syscall_cases": 50,
+        "publication": {
+          "execution_paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "checks": {
+            "locked": true,
+            "view_ab": true,
+            "restore_409": true,
+            "save_409": true,
+            "no_rival_writes": true,
+            "no_save_ack": true,
+            "abc": true,
+            "restore_abc": true
+          },
+          "pass": true
+        },
+        "bootstrap": {
+          "execution_paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "checks": {
+            "locked": true,
+            "start_409": true,
+            "save_409": true,
+            "no_rival_writes": true,
+            "no_start_ack": true,
+            "initializing": true,
+            "first_rev_0": true,
+            "next_rev_1": true
+          },
+          "pass": true
+        }
+      },
+      "actual_paths": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "state_machine": {
+        "transitions": 130,
+        "manual_restored": 37,
+        "scripted_restored": 3,
+        "scripted_sparse_rev_restored": 1,
+        "auto_verified": 63,
+        "negative_mutations_refused": 6,
+        "healthy_revision_restarts_verified": 1,
+        "revision_fail_closed_verified": 4,
+        "failures": 0
+      },
+      "numeric_oracle": {
+        "scenarios": 7,
+        "comparisons": 92445,
+        "mismatches": 0,
+        "stage2": 6
+      },
+      "chromium": {
+        "scenarios": 7,
+        "errors": 0,
+        "stage2": 6
+      },
+      "stop_screens": [
+        "MISSING",
+        "STORAGE_LOCKED"
+      ],
+      "concurrent_publication_cases": 2,
+      "real_kernel_tmpfs_enospc": {
+        "ok": true,
+        "first_checkpoint": "normal-r000025-20261211T131829788278Z",
+        "enospc_status": 503
+      }
+    }
+  },
+  "evidence_files": {
+    "before-view": "raw/before-view.json",
+    "after-view": "raw/after-view.json",
+    "before-crash-Standard": "raw/before-crash-Standard.json",
+    "crash-Standard": "raw/crash-Standard.json",
+    "crash-Optimized": "raw/crash-Optimized.json",
+    "release-probe-Standard": "raw/release-probe-Standard.json",
+    "release-probe-Optimized": "raw/release-probe-Optimized.json"
+  }
+}

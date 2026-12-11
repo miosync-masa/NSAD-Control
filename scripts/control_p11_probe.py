@@ -4,9 +4,9 @@ from __future__ import annotations
 import argparse
 import errno
 import json
+import multiprocessing
 import os
 import signal
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -22,7 +22,7 @@ STEPS = tuple(f"{stage}.{operation}" for stage in PHASES
               for operation in ("write", "file_fsync", "replace", "directory_fsync"))
 
 
-def counter_worker(storage: Path, target: str, when: str, fault: str) -> None:
+def counter_worker(storage: Path, target: str, when: str, fault: str, output=None) -> None:
     """Trace the initial publication of a real RevisionCounter in a fresh process."""
     from nsad_control.persistence import PersistenceAbortedError, RevisionStateError
     from nsad_control.session import RevisionCounter
@@ -92,17 +92,36 @@ def counter_worker(storage: Path, target: str, when: str, fault: str) -> None:
         result = {"outcome": "COMMITTED", "rev": rev, "fired": fired, "initial": initial}
     finally:
         os.write, os.fsync, os.replace = write, fsync, replace
-    print(json.dumps(result), flush=True)
+    if output is None:
+        print(json.dumps(result), flush=True)
+    else:
+        output.send(result)
     if result["outcome"] == "COMMITTED":
         boundary("return", "after")
 
 
 def run_worker(storage, step="-", when="-", fault="-"):
-    run = subprocess.run([sys.executable, __file__, "--worker", str(storage), step, when, fault],
-                         capture_output=True, text=True, timeout=90, check=False)
-    if run.returncode not in (0, -signal.SIGKILL):
-        raise RuntimeError(run.stderr)
-    return {"returncode": run.returncode, **(json.loads(run.stdout) if run.stdout else {})}
+    context = multiprocessing.get_context("fork")
+    reader, writer = context.Pipe(duplex=False)
+    worker = context.Process(target=counter_worker, args=(storage, step, when, fault, writer))
+    try:
+        worker.start()
+        writer.close()
+        worker.join(timeout=90)
+        if worker.is_alive():
+            worker.kill()
+            worker.join()
+            raise TimeoutError(step)
+        if worker.exitcode not in (0, -signal.SIGKILL):
+            raise RuntimeError(f"unexpected worker exit {worker.exitcode} at {step}")
+        try:
+            result = reader.recv()
+        except EOFError:
+            result = {}
+        return {"returncode": worker.exitcode, **result}
+    finally:
+        reader.close()
+        writer.close()
 
 
 def bootstrap_matrix(work):
@@ -117,12 +136,20 @@ def bootstrap_matrix(work):
         issued = aborted.get("rev")
         # The completed marker can survive a crash immediately before the response.
         # An already visible revision is conservatively consumed in that case too.
+        after_replace = step == "revision.directory_fsync" or step.startswith("complete.")
+        expected_error = "PERSISTENCE_INDETERMINATE" if after_replace else "ABORTED"
         valid = (aborted["returncode"] == -signal.SIGKILL if fault == "kill"
-                 else aborted["fired"] and aborted["outcome"] in ("ABORTED", "PERSISTENCE_INDETERMINATE"))
+                 else aborted["fired"] and aborted["outcome"] == expected_error)
         rows.append({"step": step, "phase": when, "fault": fault, "interrupted": aborted,
                      "cold": cold, "again": again, "pass": valid and cold.get("rev") in (0, 1)
                      and (issued is None or cold["rev"] > issued) and again.get("rev") == cold["rev"] + 1})
     return rows
+
+
+def execution_paths(server):
+    status, meta = server.get("/api/session/meta")
+    assert status == 200
+    return {key: meta["integrity"][key]["execution_path"] for key in ("core", "phase2")}
 
 
 def public_processes(work):
@@ -133,6 +160,7 @@ def public_processes(work):
     storage, owner, ids = seeded(work, "view-before-publication")
     saved_root = storage / "checkpoints"
     try:
+        paths = execution_paths(owner)
         assert owner.post("/api/session/seek", {"row": 120})[0] == 200
         owner.set_rules([{"name": "before-view", "op": "replace", "path": VIEW.name,
                           "phase": "before", "action": "pause"}])
@@ -165,7 +193,7 @@ def public_processes(work):
         checks["restore_abc"] = [next_owner.post(f"/api/checkpoints/{cp}/restore")[0] for cp in current] == [200] * 3
     finally:
         next_owner.stop()
-    return {"checks": checks, "pass": all(checks.values())}
+    return {"execution_paths": paths, "checks": checks, "pass": all(checks.values())}
 
 
 def bootstrap_contender(work):
@@ -198,6 +226,7 @@ def bootstrap_contender(work):
         checks["initializing"] = after.lists()["revision_status"] == "INITIALIZING"
         code, body = after.post(START, NORMAL)
         checks["first_rev_0"] = code == 200 and body["session"]["rev"] == 0
+        paths = execution_paths(after)
     finally:
         after.stop()
     again = Server(storage, work / "init-again")
@@ -206,7 +235,7 @@ def bootstrap_contender(work):
         checks["next_rev_1"] = code == 200 and body["session"]["rev"] == 1
     finally:
         again.stop()
-    return {"checks": checks, "pass": all(checks.values())}
+    return {"execution_paths": paths, "checks": checks, "pass": all(checks.values())}
 
 
 def main():
@@ -215,6 +244,10 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     os.environ["PYTHONPATH"] = str(ROOT / "backend")
+    sys.path.insert(0, str(ROOT / "backend"))
+    # Preload code only. Each fork opens its own lease and reads the on-disk
+    # counter independently. The HTTP cases below use cold exec and uvicorn.
+    __import__("nsad_control.session")
     args.work.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
     result = {"requested_route": os.environ.get("NSAD_GATE1_PATH"),
@@ -224,6 +257,11 @@ def main():
     result["pass"] = (all(case["pass"] for case in result["bootstrap_syscalls"])
                       and result["publication_sigkill_and_contender"]["pass"]
                       and result["bootstrap_sigkill_and_contender"]["pass"])
+    if result["requested_route"] in ("Standard", "Optimized"):
+        expected_paths = dict.fromkeys(("core", "phase2"), result["requested_route"])
+        result["pass"] &= all(result[key]["execution_paths"] == expected_paths for key in (
+            "publication_sigkill_and_contender", "bootstrap_sigkill_and_contender",
+        ))
     result["seconds"] = round(time.monotonic() - start, 1)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     return 0 if result["pass"] else 1
