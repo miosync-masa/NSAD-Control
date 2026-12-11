@@ -1,0 +1,3114 @@
+{
+  "original": {
+    "route": "Optimized",
+    "cases": {
+      "retry_unsynced_ancestor": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "first_http": 503,
+        "retry_http": 200,
+        "ancestor_fsync_confirmed": true,
+        "fsync_trace": [
+          {
+            "target": "checkpoints",
+            "result": "ok"
+          },
+          {
+            "target": ".",
+            "result": "EIO"
+          },
+          {
+            "target": ".",
+            "result": "ok"
+          },
+          {
+            "target": "checkpoints",
+            "result": "ok"
+          },
+          {
+            "target": ".",
+            "result": "ok"
+          },
+          {
+            "target": "checkpoints",
+            "result": "ok"
+          },
+          {
+            "target": "checkpoints/.normal-r000025-20261211T062726459625Z.staging-ddc5dc3e5f5a",
+            "result": "ok"
+          },
+          {
+            "target": "checkpoints/.normal-r000025-20261211T062726459625Z.staging-ddc5dc3e5f5a",
+            "result": "ok"
+          },
+          {
+            "target": "checkpoints",
+            "result": "ok"
+          }
+        ],
+        "explicit_single_entry_loss_model": false,
+        "checkpoint_count_after_reopen": 1,
+        "restore_after_reopen_http": 200,
+        "pass": true
+      },
+      "interrupted_auto_rotation": {
+        "worker_execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "recovery_execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "worker_exit": -9,
+        "committed_auto_present_at_backup_before_recovery": true,
+        "staging_count_before_recovery": 1,
+        "manual_restore_http": 200,
+        "restored_head": 210,
+        "original_auto_present_after_recovery": true,
+        "original_auto_retained_in_backup_after_recovery": false,
+        "pass": true
+      },
+      "unsynced_publication_after_process_death": {
+        "checkpoint": "normal-r000035-20261211T062735829595Z",
+        "failure_http": 409,
+        "same_process_status": "PERSISTENCE_INDETERMINATE",
+        "same_process_listed": false,
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "worker_exit": -9,
+        "listed_after_new_process": true,
+        "ancestor_or_checkpoint_fsync_before_listing": [
+          ".",
+          "checkpoints/normal-r000035-20261211T062735829595Z",
+          "checkpoints",
+          "."
+        ],
+        "restore_http": 200,
+        "recovered_execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "pass": true
+      }
+    },
+    "all_passed": true
+  },
+  "boundary": {
+    "route": "Optimized",
+    "cases": {
+      "nested_parent_creation": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "save_http": 200,
+        "mkdir_and_fsync_before_save_ack": [
+          [
+            "mkdir",
+            "outer"
+          ],
+          [
+            "fsync",
+            "outer"
+          ],
+          [
+            "fsync",
+            "."
+          ],
+          [
+            "mkdir",
+            "outer/parent"
+          ],
+          [
+            "fsync",
+            "outer/parent"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent"
+          ],
+          [
+            "fsync",
+            "outer"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/sessions/normal-20261211T062910678083Z"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions/normal-20261211T062910678083Z"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions/normal-20261211T062910678083Z"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T062910730903Z.staging-1a53de520669"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T062910730903Z.staging-1a53de520669"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T062910730903Z.staging-1a53de520669"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ]
+        ],
+        "fsync_created_entry_parent_after_mkdir": true,
+        "pass": true
+      },
+      "cold_restart_after_root_parent_error": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "prior_process_exit": -9,
+        "prior_revision_state": "INVALID_STORAGE_ROOT",
+        "save_http": 200,
+        "directory_fsyncs_before_save_ack": [
+          "storage",
+          "storage",
+          "storage/state",
+          "storage",
+          "storage/state",
+          "storage/sessions",
+          "storage",
+          "storage/sessions/normal-20261211T062915435721Z",
+          "storage",
+          "storage/state",
+          "storage/state",
+          "storage/sessions",
+          "storage",
+          "storage/sessions/normal-20261211T062915435721Z",
+          "storage/checkpoints",
+          "storage",
+          "storage",
+          "storage/checkpoints",
+          "storage/checkpoints/.normal-r000000-20261211T062915585947Z.staging-c17ae3cef974",
+          "storage/checkpoints/.normal-r000000-20261211T062915585947Z.staging-c17ae3cef974",
+          "storage/checkpoints"
+        ],
+        "storage_parent_synced_by_new_process": false,
+        "explicit_single_root_entry_loss_model": true,
+        "restore_http": 400,
+        "pass": false
+      },
+      "contender_during_unresolved_publication": {
+        "owner_execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "owner_save_http": 409,
+        "owner_immediate_listed": [
+          "normal-r000000-20261211T062916126619Z"
+        ],
+        "competing_process": {
+          "pending": "normal-r000000-20261211T062916304467Z",
+          "revision_state": "STORAGE_LOCKED",
+          "listed_rest": [
+            "normal-r000000-20261211T062916304467Z",
+            "normal-r000000-20261211T062916126619Z"
+          ],
+          "listed_status": [
+            "normal-r000000-20261211T062916304467Z",
+            "normal-r000000-20261211T062916126619Z"
+          ],
+          "restore_statuses": {
+            "normal-r000000-20261211T062916304467Z": 409,
+            "normal-r000000-20261211T062916126619Z": 409
+          }
+        },
+        "pending_visible_by_contender": true,
+        "pass": false
+      }
+    },
+    "all_passed": false
+  },
+  "boundary-tmpfs": {
+    "route": "Optimized",
+    "cases": {
+      "nested_parent_creation": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "save_http": 200,
+        "mkdir_and_fsync_before_save_ack": [
+          [
+            "mkdir",
+            "outer"
+          ],
+          [
+            "fsync",
+            "outer"
+          ],
+          [
+            "fsync",
+            "."
+          ],
+          [
+            "mkdir",
+            "outer/parent"
+          ],
+          [
+            "fsync",
+            "outer/parent"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent"
+          ],
+          [
+            "fsync",
+            "outer"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/sessions/normal-20261211T063123318985Z"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions/normal-20261211T063123318985Z"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/state"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/sessions/normal-20261211T063123318985Z"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ],
+          [
+            "mkdir",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T063123388291Z.staging-a4de89e1c2b6"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T063123388291Z.staging-a4de89e1c2b6"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints/.normal-r000000-20261211T063123388291Z.staging-a4de89e1c2b6"
+          ],
+          [
+            "fsync",
+            "outer/parent/storage/checkpoints"
+          ]
+        ],
+        "fsync_created_entry_parent_after_mkdir": true,
+        "pass": true
+      },
+      "cold_restart_after_root_parent_error": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "prior_process_exit": -9,
+        "prior_revision_state": "INVALID_STORAGE_ROOT",
+        "save_http": 200,
+        "directory_fsyncs_before_save_ack": [
+          "storage",
+          "storage",
+          "storage/state",
+          "storage",
+          "storage/state",
+          "storage/sessions",
+          "storage",
+          "storage/sessions/normal-20261211T063126740507Z",
+          "storage",
+          "storage/state",
+          "storage/state",
+          "storage/sessions",
+          "storage",
+          "storage/sessions/normal-20261211T063126740507Z",
+          "storage/checkpoints",
+          "storage",
+          "storage",
+          "storage/checkpoints",
+          "storage/checkpoints/.normal-r000000-20261211T063126815082Z.staging-1ae040358795",
+          "storage/checkpoints/.normal-r000000-20261211T063126815082Z.staging-1ae040358795",
+          "storage/checkpoints"
+        ],
+        "storage_parent_synced_by_new_process": false,
+        "explicit_single_root_entry_loss_model": true,
+        "restore_http": 400,
+        "pass": false
+      },
+      "contender_during_unresolved_publication": {
+        "owner_execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "owner_save_http": 409,
+        "owner_immediate_listed": [
+          "normal-r000000-20261211T063127452110Z"
+        ],
+        "competing_process": {
+          "pending": "normal-r000000-20261211T063127581700Z",
+          "revision_state": "STORAGE_LOCKED",
+          "listed_rest": [
+            "normal-r000000-20261211T063127581700Z",
+            "normal-r000000-20261211T063127452110Z"
+          ],
+          "listed_status": [
+            "normal-r000000-20261211T063127581700Z",
+            "normal-r000000-20261211T063127452110Z"
+          ],
+          "restore_statuses": {
+            "normal-r000000-20261211T063127581700Z": 409,
+            "normal-r000000-20261211T063127452110Z": 409
+          }
+        },
+        "pending_visible_by_contender": true,
+        "pass": false
+      }
+    },
+    "all_passed": false
+  },
+  "kernel": {
+    "container_image": "python:3.13.18-slim-bookworm",
+    "mount": "dedicated 6 MiB tmpfs",
+    "execution_paths": {
+      "core": "Optimized",
+      "phase2": "Optimized"
+    },
+    "ok": true,
+    "first_checkpoint": "normal-r000025-20261211T063026633858Z",
+    "enospc_status": 503
+  },
+  "fault": {
+    "suite": "Control-P1 CP1-D Persistence & Power-Loss Fault-Injection Harness",
+    "backing_filesystem": "default_tmp",
+    "elapsed_seconds": 87.838,
+    "all_passed": true,
+    "volatile_power_loss_simulation": {
+      "total_persistence_syscalls_traced": 246,
+      "crash_images_evaluated": 492,
+      "crash_images_booted_and_verified": 19,
+      "post_crash_checkpoint_restores_verified": 8,
+      "committed_milestones_verified": 3
+    },
+    "real_kernel_tmpfs_enospc": {
+      "supported": false,
+      "reason": "unshare: cannot open /proc/self/uid_map: Read-only file system"
+    },
+    "boundary_fault_cases": [
+      {
+        "case": "B1_short_write_aborts_cleanly_preserving_prior_save",
+        "passed": true
+      },
+      {
+        "case": "B2_file_fsync_eio_preserves_existing_auto_and_aborts_scripted_manual",
+        "passed": true
+      },
+      {
+        "case": "B3_pre_rename_directory_fsync_failure_never_suppressed",
+        "passed": true
+      },
+      {
+        "case": "B4a_rename_failure_aborts_cleanly_with_zero_staging_leak",
+        "passed": true
+      },
+      {
+        "case": "B4b_post_rename_dir_fsync_failure_is_indeterminate_and_fails_closed",
+        "passed": true
+      },
+      {
+        "case": "B5a_backward_seek_revision_abort_preserves_session_state_and_rev",
+        "passed": true
+      },
+      {
+        "case": "B5b_revision_post_replace_dir_fsync_latches_indeterminate_stop",
+        "passed": true
+      },
+      {
+        "case": "B6_seal_key_damaged_replacement_preserves_file_on_prepublish_fault",
+        "passed": true
+      },
+      {
+        "case": "B7_subprocess_sigkill_at_notification_boundary_recovers_cleanly",
+        "passed": true
+      },
+      {
+        "case": "B8_aborted_initial_rev0_rolls_back_marker_keeping_storage_fresh",
+        "passed": true
+      },
+      {
+        "case": "B9_cp1_m01_retry_after_parent_fsync_failure_resyncs_ancestor",
+        "passed": true
+      },
+      {
+        "case": "B10_cp1_m02_sigkill_mid_auto_rotation_restores_prev_backup",
+        "passed": true
+      },
+      {
+        "case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing",
+        "passed": true
+      }
+    ]
+  },
+  "concurrency": {
+    "suite": "Control-P1 CP1-B & CP1-D Inter-Process Mutual Exclusion Harness",
+    "backing_filesystem": "default_tmp",
+    "elapsed_seconds": 125.847,
+    "all_passed": true,
+    "concurrency_cases": [
+      {
+        "case": "C1_simultaneous_2_process_boot_fresh_storage",
+        "passed": true
+      },
+      {
+        "case": "C2_zero_storage_diff_for_locked_contender_and_mvp_stop_mode",
+        "passed": true
+      },
+      {
+        "case": "C3_three_process_startup_maintenance_contention",
+        "passed": true
+      },
+      {
+        "case": "C4_C5_multi_process_contention_during_revision_save_and_restore",
+        "passed": true
+      },
+      {
+        "case": "C6_sigkill_lock_release_and_immediate_takeover_without_rev_reuse",
+        "passed": true
+      },
+      {
+        "case": "C7_execv_restart_handoff_race_maintains_single_writer",
+        "passed": true
+      },
+      {
+        "case": "C8_symlink_relative_aliases_dangling_link_and_external_dir_swap",
+        "passed": true
+      }
+    ]
+  },
+  "state": {
+    "routes": {
+      "core": "Optimized",
+      "phase2": "Optimized"
+    },
+    "counts": {
+      "transitions": 130,
+      "manual_restored": 37,
+      "scripted_restored": 3,
+      "scripted_sparse_rev_restored": 1,
+      "auto_verified": 63,
+      "negative_mutations_refused": 6,
+      "healthy_revision_restarts_verified": 1,
+      "revision_fail_closed_verified": 4
+    },
+    "failures": [],
+    "seconds": 256.6
+  },
+  "publication": {
+    "route": "Optimized",
+    "first_notification_row_used": 334,
+    "cases": {
+      "forward_seek": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "initial_head": 330,
+        "initial_notifications": {
+          "core": 0,
+          "phase2": 0
+        },
+        "during": {
+          "worker_head": 335,
+          "worker_notifications": {
+            "core": 2,
+            "phase2": 1
+          },
+          "rest_heads": [
+            330,
+            330,
+            330
+          ],
+          "rest_tallies_rows": [
+            330,
+            330,
+            330
+          ],
+          "rest_notifications": [
+            {
+              "core": 0,
+              "phase2": 0
+            },
+            {
+              "core": 0,
+              "phase2": 0
+            },
+            {
+              "core": 0,
+              "phase2": 0
+            }
+          ],
+          "rest_session_unchanged": true,
+          "retained_session_unchanged": true,
+          "ws_message_while_locked": null
+        },
+        "after": {
+          "head": 342,
+          "notifications": {
+            "core": 2,
+            "phase2": 1
+          },
+          "rest_and_websocket_session_equal": true,
+          "rest_and_websocket_records_equal": true,
+          "published_ws_heads": [
+            342
+          ],
+          "retained_session_unchanged": true
+        },
+        "pass": true
+      },
+      "play_batch": {
+        "execution_paths": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "initial_head": 330,
+        "initial_notifications": {
+          "core": 0,
+          "phase2": 0
+        },
+        "during": {
+          "worker_head": 335,
+          "worker_notifications": {
+            "core": 2,
+            "phase2": 1
+          },
+          "rest_heads": [
+            330,
+            330,
+            330
+          ],
+          "rest_tallies_rows": [
+            330,
+            330,
+            330
+          ],
+          "rest_notifications": [
+            {
+              "core": 0,
+              "phase2": 0
+            },
+            {
+              "core": 0,
+              "phase2": 0
+            },
+            {
+              "core": 0,
+              "phase2": 0
+            }
+          ],
+          "rest_session_unchanged": true,
+          "retained_session_unchanged": true,
+          "ws_message_while_locked": null
+        },
+        "after": {
+          "head": 362,
+          "notifications": {
+            "core": 2,
+            "phase2": 1
+          },
+          "rest_and_websocket_session_equal": true,
+          "rest_and_websocket_records_equal": true,
+          "published_ws_heads": [
+            362
+          ],
+          "retained_session_unchanged": true
+        },
+        "pass": true
+      }
+    }
+  },
+  "lease": {
+    "asserted_actual_engine_route": "Optimized",
+    "healthy": {
+      "manual": {
+        "restore_http": 200,
+        "row": 700,
+        "revision": 2,
+        "ws_records": 700,
+        "ws_control_entries": 4,
+        "ws_reset_both_from_zero": true,
+        "stale_actions": {
+          "/api/session/play": 409,
+          "/api/session/pause": 409,
+          "/api/session/speed": 409,
+          "/api/session/seek": 409,
+          "/api/session/comm-loss": 409,
+          "/api/checkpoints": 409
+        }
+      },
+      "scripted": {
+        "restore_http": 200,
+        "row": 360,
+        "revision": 3,
+        "ws_records": 360,
+        "ws_control_entries": 2,
+        "ws_reset_both_from_zero": true,
+        "stale_actions": {
+          "/api/session/play": 409,
+          "/api/session/pause": 409,
+          "/api/session/speed": 409,
+          "/api/session/seek": 409,
+          "/api/session/comm-loss": 409,
+          "/api/checkpoints": 409
+        }
+      }
+    },
+    "locked": {
+      "state": {
+        "healthy": false,
+        "status": "STORAGE_LOCKED",
+        "last_rev": null,
+        "recorded_max_rev": null,
+        "reason": "保存領域 /tmp/cp1-lease-recovery-sdmm_rq5/storage は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。"
+      },
+      "screen": {
+        "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/cp1-lease-recovery-sdmm_rq5/storage は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+        "role": "alert",
+        "integrity": "保存領域 /tmp/cp1-lease-recovery-sdmm_rq5/storage は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+        "locked": [
+          [
+            "シナリオ選択",
+            true
+          ],
+          [
+            "開始 START",
+            true
+          ],
+          [
+            "▶ 再生",
+            true
+          ],
+          [
+            "×1",
+            true
+          ],
+          [
+            "×2",
+            true
+          ],
+          [
+            "×4",
+            true
+          ],
+          [
+            "×8",
+            true
+          ],
+          [
+            "×16",
+            true
+          ],
+          [
+            "×32",
+            true
+          ],
+          [
+            "×64",
+            true
+          ],
+          [
+            "MAX",
+            true
+          ],
+          [
+            "通信途絶 模擬",
+            true
+          ],
+          [
+            "チェックポイント保存",
+            true
+          ],
+          [
+            "バックエンド再起動",
+            true
+          ]
+        ],
+        "restore": [
+          true,
+          true
+        ],
+        "outbound_posts": 0,
+        "browser": "Chrome/156.0.8078.79"
+      },
+      "tree_unchanged": true
+    }
+  },
+  "missing": {
+    "actual_seed_paths": {
+      "core": "Optimized",
+      "phase2": "Optimized"
+    },
+    "startup_steps": [
+      "HEALTHY before recheck",
+      "MISSING"
+    ],
+    "status": {
+      "healthy": false,
+      "status": "MISSING",
+      "last_rev": null,
+      "recorded_max_rev": 1,
+      "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+    },
+    "browser": {
+      "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+      "role": "alert",
+      "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+      "locked": [
+        [
+          "シナリオ選択",
+          true
+        ],
+        [
+          "開始 START",
+          true
+        ],
+        [
+          "▶ 再生",
+          true
+        ],
+        [
+          "×1",
+          true
+        ],
+        [
+          "×2",
+          true
+        ],
+        [
+          "×4",
+          true
+        ],
+        [
+          "×8",
+          true
+        ],
+        [
+          "×16",
+          true
+        ],
+        [
+          "×32",
+          true
+        ],
+        [
+          "×64",
+          true
+        ],
+        [
+          "MAX",
+          true
+        ],
+        [
+          "通信途絶 模擬",
+          true
+        ],
+        [
+          "チェックポイント保存",
+          true
+        ],
+        [
+          "バックエンド再起動",
+          true
+        ]
+      ],
+      "restore": [
+        true,
+        true
+      ],
+      "outbound_posts": 0,
+      "browser": "Chrome/156.0.8078.79"
+    },
+    "same_storage_tree_after_chromium": true
+  },
+  "readonly": {
+    "routes": {
+      "core": "Optimized",
+      "phase2": "Optimized"
+    },
+    "cases": {
+      "healthy_control": {
+        "revision_state": {
+          "healthy": true,
+          "status": "HEALTHY",
+          "last_rev": 0,
+          "recorded_max_rev": 0,
+          "reason": null
+        },
+        "observed_calls": [
+          [
+            "cleanup_temporaries returned",
+            "HEALTHY"
+          ],
+          [
+            "ensure_seal_key",
+            "HEALTHY"
+          ]
+        ],
+        "mutation_responses": {},
+        "tree_changes": {
+          "checkpoints": [
+            {
+              "kind": "directory",
+              "mode": 448,
+              "inode": 6640,
+              "mtime_ns": 1796970590130052174,
+              "bytes": null,
+              "sha256": null
+            },
+            {
+              "kind": "directory",
+              "mode": 448,
+              "inode": 6640,
+              "mtime_ns": 1796970590173909775,
+              "bytes": null,
+              "sha256": null
+            }
+          ],
+          "checkpoints/.normal-r000020-x.staging-audit": [
+            {
+              "kind": "directory",
+              "mode": 448,
+              "inode": 6270,
+              "mtime_ns": 1796970590130052174,
+              "bytes": null,
+              "sha256": null
+            },
+            null
+          ],
+          "checkpoints/.normal-r000020-x.staging-audit/manifest.json": [
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6247,
+              "mtime_ns": 1796970590130202506,
+              "bytes": 3,
+              "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+            },
+            null
+          ],
+          "state": [
+            {
+              "kind": "directory",
+              "mode": 448,
+              "inode": 6276,
+              "mtime_ns": 1796970590130245840,
+              "bytes": null,
+              "sha256": null
+            },
+            {
+              "kind": "directory",
+              "mode": 448,
+              "inode": 6276,
+              "mtime_ns": 1796970590190845472,
+              "bytes": null,
+              "sha256": null
+            }
+          ],
+          "state/.checkpoint-seal.key.audit.tmp": [
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6198,
+              "mtime_ns": 1796970590133362793,
+              "bytes": 7,
+              "sha256": "9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d"
+            },
+            null
+          ],
+          "state/.revision-audit.tmp": [
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6199,
+              "mtime_ns": 1796970590130245840,
+              "bytes": 8,
+              "sha256": "95aebb28195b8d737effe0df18d71d39c8d8ba6569286fd3930fbc9f9767181e"
+            },
+            null
+          ],
+          "state/checkpoint-seal.key": [
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6272,
+              "mtime_ns": 1796970590130052174,
+              "bytes": 16,
+              "sha256": "de6cbae61d2e52f0c1ef376b79d297736bfa0a5cf6dfa05b3ff8cd583f255c62"
+            },
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6198,
+              "mtime_ns": 1796970590185909654,
+              "bytes": 32,
+              "sha256": "10585c694938a8a40e71f4b9c2739f3685e77a1b5998b151348fb4dd43c9833e"
+            }
+          ],
+          "state/checkpoint-seal.key.damaged-4c6667e189e6": [
+            null,
+            {
+              "kind": "file",
+              "mode": 384,
+              "inode": 6272,
+              "mtime_ns": 1796970590130052174,
+              "bytes": 16,
+              "sha256": "de6cbae61d2e52f0c1ef376b79d297736bfa0a5cf6dfa05b3ff8cd583f255c62"
+            }
+          ]
+        },
+        "same_finalized_checkpoints": true
+      },
+      "missing_at_entry": {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "observed_calls": [],
+        "mutation_responses": {
+          "/api/session/start": 409,
+          "/api/checkpoints/normal-r000020-20261211T062949991020Z/restore": 409,
+          "/api/session/play": 409,
+          "/api/session/pause": 409,
+          "/api/session/speed": 409,
+          "/api/session/seek": 409,
+          "/api/session/comm-loss": 409,
+          "/api/checkpoints": 409,
+          "/api/system/restart": 409
+        },
+        "tree_changes": {},
+        "same_finalized_checkpoints": true
+      },
+      "missing_at_second_health_check": {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "observed_calls": [
+          [
+            "fixture: counter removed",
+            "HEALTHY"
+          ],
+          [
+            "cleanup_temporaries returned",
+            "MISSING"
+          ]
+        ],
+        "mutation_responses": {
+          "/api/session/start": 409,
+          "/api/checkpoints/normal-r000020-20261211T062949991020Z/restore": 409,
+          "/api/session/play": 409,
+          "/api/session/pause": 409,
+          "/api/session/speed": 409,
+          "/api/session/seek": 409,
+          "/api/session/comm-loss": 409,
+          "/api/checkpoints": 409,
+          "/api/system/restart": 409
+        },
+        "tree_changes": {},
+        "same_finalized_checkpoints": true
+      }
+    }
+  },
+  "matrix": {
+    "route": "Optimized",
+    "scenarios": {
+      "normal": {
+        "baseline": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 6,
+            "event_decision": 6,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 897,
+            "phase2:OBSERVED_NORMAL": 898,
+            "phase2:OBSERVED_ALARM": 1,
+            "diagnosis:path_a_z:location": 6,
+            "diagnosis:path_b_z:location": 6,
+            "diagnosis:path_a_z:variance": 6,
+            "diagnosis:path_b_z:variance": 6,
+            "diagnosis:path_a_z:coupling": 6,
+            "diagnosis:path_b_z:coupling": 6,
+            "diagnosis:path_a_z:temporal": 6,
+            "diagnosis:path_b_z:temporal": 6,
+            "core:OBSERVED_ALARM": 2
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 899,
+            "phase2: no new whitenings": 899
+          },
+          "observations_sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+        },
+        "candidate": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 6,
+            "event_decision": 6,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 897,
+            "phase2:OBSERVED_NORMAL": 898,
+            "phase2:OBSERVED_ALARM": 1,
+            "diagnosis:path_a_z:location": 6,
+            "diagnosis:path_b_z:location": 6,
+            "diagnosis:path_a_z:variance": 6,
+            "diagnosis:path_b_z:variance": 6,
+            "diagnosis:path_a_z:coupling": 6,
+            "diagnosis:path_b_z:coupling": 6,
+            "diagnosis:path_a_z:temporal": 6,
+            "diagnosis:path_b_z:temporal": 6,
+            "core:OBSERVED_ALARM": 2
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 899,
+            "phase2: no new whitenings": 899
+          },
+          "observations_sha256": "b9718a391af630d8794ea9597c3cc7065decef279b6640803a0bcb354bf0efc3"
+        },
+        "m02_only_differences": {}
+      },
+      "load_switch": {
+        "baseline": {
+          "rows": 1201,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1201,
+            "input": 1200,
+            "tag_window": 1200,
+            "core_returned_coordinates": 1200,
+            "core_status_clock_ledger": 1200,
+            "core_gate1": 1200,
+            "core_gate2": 1200,
+            "phase2_returned_coordinates": 1200,
+            "phase2_status_clock_ledger": 1200,
+            "phase2_gate1": 1200,
+            "phase2_gate2": 1200,
+            "raw_event_count": 1201,
+            "event_retrospective_span": 17,
+            "event_episode": 45,
+            "event_decision": 45,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 1110,
+            "phase2:OBSERVED_NORMAL": 1100,
+            "core:OBSERVED_ALARM": 86,
+            "phase2:OBSERVED_ALARM": 94,
+            "diagnosis:path_a_z:location": 45,
+            "diagnosis:path_b_z:location": 45,
+            "diagnosis:path_a_z:variance": 45,
+            "diagnosis:path_b_z:variance": 45,
+            "diagnosis:path_a_z:coupling": 45,
+            "diagnosis:path_b_z:coupling": 45,
+            "diagnosis:path_a_z:temporal": 45,
+            "diagnosis:path_b_z:temporal": 45,
+            "core:realtime:notify": 8,
+            "phase2:realtime:notify": 9,
+            "core:retrospective:notify": 6,
+            "phase2:retrospective:notify": 9,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+            "core:OBSERVED_UNKNOWN_REGIME": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1168,
+            "phase2: no new whitenings": 1169
+          },
+          "observations_sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+        },
+        "candidate": {
+          "rows": 1201,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1201,
+            "input": 1200,
+            "tag_window": 1200,
+            "core_returned_coordinates": 1200,
+            "core_status_clock_ledger": 1200,
+            "core_gate1": 1200,
+            "core_gate2": 1200,
+            "phase2_returned_coordinates": 1200,
+            "phase2_status_clock_ledger": 1200,
+            "phase2_gate1": 1200,
+            "phase2_gate2": 1200,
+            "raw_event_count": 1201,
+            "event_retrospective_span": 17,
+            "event_episode": 45,
+            "event_decision": 45,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 1110,
+            "phase2:OBSERVED_NORMAL": 1100,
+            "core:OBSERVED_ALARM": 86,
+            "phase2:OBSERVED_ALARM": 94,
+            "diagnosis:path_a_z:location": 45,
+            "diagnosis:path_b_z:location": 45,
+            "diagnosis:path_a_z:variance": 45,
+            "diagnosis:path_b_z:variance": 45,
+            "diagnosis:path_a_z:coupling": 45,
+            "diagnosis:path_b_z:coupling": 45,
+            "diagnosis:path_a_z:temporal": 45,
+            "diagnosis:path_b_z:temporal": 45,
+            "core:realtime:notify": 8,
+            "phase2:realtime:notify": 9,
+            "core:retrospective:notify": 6,
+            "phase2:retrospective:notify": 9,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+            "core:OBSERVED_UNKNOWN_REGIME": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1168,
+            "phase2: no new whitenings": 1169
+          },
+          "observations_sha256": "f2f738e6cf4da74fe034762854fd6ac383fac2bee13afb0301ef3a0078c3124e"
+        },
+        "m02_only_differences": {}
+      },
+      "unknown_tag_hold": {
+        "baseline": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 20,
+            "event_decision": 20,
+            "event_retrospective_span": 31,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 612,
+            "phase2:OBSERVED_NORMAL": 583,
+            "core:OBSERVED_ALARM": 286,
+            "diagnosis:path_a_z:location": 20,
+            "diagnosis:path_b_z:location": 20,
+            "diagnosis:path_a_z:variance": 20,
+            "diagnosis:path_b_z:variance": 20,
+            "diagnosis:path_a_z:coupling": 20,
+            "diagnosis:path_b_z:coupling": 20,
+            "diagnosis:path_a_z:temporal": 20,
+            "diagnosis:path_b_z:temporal": 20,
+            "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 120,
+            "core:OBSERVED_UNKNOWN_REGIME": 1,
+            "phase2:OBSERVED_ALARM": 191,
+            "phase2:realtime:notify": 4,
+            "core:realtime:notify": 3,
+            "phase2:retrospective:notify": 3,
+            "core:retrospective:notify": 2,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 838,
+            "phase2: no new whitenings": 742
+          },
+          "observations_sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+        },
+        "candidate": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 20,
+            "event_decision": 20,
+            "event_retrospective_span": 31,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 612,
+            "phase2:OBSERVED_NORMAL": 583,
+            "core:OBSERVED_ALARM": 286,
+            "diagnosis:path_a_z:location": 20,
+            "diagnosis:path_b_z:location": 20,
+            "diagnosis:path_a_z:variance": 20,
+            "diagnosis:path_b_z:variance": 20,
+            "diagnosis:path_a_z:coupling": 20,
+            "diagnosis:path_b_z:coupling": 20,
+            "diagnosis:path_a_z:temporal": 20,
+            "diagnosis:path_b_z:temporal": 20,
+            "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 120,
+            "core:OBSERVED_UNKNOWN_REGIME": 1,
+            "phase2:OBSERVED_ALARM": 191,
+            "phase2:realtime:notify": 4,
+            "core:realtime:notify": 3,
+            "phase2:retrospective:notify": 3,
+            "core:retrospective:notify": 2,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 838,
+            "phase2: no new whitenings": 742
+          },
+          "observations_sha256": "f1489de879ed444de186399397e7582ee456dec9bdf8b391232feb71a78eee1c"
+        },
+        "m02_only_differences": {}
+      },
+      "structural_deviation": {
+        "baseline": {
+          "rows": 1101,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1101,
+            "input": 1100,
+            "tag_window": 1100,
+            "core_returned_coordinates": 1100,
+            "core_status_clock_ledger": 1100,
+            "core_gate1": 1100,
+            "core_gate2": 1100,
+            "phase2_returned_coordinates": 1100,
+            "phase2_status_clock_ledger": 1100,
+            "phase2_gate1": 1100,
+            "phase2_gate2": 1100,
+            "raw_event_count": 1101,
+            "event_retrospective_span": 4,
+            "event_episode": 114,
+            "event_decision": 114,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 1048,
+            "phase2:OBSERVED_NORMAL": 1007,
+            "core:OBSERVED_UNKNOWN_REGIME": 48,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 92,
+            "diagnosis:path_a_z:location": 114,
+            "diagnosis:path_b_z:location": 114,
+            "diagnosis:path_a_z:variance": 114,
+            "diagnosis:path_b_z:variance": 114,
+            "diagnosis:path_a_z:coupling": 114,
+            "diagnosis:path_b_z:coupling": 114,
+            "diagnosis:path_a_z:temporal": 114,
+            "diagnosis:path_b_z:temporal": 114,
+            "core:realtime:notify": 23,
+            "phase2:realtime:notify": 31,
+            "core:retrospective:notify": 23,
+            "phase2:retrospective:notify": 31,
+            "core:OBSERVED_ALARM": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1097,
+            "phase2: no new whitenings": 1097
+          },
+          "observations_sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+        },
+        "candidate": {
+          "rows": 1101,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1101,
+            "input": 1100,
+            "tag_window": 1100,
+            "core_returned_coordinates": 1100,
+            "core_status_clock_ledger": 1100,
+            "core_gate1": 1100,
+            "core_gate2": 1100,
+            "phase2_returned_coordinates": 1100,
+            "phase2_status_clock_ledger": 1100,
+            "phase2_gate1": 1100,
+            "phase2_gate2": 1100,
+            "raw_event_count": 1101,
+            "event_retrospective_span": 4,
+            "event_episode": 114,
+            "event_decision": 114,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 1048,
+            "phase2:OBSERVED_NORMAL": 1007,
+            "core:OBSERVED_UNKNOWN_REGIME": 48,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 92,
+            "diagnosis:path_a_z:location": 114,
+            "diagnosis:path_b_z:location": 114,
+            "diagnosis:path_a_z:variance": 114,
+            "diagnosis:path_b_z:variance": 114,
+            "diagnosis:path_a_z:coupling": 114,
+            "diagnosis:path_b_z:coupling": 114,
+            "diagnosis:path_a_z:temporal": 114,
+            "diagnosis:path_b_z:temporal": 114,
+            "core:realtime:notify": 23,
+            "phase2:realtime:notify": 31,
+            "core:retrospective:notify": 23,
+            "phase2:retrospective:notify": 31,
+            "core:OBSERVED_ALARM": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1097,
+            "phase2: no new whitenings": 1097
+          },
+          "observations_sha256": "ab1beaa87b87d24d4069a66710b1ada8a9a90aa676cb22bac005c8152c90c73c"
+        },
+        "m02_only_differences": {}
+      },
+      "comm_loss": {
+        "baseline": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 843,
+            "tag_window": 843,
+            "core_returned_coordinates": 843,
+            "core_status_clock_ledger": 843,
+            "core_gate1": 843,
+            "core_gate2": 843,
+            "phase2_returned_coordinates": 843,
+            "phase2_status_clock_ledger": 843,
+            "phase2_gate1": 843,
+            "phase2_gate2": 843,
+            "raw_event_count": 901,
+            "event_episode": 8,
+            "event_decision": 8,
+            "lost_not_observed": 57,
+            "event_comm_loss": 18,
+            "finite_end": 1,
+            "incident_groups": 1,
+            "incident_events": 6
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 3,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 3,
+            "core:OBSERVED_NORMAL": 838,
+            "phase2:OBSERVED_NORMAL": 838,
+            "core:OBSERVED_ALARM": 2,
+            "diagnosis:path_a_z:location": 8,
+            "diagnosis:path_b_z:location": 8,
+            "diagnosis:path_a_z:variance": 8,
+            "diagnosis:path_b_z:variance": 8,
+            "diagnosis:path_a_z:coupling": 8,
+            "diagnosis:path_b_z:coupling": 8,
+            "diagnosis:path_a_z:temporal": 8,
+            "diagnosis:path_b_z:temporal": 8,
+            "phase2:OBSERVED_ALARM": 2
+          },
+          "incidents": {
+            "preprocessor": 2,
+            "core": 2,
+            "phase2": 2
+          },
+          "B_C_count_evidence": {
+            "core: no new whitenings": 840,
+            "phase2: no new whitenings": 840
+          },
+          "observations_sha256": "e7a1177124b9af95038a1839bdf88b76c123e84fb70c72247483c4de24211167"
+        },
+        "candidate": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 843,
+            "tag_window": 843,
+            "core_returned_coordinates": 843,
+            "core_status_clock_ledger": 843,
+            "core_gate1": 843,
+            "core_gate2": 843,
+            "phase2_returned_coordinates": 843,
+            "phase2_status_clock_ledger": 843,
+            "phase2_gate1": 843,
+            "phase2_gate2": 843,
+            "raw_event_count": 901,
+            "event_episode": 8,
+            "event_decision": 8,
+            "lost_not_observed": 57,
+            "event_comm_loss": 18,
+            "finite_end": 1,
+            "incident_groups": 1,
+            "incident_events": 6
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 3,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 3,
+            "core:OBSERVED_NORMAL": 838,
+            "phase2:OBSERVED_NORMAL": 838,
+            "core:OBSERVED_ALARM": 2,
+            "diagnosis:path_a_z:location": 8,
+            "diagnosis:path_b_z:location": 8,
+            "diagnosis:path_a_z:variance": 8,
+            "diagnosis:path_b_z:variance": 8,
+            "diagnosis:path_a_z:coupling": 8,
+            "diagnosis:path_b_z:coupling": 8,
+            "diagnosis:path_a_z:temporal": 8,
+            "diagnosis:path_b_z:temporal": 8,
+            "phase2:OBSERVED_ALARM": 2
+          },
+          "incidents": {
+            "preprocessor": 2,
+            "core": 2,
+            "phase2": 2
+          },
+          "B_C_count_evidence": {
+            "core: no new whitenings": 840,
+            "phase2: no new whitenings": 840
+          },
+          "observations_sha256": "b401577f4dfe9e4a4395d60a1a2ffd2cc8ebcfc555e07d65056c0455ae8ec374"
+        },
+        "m02_only_differences": {
+          "basis_added": 18,
+          "estimate_flag_corrected": 4
+        }
+      },
+      "checkpoint_restart": {
+        "baseline": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 25,
+            "event_decision": 25,
+            "event_retrospective_span": 15,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 809,
+            "phase2:OBSERVED_NORMAL": 800,
+            "core:OBSERVED_ALARM": 90,
+            "diagnosis:path_a_z:location": 25,
+            "diagnosis:path_b_z:location": 25,
+            "diagnosis:path_a_z:variance": 25,
+            "diagnosis:path_b_z:variance": 25,
+            "diagnosis:path_a_z:coupling": 25,
+            "diagnosis:path_b_z:coupling": 25,
+            "diagnosis:path_a_z:temporal": 25,
+            "diagnosis:path_b_z:temporal": 25,
+            "phase2:OBSERVED_ALARM": 94,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+            "core:realtime:notify": 4,
+            "phase2:realtime:notify": 4,
+            "core:retrospective:notify": 3,
+            "phase2:retrospective:notify": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 869,
+            "phase2: no new whitenings": 868
+          },
+          "observations_sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+        },
+        "candidate": {
+          "rows": 901,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 901,
+            "input": 900,
+            "tag_window": 900,
+            "core_returned_coordinates": 900,
+            "core_status_clock_ledger": 900,
+            "core_gate1": 900,
+            "core_gate2": 900,
+            "phase2_returned_coordinates": 900,
+            "phase2_status_clock_ledger": 900,
+            "phase2_gate1": 900,
+            "phase2_gate2": 900,
+            "raw_event_count": 901,
+            "event_episode": 25,
+            "event_decision": 25,
+            "event_retrospective_span": 15,
+            "finite_end": 1,
+            "incident_groups": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 1,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 1,
+            "core:OBSERVED_NORMAL": 809,
+            "phase2:OBSERVED_NORMAL": 800,
+            "core:OBSERVED_ALARM": 90,
+            "diagnosis:path_a_z:location": 25,
+            "diagnosis:path_b_z:location": 25,
+            "diagnosis:path_a_z:variance": 25,
+            "diagnosis:path_b_z:variance": 25,
+            "diagnosis:path_a_z:coupling": 25,
+            "diagnosis:path_b_z:coupling": 25,
+            "diagnosis:path_a_z:temporal": 25,
+            "diagnosis:path_b_z:temporal": 25,
+            "phase2:OBSERVED_ALARM": 94,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 5,
+            "core:realtime:notify": 4,
+            "phase2:realtime:notify": 4,
+            "core:retrospective:notify": 3,
+            "phase2:retrospective:notify": 3
+          },
+          "incidents": {},
+          "B_C_count_evidence": {
+            "core: no new whitenings": 869,
+            "phase2: no new whitenings": 868
+          },
+          "observations_sha256": "b76769689bf8215511515c628f628033ac5b011ba2a00b76e5af4b9a714b740c"
+        },
+        "m02_only_differences": {}
+      },
+      "full_tour": {
+        "baseline": {
+          "rows": 1801,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1801,
+            "input": 1760,
+            "tag_window": 1760,
+            "core_returned_coordinates": 1760,
+            "core_status_clock_ledger": 1760,
+            "core_gate1": 1760,
+            "core_gate2": 1760,
+            "phase2_returned_coordinates": 1760,
+            "phase2_status_clock_ledger": 1760,
+            "phase2_gate1": 1760,
+            "phase2_gate2": 1760,
+            "raw_event_count": 1801,
+            "event_episode": 128,
+            "event_decision": 128,
+            "event_retrospective_span": 36,
+            "lost_not_observed": 40,
+            "event_comm_loss": 12,
+            "finite_end": 1,
+            "incident_groups": 1,
+            "incident_events": 3
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 2,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 2,
+            "core:OBSERVED_NORMAL": 1442,
+            "phase2:OBSERVED_NORMAL": 1373,
+            "core:OBSERVED_ALARM": 261,
+            "diagnosis:path_a_z:location": 128,
+            "diagnosis:path_b_z:location": 128,
+            "diagnosis:path_a_z:variance": 128,
+            "diagnosis:path_b_z:variance": 128,
+            "diagnosis:path_a_z:coupling": 128,
+            "diagnosis:path_b_z:coupling": 128,
+            "diagnosis:path_a_z:temporal": 128,
+            "diagnosis:path_b_z:temporal": 128,
+            "phase2:OBSERVED_ALARM": 211,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 84,
+            "core:realtime:notify": 24,
+            "phase2:realtime:notify": 31,
+            "core:retrospective:notify": 24,
+            "phase2:retrospective:notify": 27,
+            "core:OBSERVED_UNKNOWN_REGIME": 55,
+            "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 90
+          },
+          "incidents": {
+            "preprocessor": 1,
+            "core": 1,
+            "phase2": 1
+          },
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1673,
+            "phase2: no new whitenings": 1587
+          },
+          "observations_sha256": "4b42fe4a479ea85b93b71af7bb73506dbb157ff882e0be8b0d15139dc022c2b9"
+        },
+        "candidate": {
+          "rows": 1801,
+          "checks": {
+            "finite_end_length": 1,
+            "boundaries": 1,
+            "actual_route": 2,
+            "eligible_route": 2,
+            "fitted_fingerprint": 2,
+            "ordered_identity": 1801,
+            "input": 1760,
+            "tag_window": 1760,
+            "core_returned_coordinates": 1760,
+            "core_status_clock_ledger": 1760,
+            "core_gate1": 1760,
+            "core_gate2": 1760,
+            "phase2_returned_coordinates": 1760,
+            "phase2_status_clock_ledger": 1760,
+            "phase2_gate1": 1760,
+            "phase2_gate2": 1760,
+            "raw_event_count": 1801,
+            "event_episode": 128,
+            "event_decision": 128,
+            "event_retrospective_span": 36,
+            "lost_not_observed": 40,
+            "event_comm_loss": 12,
+            "finite_end": 1,
+            "incident_groups": 1,
+            "incident_events": 3
+          },
+          "mismatches": {},
+          "first_mismatch": {},
+          "observations": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 2,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 2,
+            "core:OBSERVED_NORMAL": 1442,
+            "phase2:OBSERVED_NORMAL": 1373,
+            "core:OBSERVED_ALARM": 261,
+            "diagnosis:path_a_z:location": 128,
+            "diagnosis:path_b_z:location": 128,
+            "diagnosis:path_a_z:variance": 128,
+            "diagnosis:path_b_z:variance": 128,
+            "diagnosis:path_a_z:coupling": 128,
+            "diagnosis:path_b_z:coupling": 128,
+            "diagnosis:path_a_z:temporal": 128,
+            "diagnosis:path_b_z:temporal": 128,
+            "phase2:OBSERVED_ALARM": 211,
+            "phase2:OBSERVED_UNKNOWN_REGIME": 84,
+            "core:realtime:notify": 24,
+            "phase2:realtime:notify": 31,
+            "core:retrospective:notify": 24,
+            "phase2:retrospective:notify": 27,
+            "core:OBSERVED_UNKNOWN_REGIME": 55,
+            "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 90
+          },
+          "incidents": {
+            "preprocessor": 1,
+            "core": 1,
+            "phase2": 1
+          },
+          "B_C_count_evidence": {
+            "core: no new whitenings": 1673,
+            "phase2: no new whitenings": 1587
+          },
+          "observations_sha256": "c7568f1e028f1eb3b3d01679b7a80e2cd7606064240b106091d6865b16c146b3"
+        },
+        "m02_only_differences": {
+          "basis_added": 12,
+          "estimate_flag_corrected": 2
+        }
+      }
+    },
+    "stage2": [
+      {
+        "scenario": "checkpoint_restart",
+        "engine": "core",
+        "row": 640,
+        "valid_index": 639,
+        "ratio_hex": "0x1.48527b98a783ap+0",
+        "retrospective_spans": 1,
+        "stage1_ratio": 1.3197190876054312,
+        "stage2_ratio": 1.2825085876170434,
+        "realtime_ratio": 1.3197190876054312,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 2,
+        "dominant_sensor": 2,
+        "dominant_sign": 1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      },
+      {
+        "scenario": "checkpoint_restart",
+        "engine": "phase2",
+        "row": 640,
+        "valid_index": 639,
+        "ratio_hex": "0x1.4664ea8616c3ap+0",
+        "retrospective_spans": 1,
+        "stage1_ratio": 1.3224519116170141,
+        "stage2_ratio": 1.2749773576131376,
+        "realtime_ratio": 1.3224519116170141,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 2,
+        "dominant_sensor": 2,
+        "dominant_sign": 1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      },
+      {
+        "scenario": "full_tour",
+        "engine": "phase2",
+        "row": 432,
+        "valid_index": 431,
+        "ratio_hex": "0x1.1b297fa10ab6bp+0",
+        "retrospective_spans": 1,
+        "stage1_ratio": 0.7422420675826268,
+        "stage2_ratio": 1.1061019676369266,
+        "realtime_ratio": 1.1061019676369266,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 2,
+        "dominant_sensor": 2,
+        "dominant_sign": 1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      },
+      {
+        "scenario": "full_tour",
+        "engine": "core",
+        "row": 672,
+        "valid_index": 671,
+        "ratio_hex": "0x1.4e3cecea6c5fep+2",
+        "retrospective_spans": 1,
+        "stage1_ratio": 1.7288700727765853,
+        "stage2_ratio": 5.222468594483415,
+        "realtime_ratio": 5.222468594483415,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 0,
+        "dominant_sensor": 1,
+        "dominant_sign": 1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      },
+      {
+        "scenario": "full_tour",
+        "engine": "core",
+        "row": 1561,
+        "valid_index": 1519,
+        "ratio_hex": "0x1.3556076ff4933p+0",
+        "retrospective_spans": 1,
+        "stage1_ratio": 1.070908619718453,
+        "stage2_ratio": 1.2083439491585295,
+        "realtime_ratio": 1.2083439491585295,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 2,
+        "dominant_sensor": 2,
+        "dominant_sign": -1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      },
+      {
+        "scenario": "full_tour",
+        "engine": "phase2",
+        "row": 1571,
+        "valid_index": 1439,
+        "ratio_hex": "0x1.360f503be0392p+0",
+        "retrospective_spans": 1,
+        "stage1_ratio": 0.9562324223841698,
+        "stage2_ratio": 1.2111711641484573,
+        "realtime_ratio": 1.2111711641484573,
+        "flagged": true,
+        "stage2_flagged": true,
+        "audit_flagged": true,
+        "stabilized_regime": 2,
+        "dominant_sensor": 2,
+        "dominant_sign": -1,
+        "stage2_evaluations": 0,
+        "audit_evaluations": 0
+      }
+    ]
+  },
+  "chromium": {
+    "browser": "Chrome/156.0.8078.79",
+    "route": "Optimized",
+    "stage2": [
+      {
+        "scenario": "checkpoint_restart",
+        "row": 640,
+        "engine": "core",
+        "ratios": [
+          "1.320",
+          "1.283",
+          "1.320"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 5 · 返却 row 634 · DEVIATION",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "4.82",
+            "location_norm: z = 4.817097018318571",
+            1
+          ],
+          [
+            "5.06",
+            "location_max: z = 5.0588185254375135",
+            2
+          ],
+          [
+            "-1.09",
+            "variance_frob: z = -1.093228738540987",
+            1
+          ],
+          [
+            "5.08",
+            "variance_element_peak: z = 5.083707346076991",
+            2
+          ],
+          [
+            "6.75",
+            "coupling_frob: z = 6.752698079734582",
+            1
+          ],
+          [
+            "1.49",
+            "coupling_pair_peak: z = 1.4863581364614515",
+            2
+          ],
+          [
+            "4.32",
+            "temporal_peak: z = 4.323999223279382",
+            1
+          ],
+          [
+            "5.06",
+            "temporal_roughness_peak: z = 5.062669234286655",
+            2
+          ]
+        ],
+        "incidents": [],
+        "notification_returns": [
+          "row 634",
+          "row 634",
+          "row 558",
+          "row 502",
+          "row 390",
+          "row 390",
+          "row 390",
+          "row 334",
+          "row 334",
+          "row 334"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 640 — 各パネルは row 640 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "77.43",
+          "373.97",
+          "60.52",
+          "2.44",
+          "58.47",
+          "63.39"
+        ],
+        "transition_tally": "41 / 0"
+      },
+      {
+        "scenario": "checkpoint_restart",
+        "row": 640,
+        "engine": "phase2",
+        "ratios": [
+          "1.322",
+          "1.275",
+          "1.322"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 2 · 返却 row 634 · DEVIATION",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "2.74",
+            "location_norm: z = 2.741537121914194",
+            1
+          ],
+          [
+            "3.22",
+            "location_max: z = 3.220441826000643",
+            2
+          ],
+          [
+            "-2.00",
+            "variance_frob: z = -2.00419319324254",
+            1
+          ],
+          [
+            "4.72",
+            "variance_element_peak: z = 4.716374163487761",
+            2
+          ],
+          [
+            "3.80",
+            "coupling_frob: z = 3.800007120521045",
+            1
+          ],
+          [
+            "-2.61",
+            "coupling_cov_frob: z = -2.6118992521656006",
+            2
+          ],
+          [
+            "3.66",
+            "temporal_peak: z = 3.661979491833944",
+            1
+          ],
+          [
+            "4.98",
+            "temporal_roughness_peak: z = 4.984436792355623",
+            2
+          ]
+        ],
+        "incidents": [],
+        "notification_returns": [
+          "row 634",
+          "row 634",
+          "row 558",
+          "row 502",
+          "row 390",
+          "row 390",
+          "row 390",
+          "row 334",
+          "row 334",
+          "row 334"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 640 — 各パネルは row 640 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "77.43",
+          "373.97",
+          "60.52",
+          "2.44",
+          "58.47",
+          "63.39"
+        ],
+        "transition_tally": "41 / 0"
+      },
+      {
+        "scenario": "full_tour",
+        "row": 432,
+        "engine": "phase2",
+        "ratios": [
+          "0.742",
+          "1.106",
+          "1.106"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 5 · 返却 row 410 · CONSISTENT",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "-0.54",
+            "location_norm: z = -0.5446012642956711",
+            1
+          ],
+          [
+            "-0.77",
+            "location_norm: z = -0.7671039393556859",
+            2
+          ],
+          [
+            "-0.76",
+            "variance_max: z = -0.7628464454382899",
+            1
+          ],
+          [
+            "-0.88",
+            "variance_element_peak: z = -0.8766375723562926",
+            2
+          ],
+          [
+            "-0.78",
+            "coupling_max: z = -0.7778236592300013",
+            1
+          ],
+          [
+            "-1.47",
+            "coupling_pair_peak: z = -1.4748977241950514",
+            2
+          ],
+          [
+            "-1.11",
+            "temporal_frob: z = -1.1121546347116242",
+            1
+          ],
+          [
+            "-1.37",
+            "temporal_roughness_peak: z = -1.373680346363267",
+            2
+          ]
+        ],
+        "incidents": [],
+        "notification_returns": [
+          "row 410",
+          "row 400",
+          "row 385",
+          "row 356",
+          "row 344",
+          "row 330",
+          "row 330",
+          "row 330",
+          "row 330",
+          "row 300",
+          "row 274",
+          "row 274",
+          "row 274",
+          "row 274"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 432 — 各パネルは row 432 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "71.17",
+          "362.85",
+          "63.11",
+          "2.38",
+          "55.46",
+          "59.81"
+        ],
+        "transition_tally": "10 / 0"
+      },
+      {
+        "scenario": "full_tour",
+        "row": 672,
+        "engine": "core",
+        "ratios": [
+          "1.729",
+          "5.222",
+          "5.222"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 6 · 返却 row 476 · CONSISTENT",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "1.30",
+            "location_norm: z = 1.2967894924270011",
+            1
+          ],
+          [
+            "2.56",
+            "location_norm: z = 2.56364290537064",
+            2
+          ],
+          [
+            "-1.35",
+            "variance_max: z = -1.3524836241647666",
+            1
+          ],
+          [
+            "1.80",
+            "variance_element_peak: z = 1.8030724980662787",
+            2
+          ],
+          [
+            "3.98",
+            "coupling_frob: z = 3.9751058627666915",
+            1
+          ],
+          [
+            "-1.74",
+            "coupling_cov_frob: z = -1.737955625365484",
+            2
+          ],
+          [
+            "1.84",
+            "temporal_frob: z = 1.8353042599118594",
+            1
+          ],
+          [
+            "1.42",
+            "temporal_roughness_frob: z = 1.4232299792674314",
+            2
+          ]
+        ],
+        "incidents": [],
+        "notification_returns": [
+          "row 532",
+          "row 510",
+          "row 507",
+          "row 476",
+          "row 466",
+          "row 456",
+          "row 454",
+          "row 454",
+          "row 454",
+          "row 441",
+          "row 410",
+          "row 400",
+          "row 385",
+          "row 356",
+          "row 344",
+          "row 330",
+          "row 330",
+          "row 330",
+          "row 330",
+          "row 300",
+          "row 274",
+          "row 274",
+          "row 274",
+          "row 274"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 672 — 各パネルは row 672 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "14.81",
+          "297.02",
+          "49.89",
+          "1.57",
+          "27.73",
+          "24.29"
+        ],
+        "transition_tally": "11 / 0"
+      },
+      {
+        "scenario": "full_tour",
+        "row": 1561,
+        "engine": "core",
+        "ratios": [
+          "1.071",
+          "1.208",
+          "1.208"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 26 · 返却 row 1534 · DEVIATION",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "0.16",
+            "location_norm: z = 0.16291658718149166",
+            1
+          ],
+          [
+            "0.34",
+            "location_max: z = 0.33585729102853784",
+            2
+          ],
+          [
+            "-1.79",
+            "variance_frob: z = -1.7947801575228826",
+            1
+          ],
+          [
+            "3.61",
+            "variance_element_peak: z = 3.6128196860706283",
+            2
+          ],
+          [
+            "0.30",
+            "coupling_frob: z = 0.3041192543362815",
+            1
+          ],
+          [
+            "2.15",
+            "coupling_pair_peak: z = 2.1501233380746285",
+            2
+          ],
+          [
+            "3.92",
+            "temporal_peak: z = 3.9165664665987534",
+            1
+          ],
+          [
+            "4.24",
+            "temporal_roughness_peak: z = 4.2400962807660845",
+            2
+          ]
+        ],
+        "incidents": [
+          "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+          "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+          "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+        ],
+        "notification_returns": [
+          "row 1534",
+          "row 1534",
+          "row 1534",
+          "row 1440",
+          "row 1440",
+          "row 1384",
+          "row 1384",
+          "row 1358",
+          "row 1358",
+          "row 1351",
+          "row 1350",
+          "row 1340",
+          "row 1340",
+          "row 1327",
+          "row 1327",
+          "row 1323",
+          "row 1319",
+          "row 1319",
+          "row 1305",
+          "row 1302",
+          "row 1302",
+          "row 1296",
+          "row 1295",
+          "row 1294",
+          "row 1287",
+          "row 1286",
+          "row 1284",
+          "row 1284",
+          "row 1282",
+          "row 1274",
+          "row 1271",
+          "row 1271",
+          "row 1270",
+          "row 1270",
+          "row 1267",
+          "row 1263",
+          "row 1263",
+          "row 1249",
+          "row 1240",
+          "row 1231",
+          "row 1230",
+          "row 1226",
+          "row 1226",
+          "row 1226",
+          "row 1218",
+          "row 1217",
+          "row 1214",
+          "row 1214",
+          "row 1208",
+          "row 1198",
+          "row 1193",
+          "row 1185",
+          "row 1175",
+          "row 1170",
+          "row 1170",
+          "row 1161",
+          "row 1156",
+          "row 1152",
+          "row 1142",
+          "row 1137",
+          "row 1137",
+          "row 1137",
+          "row 1132",
+          "row 1129",
+          "row 1119",
+          "row 1100"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 1561 — 各パネルは row 1561 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "73.69",
+          "368.53",
+          "59.89",
+          "2.35",
+          "57.05",
+          "61.18"
+        ],
+        "transition_tally": "41 / 164"
+      },
+      {
+        "scenario": "full_tour",
+        "row": 1571,
+        "engine": "phase2",
+        "ratios": [
+          "0.956",
+          "1.211",
+          "1.211"
+        ],
+        "judgment": "判定あり · true",
+        "audit": "判定 true",
+        "work": "0 / 0 フレーム",
+        "diagnosis": "EP 36 · 返却 row 1569 · CONSISTENT",
+        "diag_headers": [
+          "AXIS",
+          "PATH A z|z|最大成分 · 符号付き",
+          "PATH B z|z|最大成分 · 符号付き",
+          "逸脱成分"
+        ],
+        "diag_cells": [
+          [
+            "2.36",
+            "location_norm: z = 2.357854394884907",
+            1
+          ],
+          [
+            "2.18",
+            "location_norm: z = 2.1765748553916904",
+            2
+          ],
+          [
+            "-1.14",
+            "variance_max: z = -1.141298844100336",
+            1
+          ],
+          [
+            "-1.41",
+            "variance_max: z = -1.413363617596134",
+            2
+          ],
+          [
+            "-1.31",
+            "coupling_frob: z = -1.3055833177203364",
+            1
+          ],
+          [
+            "1.82",
+            "coupling_pair_peak: z = 1.823161144657035",
+            2
+          ],
+          [
+            "-0.41",
+            "temporal_peak: z = -0.4066480048167851",
+            1
+          ],
+          [
+            "0.49",
+            "temporal_roughness_peak: z = 0.48585403337623256",
+            2
+          ]
+        ],
+        "incidents": [
+          "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+          "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+          "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+        ],
+        "notification_returns": [
+          "row 1570",
+          "row 1569",
+          "row 1534",
+          "row 1534",
+          "row 1534",
+          "row 1440",
+          "row 1440",
+          "row 1384",
+          "row 1384",
+          "row 1358",
+          "row 1358",
+          "row 1351",
+          "row 1350",
+          "row 1340",
+          "row 1340",
+          "row 1327",
+          "row 1327",
+          "row 1323",
+          "row 1319",
+          "row 1319",
+          "row 1305",
+          "row 1302",
+          "row 1302",
+          "row 1296",
+          "row 1295",
+          "row 1294",
+          "row 1287",
+          "row 1286",
+          "row 1284",
+          "row 1284",
+          "row 1282",
+          "row 1274",
+          "row 1271",
+          "row 1271",
+          "row 1270",
+          "row 1270",
+          "row 1267",
+          "row 1263",
+          "row 1263",
+          "row 1249",
+          "row 1240",
+          "row 1231",
+          "row 1230",
+          "row 1226",
+          "row 1226",
+          "row 1226",
+          "row 1218",
+          "row 1217",
+          "row 1214",
+          "row 1214",
+          "row 1208",
+          "row 1198",
+          "row 1193",
+          "row 1185",
+          "row 1175",
+          "row 1170",
+          "row 1170",
+          "row 1161",
+          "row 1156",
+          "row 1152",
+          "row 1142",
+          "row 1137",
+          "row 1137",
+          "row 1137",
+          "row 1132",
+          "row 1129",
+          "row 1119",
+          "row 1100"
+        ],
+        "statuses": [
+          "逸脱検知"
+        ],
+        "header": "INSPECT row 1571 — 各パネルは row 1571 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+        "stale": null,
+        "history_panels": 0,
+        "wave": [
+          "71.44",
+          "361.62",
+          "59.61",
+          "2.39",
+          "55.32",
+          "58.70"
+        ],
+        "transition_tally": "41 / 170"
+      }
+    ],
+    "scenarios": {
+      "normal": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "zero": {
+          "ratios": [
+            "0.000",
+            "0.000",
+            "0.000"
+          ],
+          "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+          "audit": "判定 false",
+          "work": "0 / 0 フレーム",
+          "diagnosis": null,
+          "diag_headers": [
+            "AXIS",
+            "PATH A z|z|最大成分 · 符号付き",
+            "PATH B z|z|最大成分 · 符号付き",
+            "逸脱成分"
+          ],
+          "diag_cells": [],
+          "incidents": [],
+          "notification_returns": [],
+          "statuses": [
+            "観測正常",
+            "観測正常"
+          ],
+          "header": "INSPECT row 18 — 各パネルは row 18 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+          "stale": null,
+          "history_panels": 0,
+          "wave": [
+            "70.06",
+            "359.96",
+            "59.44",
+            "2.35",
+            "55.08",
+            "58.26"
+          ],
+          "transition_tally": "0 / 0"
+        }
+      },
+      "load_switch": {
+        "rows": 1201,
+        "websocket_matches_rest": true,
+        "early_inspect_transition_tally": "0 / 0",
+        "actual_alarm_frames_through_row_3": 0
+      },
+      "unknown_tag_hold": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "terminal_notification": 900
+      },
+      "structural_deviation": {
+        "rows": 1101,
+        "websocket_matches_rest": true,
+        "diagnosis": {
+          "row421": null,
+          "row428": "EP 0 · 返却 row 428 · DEVIATION",
+          "axis_cells": [
+            [
+              "0.54",
+              "location_norm: z = 0.5379196573218873",
+              1
+            ],
+            [
+              "-0.56",
+              "location_norm: z = -0.5643023831858318",
+              2
+            ],
+            [
+              "-2.64",
+              "variance_frob: z = -2.6440552706214575",
+              1
+            ],
+            [
+              "0.65",
+              "variance_max: z = 0.6480422571755744",
+              2
+            ],
+            [
+              "2.80",
+              "coupling_frob: z = 2.8021889257784536",
+              1
+            ],
+            [
+              "7.34",
+              "coupling_pair_peak: z = 7.342386932350666",
+              2
+            ],
+            [
+              "0.85",
+              "temporal_frob: z = 0.8471284713591904",
+              1
+            ],
+            [
+              "0.35",
+              "temporal_roughness_peak: z = 0.35171523448997827",
+              2
+            ]
+          ]
+        }
+      },
+      "comm_loss": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "incident": {
+          "row315": [
+            "preprocessor · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+            "core · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+            "phase2 · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧"
+          ],
+          "row345": [
+            "preprocessor · rows 303–345 · 46 s · 欠落 45 (frame ID 差分) · 復旧確認 @row 345",
+            "core · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345",
+            "phase2 · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345"
+          ]
+        },
+        "full_identifier_at_1280": {
+          "tooltip": "完全値をコピー: synthetic:comm_loss:seed1105",
+          "copied": "synthetic:comm_loss:seed1105"
+        }
+      },
+      "checkpoint_restart": {
+        "rows": 901,
+        "websocket_matches_rest": true
+      },
+      "full_tour": {
+        "rows": 1801,
+        "websocket_matches_rest": true,
+        "disconnected": {
+          "ratios": [
+            "0.032",
+            "0.000",
+            "0.032"
+          ],
+          "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+          "audit": "判定 false",
+          "work": "0 / 0 フレーム",
+          "diagnosis": "EP 37 · 返却 row 1579 · CONSISTENT",
+          "diag_headers": [
+            "AXIS",
+            "PATH A z|z|最大成分 · 符号付き",
+            "PATH B z|z|最大成分 · 符号付き",
+            "逸脱成分"
+          ],
+          "diag_cells": [
+            [
+              "2.06",
+              "location_norm: z = 2.0559311230429187",
+              1
+            ],
+            [
+              "2.50",
+              "location_max: z = 2.495087023402177",
+              2
+            ],
+            [
+              "-1.08",
+              "variance_max: z = -1.0816892079583131",
+              1
+            ],
+            [
+              "-1.37",
+              "variance_max: z = -1.3741237126691532",
+              2
+            ],
+            [
+              "1.16",
+              "coupling_max: z = 1.1632764991174895",
+              1
+            ],
+            [
+              "-0.45",
+              "coupling_fisher_frob: z = -0.45141157304497304",
+              2
+            ],
+            [
+              "1.29",
+              "temporal_frob: z = 1.2944551666098658",
+              1
+            ],
+            [
+              "1.47",
+              "temporal_roughness_peak: z = 1.472068983036654",
+              2
+            ]
+          ],
+          "incidents": [
+            "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+            "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+            "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+          ],
+          "notification_returns": [
+            "row 1626",
+            "row 1625",
+            "row 1590",
+            "row 1590",
+            "row 1579",
+            "row 1570",
+            "row 1569",
+            "row 1534",
+            "row 1534",
+            "row 1534",
+            "row 1440",
+            "row 1440",
+            "row 1384",
+            "row 1384",
+            "row 1358",
+            "row 1358",
+            "row 1351",
+            "row 1350",
+            "row 1340",
+            "row 1340",
+            "row 1327",
+            "row 1327",
+            "row 1323",
+            "row 1319",
+            "row 1319",
+            "row 1305",
+            "row 1302",
+            "row 1302",
+            "row 1296",
+            "row 1295",
+            "row 1294",
+            "row 1287",
+            "row 1286",
+            "row 1284",
+            "row 1284",
+            "row 1282",
+            "row 1274",
+            "row 1271",
+            "row 1271",
+            "row 1270",
+            "row 1270",
+            "row 1267",
+            "row 1263",
+            "row 1263",
+            "row 1249",
+            "row 1240",
+            "row 1231",
+            "row 1230",
+            "row 1226",
+            "row 1226",
+            "row 1226",
+            "row 1218",
+            "row 1217",
+            "row 1214",
+            "row 1214",
+            "row 1208",
+            "row 1198",
+            "row 1193",
+            "row 1185",
+            "row 1175",
+            "row 1170",
+            "row 1170",
+            "row 1161",
+            "row 1156",
+            "row 1152",
+            "row 1142",
+            "row 1137",
+            "row 1137",
+            "row 1137",
+            "row 1132",
+            "row 1129"
+          ],
+          "statuses": [
+            "接続断"
+          ],
+          "header": null,
+          "stale": "接続断 — 表示は履歴（最終受信 row 1800 · 返却 2026-12-11 06:34:32Z）。現在の設備状態ではありません",
+          "history_panels": 7,
+          "wave": [
+            "70.80",
+            "363.28",
+            "59.69",
+            "2.49",
+            "55.75",
+            "59.17"
+          ],
+          "transition_tally": "41 / 170"
+        }
+      }
+    },
+    "errors": []
+  },
+  "backend": {
+    "passed": 123,
+    "failed": 0,
+    "exit_code": 0
+  }
+}

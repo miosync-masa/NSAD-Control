@@ -1,0 +1,194 @@
+{
+  "candidate": "1d57e7673878fdfcb3ea5af00e0d177afc6e1302",
+  "candidate_pr": "https://github.com/miosync-masa/NSAD-Control/pull/14",
+  "previous_audit": {
+    "commit": "92b8b07c015a348f7e9748563d44bda3ed563c11",
+    "url": "https://github.com/miosync-masa/NSAD-Control/pull/15",
+    "candidate": "66ab19528746f91662449ac80ccab3125ceaabba"
+  },
+  "verdict": "NO-GO",
+  "scope": "Control-P1; previous MVP approval remains in effect",
+  "findings": [
+    {
+      "id": "CP1-R01",
+      "severity": "Major",
+      "invariants": [
+        "I-10",
+        "I-15"
+      ],
+      "probe": "cold_restart_after_root_parent_error",
+      "observed": "A new process returns 200 without fsync of the previously unsynced storage parent. A single missing root-entry loss model makes restore return 400."
+    },
+    {
+      "id": "CP1-R02",
+      "severity": "Major",
+      "invariants": [
+        "I-10"
+      ],
+      "probe": "contender_during_unresolved_publication",
+      "observed": "A STORAGE_LOCKED process exposes a pending rename in both public lists. Restore is 409. Owner receives EIO and quarantines the entry."
+    }
+  ],
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "linux": "6.18.64",
+    "python": "3.13.18",
+    "thread_counts": {
+      "OPENBLAS_NUM_THREADS": 1,
+      "OMP_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1
+    },
+    "primary_test_storage": "overlayfs",
+    "additional_test_storage": "64 MiB dedicated Docker tmpfs",
+    "kernel_enospc_storage": "6 MiB dedicated Docker tmpfs",
+    "test_container_image_id": "sha256:fc433adf148d2ac0f7880a71d2b0e6a3dcbe8789ffe2f357012577277cad6a64",
+    "independent_ext4": "NOT RUN (no mounted ext4 available in selected workspace)",
+    "physical_power_cut": "NOT RUN",
+    "provenance": {
+      "installed": true,
+      "distribution": "lambda3-detector",
+      "version": "0.1.1",
+      "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+      "pin": {
+        "source_repository": "https://github.com/miosync-masa/NSAD",
+        "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+        "source_label": "P1 integrated and independently approved source",
+        "frozen_tag": "v5.2.3",
+        "frozen_tag_commit": "e00697c0b26bf0e66d32d7fd9341b113a2f557b3",
+        "distribution": "lambda3-detector",
+        "version": "0.1.1",
+        "wheel_filename": "lambda3_detector-0.1.1-py3-none-any.whl",
+        "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+      },
+      "wheel_sha256_matches_pin": true,
+      "installed_files": {
+        "files_checked": 84,
+        "files_mismatched": 0,
+        "files_missing": 0,
+        "verified": true
+      },
+      "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+      "source_commit_basis": "declared by deploy/nsad_pin.json and bound to the wheel SHA-256",
+      "status": "VERIFIED"
+    }
+  },
+  "candidate_ci": {
+    "url": "https://github.com/miosync-masa/NSAD-Control/actions/runs/48725667088",
+    "backend": "SUCCESS",
+    "frontend": "SUCCESS"
+  },
+  "global_checks": {
+    "dependency_check": "PASS",
+    "frontend_tests_passed": 7,
+    "frontend_build": "PASS",
+    "ruff_ci_cwd": "PASS",
+    "ruff_repository_cwd_baseline_i001": 11,
+    "ruff_repository_cwd_candidate_i001": 11,
+    "frozen_wheel_archive_sha256_verified": true,
+    "unchanged_frozen_inputs": [
+      "pin",
+      "requirements",
+      "observer",
+      "provenance",
+      "frontend",
+      "MVP tests",
+      "previous audit evidence"
+    ]
+  },
+  "routes": {
+    "Standard": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "raw": "evidence-standard.json",
+      "original_majors": {
+        "CP1-M01": "PASS",
+        "CP1-M02": "PASS",
+        "CP1-M03": "PASS"
+      },
+      "current_blockers": {
+        "CP1-R01": "FAIL (overlayfs and tmpfs)",
+        "CP1-R02": "FAIL (overlayfs and tmpfs)"
+      },
+      "fault_cases_passed": 13,
+      "process_concurrency_cases_passed": 7,
+      "volatile_power_loss_simulation": {
+        "total_persistence_syscalls_traced": 246,
+        "crash_images_evaluated": 492,
+        "crash_images_booted_and_verified": 19,
+        "post_crash_checkpoint_restores_verified": 8,
+        "committed_milestones_verified": 3
+      },
+      "real_kernel_enospc": "PASS",
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "stop_screens": "PASS"
+      },
+      "backend": {
+        "passed": 123,
+        "failed": 0,
+        "exit_code": 0
+      }
+    },
+    "Optimized": {
+      "execution_paths": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "raw": "evidence-optimized.json",
+      "original_majors": {
+        "CP1-M01": "PASS",
+        "CP1-M02": "PASS",
+        "CP1-M03": "PASS"
+      },
+      "current_blockers": {
+        "CP1-R01": "FAIL (overlayfs and tmpfs)",
+        "CP1-R02": "FAIL (overlayfs and tmpfs)"
+      },
+      "fault_cases_passed": 13,
+      "process_concurrency_cases_passed": 7,
+      "volatile_power_loss_simulation": {
+        "total_persistence_syscalls_traced": 246,
+        "crash_images_evaluated": 492,
+        "crash_images_booted_and_verified": 19,
+        "post_crash_checkpoint_restores_verified": 8,
+        "committed_milestones_verified": 3
+      },
+      "real_kernel_enospc": "PASS",
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "stop_screens": "PASS"
+      },
+      "backend": {
+        "passed": 123,
+        "failed": 0,
+        "exit_code": 0
+      }
+    }
+  }
+}
