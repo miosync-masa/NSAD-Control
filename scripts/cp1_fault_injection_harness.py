@@ -312,6 +312,8 @@ def _run_volatile_crash_simulation(work_root: Path) -> dict[str, Any]:
     fd_to_path: dict[int, Path] = {}
 
     def sync_tree_files_if_inside(directory: Path) -> None:
+        if model._rel_parts(directory) is None:
+            return
         if directory.is_dir():
             model.on_mkdir(directory)
             for child in directory.iterdir():
@@ -1127,6 +1129,166 @@ with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("
         persistence.fsync_dir_strict = real_dir_fsync_p
         ck.fsync_dir_strict = real_dir_fsync_ck
     results.append({"case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing", "passed": True})
+
+    # --- Case B12 (CP1-R01): SIGKILL after mkdir(storage) + EIO on fsync(storage.parent) syncs parent in new owner ---
+    r01_parent = work_root / "b12_cp1_r01_root_parent_sync"
+    r01_parent.mkdir(parents=True, exist_ok=True)
+    r01_storage = r01_parent / "storage"
+    r01_worker = """
+import errno, os, signal, sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+from nsad_control.app import create_app
+
+parent = Path(sys.argv[2])
+storage = parent / "storage"
+real_sync = os.fsync
+
+def fail_root_parent(fd: int) -> None:
+    target = Path(os.readlink(f"/proc/self/fd/{fd}"))
+    if target == parent and storage.is_dir():
+        raise OSError(errno.EIO, "injected EIO on fsync(storage.parent)")
+    real_sync(fd)
+
+with patch("os.fsync", fail_root_parent), TestClient(
+    create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)
+) as api:
+    st = api.get("/api/session").json()["revision_state"]
+    assert st["status"] == "INVALID_STORAGE_ROOT"
+os.kill(os.getpid(), signal.SIGKILL)
+"""
+    proc_r01 = subprocess.run(
+        [sys.executable, "-c", r01_worker, str(BACKEND_DIR), str(r01_parent)],
+        capture_output=True,
+        text=True,
+        timeout=90,
+        check=False,
+    )
+    assert proc_r01.returncode == -signal.SIGKILL
+    assert r01_storage.is_dir()
+
+    # Sub-case (a): while fsync(storage.parent) STILL fails with EIO, new owner fails closed (STORAGE_IO_ERROR, 409)
+    real_dir_fsync_p = persistence.fsync_dir_strict
+    real_dir_fsync_ck = ck.fsync_dir_strict
+
+    def fail_parent_eio(path: Path) -> None:
+        if Path(os.path.abspath(path)) == Path(os.path.abspath(r01_parent)):
+            raise OSError(errno.EIO, "persistent EIO on storage.parent")
+        real_dir_fsync_p(path)
+
+    persistence.fsync_dir_strict = fail_parent_eio
+    ck.fsync_dir_strict = fail_parent_eio
+    try:
+        with _http_client(r01_storage) as blocked_r01:
+            rev_r01 = blocked_r01.get("/api/system").json()["revision_state"]
+            assert rev_r01["healthy"] is False and rev_r01["status"] == "STORAGE_IO_ERROR"
+            assert blocked_r01.post("/api/session/start", json={"scenario": "normal"}).status_code == 409
+            assert blocked_r01.get("/api/checkpoints").json()["checkpoints"] == []
+    finally:
+        persistence.fsync_dir_strict = real_dir_fsync_p
+        ck.fsync_dir_strict = real_dir_fsync_ck
+
+    # Sub-case (b): once EIO clears, new owner fsyncs storage.parent BEFORE acknowledging save 200
+    r01_synced: list[Path] = []
+
+    def trace_r01_fsync(path: Path) -> None:
+        real_dir_fsync_p(path)
+        r01_synced.append(Path(os.path.abspath(path)))
+
+    persistence.fsync_dir_strict = trace_r01_fsync
+    ck.fsync_dir_strict = trace_r01_fsync
+    try:
+        with _http_client(r01_storage) as recovered_r01:
+            assert recovered_r01.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+            save_r01 = recovered_r01.post("/api/checkpoints", json={})
+            assert save_r01.status_code == 200
+            r01_ckpt = save_r01.json()["checkpoint_id"]
+    finally:
+        persistence.fsync_dir_strict = real_dir_fsync_p
+        ck.fsync_dir_strict = real_dir_fsync_ck
+
+    assert Path(os.path.abspath(r01_parent)) in r01_synced, "new owner did not fsync storage.parent!"
+    with _http_client(r01_storage) as verify_r01:
+        assert verify_r01.post(f"/api/checkpoints/{r01_ckpt}/restore").status_code == 200
+    results.append({"case": "B12_cp1_r01_cold_restart_resyncs_storage_parent_before_save_ack", "passed": True})
+
+    # --- Case B13 (CP1-R02): Competing STORAGE_LOCKED process never lists un-fsynced pending checkpoint ---
+    r02_storage = work_root / "b13_cp1_r02_contender_unresolved_publication"
+    r02_contender_out = work_root / "b13_contender.json"
+    r02_contender_code = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+from nsad_control.app import create_app
+
+storage = Path(sys.argv[2])
+out_file = Path(sys.argv[3])
+with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as api:
+    st = api.get("/api/session").json()
+    direct = api.get("/api/checkpoints").json()
+    restores = {
+        c["checkpoint_id"]: api.post(f"/api/checkpoints/{c['checkpoint_id']}/restore", json={}).status_code
+        for c in direct["checkpoints"]
+    }
+    out_file.write_text(json.dumps({
+        "status": st["revision_state"]["status"],
+        "listed_rest": [c["checkpoint_id"] for c in direct["checkpoints"]],
+        "listed_status": [c["checkpoint_id"] for c in st["checkpoints"]],
+        "restores": restores,
+    }), encoding="utf-8")
+"""
+    with _http_client(r02_storage) as owner_r02:
+        assert owner_r02.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        first_r02 = owner_r02.post("/api/checkpoints", json={}).json()["checkpoint_id"]
+        ckpts_root = r02_storage / "checkpoints"
+        real_ck_fsync_dir = ck._fsync_dir
+        contender_obs: dict[str, Any] = {}
+
+        def intercept_post_rename_fsync(directory: Path) -> None:
+            if Path(os.path.abspath(directory)) == Path(os.path.abspath(ckpts_root)) and not contender_obs:
+                visible_names = sorted(p.name for p in ckpts_root.iterdir() if not p.name.startswith("."))
+                pending_names = [n for n in visible_names if n != first_r02]
+                if pending_names:
+                    sub = subprocess.run(
+                        [
+                            sys.executable,
+                            "-c",
+                            r02_contender_code,
+                            str(BACKEND_DIR),
+                            str(r02_storage),
+                            str(r02_contender_out),
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=90,
+                        check=False,
+                    )
+                    assert sub.returncode == 0, sub.stderr
+                    contender_obs.update(
+                        pending=pending_names[0],
+                        **json.loads(r02_contender_out.read_text(encoding="utf-8")),
+                    )
+                    raise OSError(errno.EIO, "injected post-rename parent fsync EIO after contender read")
+            real_ck_fsync_dir(directory)
+
+        ck._fsync_dir = intercept_post_rename_fsync
+        try:
+            assert owner_r02.post("/api/session/seek", json={"row": 15}).status_code == 200
+            rej_r02 = owner_r02.post("/api/checkpoints", json={})
+            assert rej_r02.status_code == 409
+        finally:
+            ck._fsync_dir = real_ck_fsync_dir
+
+        assert contender_obs["status"] == "STORAGE_LOCKED"
+        assert contender_obs["listed_rest"] == [first_r02]
+        assert contender_obs["listed_status"] == [first_r02]
+        assert contender_obs["pending"] not in contender_obs["listed_rest"]
+        assert contender_obs["restores"] == {first_r02: 409}
+        assert [c["checkpoint_id"] for c in owner_r02.get("/api/checkpoints").json()["checkpoints"]] == [first_r02]
+    results.append({"case": "B13_cp1_r02_contender_never_lists_unfsynced_pending_checkpoint", "passed": True})
 
     return results
 

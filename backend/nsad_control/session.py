@@ -30,8 +30,10 @@ from .checkpoints import (
     SESSION_FILES,
     CheckpointRejected,
     ensure_seal_key,
+    is_published_checkpoint,
     is_staging_name,
     read_manifest,
+    read_published_checkpoint_ids,
     require_runtime_identity,
     seal_key,
     seal_manifest,
@@ -163,6 +165,8 @@ def _storage_has_prior_activity(storage: Path) -> bool:
     if (state_dir / ".revision-initialized").exists():
         return True
     if state_dir.is_dir() and any(state_dir.glob(".revision-*.tmp")):
+        return True
+    if read_published_checkpoint_ids(storage):
         return True
     checkpoints_root = storage / "checkpoints"
     if checkpoints_root.is_dir() and any(
@@ -864,7 +868,7 @@ class Session:
         if is_staging_name(checkpoint_id):
             raise CheckpointRejected("an unfinished save cannot be restored")
         directory = child_dir(storage / "checkpoints", checkpoint_id)
-        if is_indeterminate_path(directory):
+        if is_indeterminate_path(directory) or not is_published_checkpoint(storage, checkpoint_id):
             raise CheckpointRejected("checkpoint persistence outcome is indeterminate and cannot be restored")
         if not directory.is_dir():
             raise CheckpointRejected(f"no checkpoint {checkpoint_id!r} in trusted storage")
@@ -1192,15 +1196,25 @@ def _valid_outages(raw: list, rows: int, scenario: Scenario) -> list[list[Any]]:
 
 
 def list_checkpoints(storage: Path) -> list[dict]:
-    """Checkpoints in trusted local storage whose manifests are complete, newest first.
+    """Checkpoints in trusted local storage whose publication durability was confirmed, newest first.
 
-    Listing checks the manifest only; the full acceptance runs on restore.
+    Listing checks durable publication confirmation (``state/published-checkpoints.json``)
+    and manifest validity; the full acceptance runs on restore.
     """
+    published_ids = read_published_checkpoint_ids(storage)
+    if not published_ids:
+        return []
     root = storage / "checkpoints"
     found = []
-    if root.is_dir():
+    if root.is_dir() and not root.is_symlink():
         for directory in root.iterdir():
-            if not directory.is_dir() or is_staging_name(directory.name) or is_indeterminate_path(directory):
+            if (
+                not directory.is_dir()
+                or directory.is_symlink()
+                or is_staging_name(directory.name)
+                or directory.name not in published_ids
+                or is_indeterminate_path(directory)
+            ):
                 continue
             try:
                 manifest = read_manifest(directory)

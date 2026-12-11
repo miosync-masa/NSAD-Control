@@ -50,14 +50,16 @@ Control-P1 では、これらを個別の例外捕捉ではなく **永続化ト
 | **未完了（`ABORTED`）** | `PersistenceAbortedError`（`OSError` 派生） | 祖先 `fsync`・ステージング書込・短い書込・ファイル `fsync`・ステージングディレクトリ `fsync`・`rename` 自体の失敗（**公開名前変更の成立前**） | 一致（最終名は未作成または旧確定値のまま無傷） | 一時ファイル／ステージングを除去。既存の確定保存・旧リビジョン・稼働セッションを一切破壊しない（Failure Isolation）。手動保存は HTTP 503、付随保存（`scripted` / `auto`）は `checkpoint_save_failed` / `auto_checkpoint_failed` を記録してストリーム整合を維持（D-22 / I-8.4） |
 | **結果不確定（`INDETERMINATE`）** | `PersistenceIndeterminateError`（`RevisionStateError` 派生；付随保存の `except OSError` による誤捕捉・継続を防ぐため意図的に `OSError` 非派生） | `rename` / `replace` / `link` が VFS 上で成功した**後**、親ディレクトリ `fsync`（または旧バックアップ退避後の確定 `fsync`）が失敗 | **乖離の可能性あり**（稼働中 VFS には新エントリが見えるが、電源断後に残るか消失するか不確定） | **確定成功として通知しない**。当該チェックポイントを不確定集合に隔離して現プロセスの公開一覧（`GET /api/checkpoints`・`status.checkpoints`）へ掲載せず、`checkpoint_saved` を記録せず、ランナーを即座に **`PERSISTENCE_INDETERMINATE` フェイルクローズ停止状態**へラッチして以後の全変更操作を HTTP 409 で拒否する |
 
-> **電源断後およびプロセス再起動後の収束性（CP1-M03 対応）**：ステージング内の全ファイル `fsync`・ステージングディレクトリ `fsync`・先行する `revision.json`（$\ge r$）および `checkpoint-seal.key` の確定は、すべて `os.rename(staging, final)` **より前**に完了している。
+> **電源断後・プロセス再起動後・非所有競合読取時の収束性（CP1-M03 / CP1-R01 / CP1-R02 対応）**：ステージング内の全ファイル `fsync`・ステージングディレクトリ `fsync`・先行する `revision.json`（$\ge r$）および `checkpoint-seal.key` の確定は、すべて `os.rename(staging, final)` **より前**に完了している。
 > - 実際に電源断が起きた場合、再起動後のディスク状態は「`final` が存在しない」か「全メンバー・HMAC 封印・発番下限が揃った正規保存として存在する」の二択に収束する。
-> - OS カーネルが継続稼働したまま前プロセスが `INDETERMINATE` 停止または `SIGKILL` 終了した場合、新たに排他リースを取得した次プロセスは**公開一覧の構築（`list_checkpoints`）およびリクエスト受付より前**に `reconcile_storage_durability(storage)` を実行し、`storage`・`state/`・各チェックポイント内の全通常ファイルとディレクトリ・`checkpoints/`・`sessions/*/auto/` すべてに `os.fsync` を実行して耐久性を再確定する。起動時の再確定 `fsync` が失敗した場合は `STORAGE_IO_ERROR`（HTTP 409）へフェイルクローズ停止し、未確定チェックポイントを一切公開しない（`checkpoints = []`）。
+> - **保存領域ルート親エントリのプロセス間引き継ぎ（`CP1-R01`）**：前プロセスが `os.mkdir(storage)` 直後の `fsync(storage.parent)` で失敗・終了して空の `storage/` が VFS に残った場合でも、`ensure_durable_dir(..., boundary=storage)` および新所有者の起動時 `sync_storage_ancestors(storage)` が `storage.parent`（および同一マウント上の読み取り可能な上位祖先）を必ず `fsync` してから発番・保存成功を返す。親同期の失敗が継続する間は `STORAGE_IO_ERROR`（HTTP 409）で停止し未確定保存を公開しない。
+> - **非所有プロセス（`STORAGE_LOCKED`／停止状態）からの未確定保存の隔離（`CP1-R02`）**：`os.rename(staging, checkpoints/<id>)` 成立から `fsync_dir_strict(checkpoints/)` 完了までの間（または `fsync` 失敗後）、VFS 上には `<id>` が存在するが耐久化は未確定である。所有者は `fsync_dir_strict(checkpoints/)` が成功した**後にのみ**確定公開台帳 `state/published-checkpoints.json` を原子的置換＋`fsync_dir_strict(state/)` で更新し、`list_checkpoints(storage)` および `Session.restore` は当該台帳に記録された ID のみを公開・受理対象とする。これにより、保存領域へ一切書き込まない `STORAGE_LOCKED` 競合プロセスや停止状態プロセスも、耐久化未確認の保存を `GET /api/checkpoints` や `GET /api/session` に掲載しない。
+> - **新所有者の起動時耐久性再確定（`CP1-M03`）**：OS カーネルが継続稼働したまま前プロセスが `INDETERMINATE` 停止または `SIGKILL` 終了した場合、新たに排他リースを取得した健全な次プロセスは**公開一覧の構築（`list_checkpoints`）およびリクエスト受付より前**に `reconcile_storage_durability(storage)` を実行し、`storage.parent`・`storage`・`state/`・各チェックポイント内の全通常ファイルとディレクトリ・`checkpoints/`・`sessions/*/auto/` すべてに `os.fsync` を実行したうえで、完全性と同期が確認された公開チェックポイント集合で `state/published-checkpoints.json` を再確定する。起動時の再確定 `fsync` が失敗した場合は `STORAGE_IO_ERROR`（HTTP 409）へフェイルクローズ停止し、未確定チェックポイントを一切公開しない（`checkpoints = []`）。
 
 ### 2.3 永続化対象別の厳密手順
 
 1. **封印鍵（`state/checkpoint-seal.key`）**：
-   - `ensure_durable_dir(storage / "state", boundary=storage)`
+   - `ensure_durable_dir(storage / "state", boundary=storage)`（`storage.parent`・`storage`・`state` を順に `fsync`）
    - `state/.checkpoint-seal.key.<uuid>.tmp` を `0600`（`O_WRONLY | O_CREAT | O_EXCL`）で作成し、32 バイト全量書込検証 → `os.fsync(fd)` → `os.close(fd)`。**一時鍵が完全に永続化されるまで既存の破損鍵には一切触れない。**
    - 既存鍵が無い場合：`os.link(tmp, key_path)` → `os.unlink(tmp)` → `fsync_dir_strict(state_dir)`。
    - 既存鍵が破損（非通常ファイルまたは 32 バイト以外）の場合：既存鍵が通常ファイルなら `os.link(key_path, damaged_path)` で退避リンクを作成したうえで `os.replace(tmp, key_path)` により最終名を単一原子操作で新 32 バイト鍵へ置換（通常ファイル以外の場合は退避移動直後に `os.replace`）し、`fsync_dir_strict(state_dir)` を実行する。最終名が空や欠損になる瞬間を作らない。
@@ -67,8 +69,8 @@ Control-P1 では、これらを個別の例外捕捉ではなく **永続化ト
    - `state/.revision-<pid>-<uuid>.tmp` に `{"last_rev": candidate}` を全量書込検証 → `os.fsync(fd)` → `os.close(fd)` → `os.replace(tmp, revision.json)` → `fsync_dir_strict(state_dir)`。
    - **`fsync_dir_strict(state_dir)` が成功した後にのみ** メモリ上の `self.value = candidate` を更新し呼び出し元へ返す。
    - `Session.seek`（後方シーク）では、`self.host`・`self.records`・`self.next_row` を変更する**前**に新しいリビジョンの永続化を完了させる。
-3. **公開チェックポイント（`checkpoints/<id>/`：`manual` / `scripted`）**：
-   - 封印鍵の確定 → `ensure_durable_dir(storage / "checkpoints", boundary=storage)`（`storage` および `checkpoints` の双方を毎回 `fsync`）→ `.staging-<uuid>` 作成 → `ObservationHost.save` 4 ファイル＋`timeline.jsonl`＋`control.jsonl`＋HMAC 封印済み `manifest.json` 書込 → ステージング内全通常ファイルのサイズ検証と `fsync_file_strict` → `fsync_dir_strict(staging)` → `os.rename(staging, final)` → `fsync_dir_strict(checkpoints_dir)` → 成功後にのみ `checkpoint_saved` ログ追記と公開一覧更新。
+3. **公開チェックポイントと確定公開台帳（`checkpoints/<id>/` ＋ `state/published-checkpoints.json`：`manual` / `scripted`）**：
+   - 封印鍵の確定 → `ensure_durable_dir(storage / "checkpoints", boundary=storage)`（`storage.parent`・`storage`・`checkpoints` を毎回 `fsync`）→ `.staging-<uuid>` 作成 → `ObservationHost.save` 4 ファイル＋`timeline.jsonl`＋`control.jsonl`＋HMAC 封印済み `manifest.json` 書込 → ステージング内全通常ファイルのサイズ検証と `fsync_file_strict` → `fsync_dir_strict(staging)` → `os.rename(staging, final)` → `fsync_dir_strict(checkpoints_dir)` → **`record_published_checkpoint`（`state/published-checkpoints.json` の一時書込＋`fsync`＋`os.replace`＋`fsync_dir_strict(state_dir)`）** → 成功後にのみ `checkpoint_saved` ログ追記と公開一覧更新。
 4. **内部自動チェックポイントと退避版の非破壊復旧（`sessions/<session_id>/auto/<row:08d>/`：`auto` — CP1-M02 対応）**：
    - `Session.__init__` では空の `sessions/<id>` を先行作成しない（拒否された復元がディスクを変更しないことを保証）。
    - `_save_auto` 実行時に `ensure_durable_dir(auto_root, boundary=storage)` → `.staging-<uuid>` に 4 ファイル＋封印済み `manifest.json` を書込 → 全ファイル `fsync_file_strict` → `fsync_dir_strict(staging)`。

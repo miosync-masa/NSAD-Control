@@ -206,6 +206,89 @@ def test_refused_restore_creates_zero_directories_in_storage(storage):
             manifest_path.write_text(original_raw, encoding="utf-8")
 
 
+def test_cp1_r01_reconcile_syncs_existing_storage_parent_and_fails_closed_on_parent_eio(tmp_path, monkeypatch):
+    """CP1-R01 / I-10 / I-15: when empty storage/ already exists in VFS after an interrupted root
+    creation, a new owner must fsync storage.parent before accepting operations, and fail closed if
+    storage.parent fsync continues to fail."""
+    from fastapi.testclient import TestClient
+
+    parent = tmp_path / "unsynced_parent"
+    parent.mkdir()
+    storage_root = parent / "storage"
+    storage_root.mkdir(mode=0o700)
+
+    real_fsync_dir = persistence.fsync_dir_strict
+
+    def fail_parent(path: Path) -> None:
+        if Path(os.path.abspath(path)) == Path(os.path.abspath(parent)):
+            raise OSError(errno.EIO, "persistent storage.parent fsync EIO")
+        real_fsync_dir(path)
+
+    monkeypatch.setattr(persistence, "fsync_dir_strict", fail_parent)
+    monkeypatch.setattr(ck, "fsync_dir_strict", fail_parent)
+    with TestClient(create_app(storage_root), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as stopped:
+        rev_state = stopped.get("/api/system").json()["revision_state"]
+        assert rev_state["healthy"] is False and rev_state["status"] == "STORAGE_IO_ERROR"
+        assert stopped.post("/api/session/start", json={"scenario": "normal"}).status_code == 409
+    monkeypatch.undo()
+
+    synced: list[Path] = []
+
+    def record_fsync(path: Path) -> None:
+        real_fsync_dir(path)
+        synced.append(Path(os.path.abspath(path)))
+
+    monkeypatch.setattr(persistence, "fsync_dir_strict", record_fsync)
+    monkeypatch.setattr(ck, "fsync_dir_strict", record_fsync)
+    with TestClient(create_app(storage_root), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as active:
+        assert Path(os.path.abspath(parent)) in synced
+        assert active.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        assert active.post("/api/checkpoints", json={}).status_code == 200
+
+
+def test_cp1_r02_non_owning_locked_reader_never_lists_unfsynced_renamed_checkpoint(storage, monkeypatch):
+    """CP1-R02 / I-10: between os.rename(staging, final) and parent fsync completion, a STORAGE_LOCKED
+    reader must not include the pending checkpoint in GET /api/checkpoints or GET /api/session."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        first_id = owner.post("/api/checkpoints", json={}).json()["checkpoint_id"]
+        ckpts_dir = storage / "checkpoints"
+        real_ck_fsync = ck._fsync_dir
+        observed: dict[str, object] = {}
+
+        def pause_before_parent_fsync(directory: Path) -> None:
+            if Path(os.path.abspath(directory)) == Path(os.path.abspath(ckpts_dir)) and not observed:
+                pending = [p.name for p in ckpts_dir.iterdir() if not p.name.startswith(".") and p.name != first_id]
+                if pending:
+                    with TestClient(
+                        create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)
+                    ) as contender:
+                        st = contender.get("/api/session").json()
+                        direct = contender.get("/api/checkpoints").json()
+                        observed["status"] = st["revision_state"]["status"]
+                        observed["rest"] = [c["checkpoint_id"] for c in direct["checkpoints"]]
+                        observed["session_ckpts"] = [c["checkpoint_id"] for c in st["checkpoints"]]
+                        observed["pending"] = pending[0]
+                        observed["restore_pending"] = contender.post(
+                            f"/api/checkpoints/{pending[0]}/restore", json={}
+                        ).status_code
+                    raise OSError(errno.EIO, "injected post-rename parent fsync EIO")
+            real_ck_fsync(directory)
+
+        monkeypatch.setattr(ck, "_fsync_dir", pause_before_parent_fsync)
+        assert owner.post("/api/session/seek", json={"row": 12}).status_code == 200
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        monkeypatch.undo()
+
+        assert observed["status"] == "STORAGE_LOCKED"
+        assert observed["rest"] == [first_id]
+        assert observed["session_ckpts"] == [first_id]
+        assert observed["restore_pending"] == 409
+        assert [c["checkpoint_id"] for c in owner.get("/api/checkpoints").json()["checkpoints"]] == [first_id]
+
+
 def test_full_cp1_fault_injection_and_volatile_power_loss_harness():
     """Executes the full CP1-D persistence fault-injection & volatile-cache power-loss crash harness."""
     harness = _load_harness()
@@ -213,7 +296,7 @@ def test_full_cp1_fault_injection_and_volatile_power_loss_harness():
     assert report["all_passed"] is True
     assert report["volatile_power_loss_simulation"]["crash_images_evaluated"] >= 40
     assert report["volatile_power_loss_simulation"]["crash_images_booted_and_verified"] >= 10
-    assert len(report["boundary_fault_cases"]) == 13
+    assert len(report["boundary_fault_cases"]) == 15
 
 
 def test_short_write_raises_persistence_aborted_error(tmp_path, monkeypatch):

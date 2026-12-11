@@ -1,7 +1,7 @@
 {
   "suite": "Control-P1 CP1-B & CP1-D Inter-Process Mutual Exclusion Harness",
   "backing_filesystem": "ext4(/overlay/var-lib-disk-mounts)",
-  "elapsed_seconds": 77.02,
+  "elapsed_seconds": 84.868,
   "all_passed": true,
   "concurrency_cases": [
     {

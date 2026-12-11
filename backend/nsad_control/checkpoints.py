@@ -57,6 +57,7 @@ import json
 import os
 import pickle
 import shutil
+import stat
 import uuid
 from collections import Counter, deque
 from collections.abc import Iterator
@@ -75,6 +76,7 @@ from .persistence import (
     fsync_file_strict,
     latch_indeterminate_for_storage,
     mark_indeterminate_path,
+    sync_storage_ancestors,
     write_scope,
 )
 from .provenance import runtime_provenance
@@ -89,6 +91,8 @@ _ENGINE_FILES = {"core.ckpt", "phase2.ckpt"}
 #: Storage-local key of the checkpoint seal (created on first use, owner-only).
 SEAL_KEY_PATH = Path("state") / "checkpoint-seal.key"
 SEAL_ALGORITHM = "hmac-sha256"
+#: Durable catalog of public checkpoints whose post-rename parent fsync succeeded (CP1-R02 / I-10).
+PUBLISHED_CHECKPOINTS_PATH = Path("state") / "published-checkpoints.json"
 #: Engine state formats whose history totals acceptance knows how to read.
 STATE_FORMATS = {"core": "nsad_stateful_streaming_v3", "phase2": "nsad_phase2_context_streaming_v2"}
 
@@ -238,9 +242,11 @@ def transaction(
             if backup is not None:
                 shutil.rmtree(backup, ignore_errors=True)
                 _fsync_dir(final.parent)
+            if boundary is not None and os.path.abspath(final.parent) == os.path.abspath(boundary / "checkpoints"):
+                record_published_checkpoint(boundary, final.name)
         except OSError as exc:
             reason = (
-                f"チェックポイント {final.name} の改名後に親ディレクトリ fsync が失敗したため、"
+                f"チェックポイント {final.name} の改名後に親ディレクトリまたは公開台帳の fsync が失敗したため、"
                 f"永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。"
             )
             mark_indeterminate_path(final)
@@ -257,6 +263,69 @@ def transaction(
                     filename=str(final),
                 ) from exc
         raise
+
+
+def read_published_checkpoint_ids(storage: Path) -> frozenset[str]:
+    """Read-only lookup of checkpoint IDs whose post-rename parent ``fsync`` was confirmed (CP1-R02)."""
+    path = storage / PUBLISHED_CHECKPOINTS_PATH
+    if path.is_symlink():
+        return frozenset()
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return frozenset()
+    if not stat.S_ISREG(st.st_mode):
+        return frozenset()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return frozenset()
+    if not isinstance(payload, dict) or set(payload) != {"published"} or not isinstance(payload["published"], list):
+        return frozenset()
+    items = payload["published"]
+    if not all(isinstance(item, str) and item and not is_staging_name(item) for item in items):
+        return frozenset()
+    return frozenset(items)
+
+
+def is_published_checkpoint(storage: Path, checkpoint_id: str) -> bool:
+    """True iff ``checkpoint_id`` is recorded in the durable publication catalog of ``storage``."""
+    return checkpoint_id in read_published_checkpoint_ids(storage)
+
+
+def _write_published_checkpoint_ids(storage: Path, ids: set[str] | frozenset[str]) -> None:
+    path = storage / PUBLISHED_CHECKPOINTS_PATH
+    ensure_durable_dir(path.parent, boundary=storage, mode=0o700)
+    ordered = sorted(item for item in ids if isinstance(item, str) and item and not is_staging_name(item))
+    encoded = (json.dumps({"published": ordered}, indent=1) + "\n").encode("utf-8")
+    if path.is_file() and not path.is_symlink():
+        try:
+            if path.read_bytes() == encoded:
+                _fsync_file(path)
+                _fsync_dir(path.parent)
+                return
+        except OSError:
+            pass
+    elif path.exists() or path.is_symlink():
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    temporary = create_temp_file_durable(path.parent, f".{path.name}.", encoded, mode=0o600)
+    try:
+        os.replace(temporary, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            temporary.unlink(missing_ok=True)
+        raise
+    _fsync_dir(path.parent)
+
+
+def record_published_checkpoint(storage: Path, checkpoint_id: str) -> None:
+    """Record ``checkpoint_id`` in ``state/published-checkpoints.json`` after parent ``fsync`` succeeds."""
+    current = set(read_published_checkpoint_ids(storage))
+    current.add(checkpoint_id)
+    _write_published_checkpoint_ids(storage, current)
 
 
 def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int:
@@ -336,13 +405,18 @@ def remove_stale_staging(root: Path) -> int:
 
 
 def reconcile_storage_durability(storage: Path) -> None:
-    """Re-establish durable publication across ``storage`` before a new owner lists checkpoints."""
-    ensure_durable_dir(storage, boundary=storage, mode=0o700)
+    """Re-establish durable publication across ``storage`` (including ``storage.parent``) before listing."""
+    sync_storage_ancestors(storage)
     state_dir = storage / "state"
+    catalog_path = storage / PUBLISHED_CHECKPOINTS_PATH
     if state_dir.is_dir() and not state_dir.is_symlink():
+        for stale_tmp in list(state_dir.glob(f".{catalog_path.name}.*.tmp")):
+            with contextlib.suppress(OSError):
+                stale_tmp.unlink(missing_ok=True)
         _sync_dir_tree_files(state_dir)
     checkpoints_dir = storage / "checkpoints"
-    if checkpoints_dir.is_dir() and not checkpoints_dir.is_symlink():
+    has_checkpoints_dir = checkpoints_dir.is_dir() and not checkpoints_dir.is_symlink()
+    if has_checkpoints_dir:
         reconcile_checkpoint_root(checkpoints_dir, sync_existing=True)
     sessions_dir = storage / "sessions"
     if sessions_dir.is_dir() and not sessions_dir.is_symlink():
@@ -354,6 +428,15 @@ def reconcile_storage_durability(storage: Path) -> None:
                 _fsync_dir(session_dir)
         _fsync_dir(sessions_dir)
     _fsync_dir(storage)
+    if has_checkpoints_dir:
+        intact_public_ids = {
+            entry.name
+            for entry in checkpoints_dir.iterdir()
+            if not is_staging_name(entry.name) and _is_intact_checkpoint_dir(entry, expected_name=entry.name)
+        }
+        _write_published_checkpoint_ids(storage, intact_public_ids)
+    elif catalog_path.exists() or catalog_path.is_symlink():
+        _write_published_checkpoint_ids(storage, set())
 
 
 # ------------------------------------------------------------------- manifest

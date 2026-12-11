@@ -256,11 +256,10 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
 
     missing: list[Path] = []
     cursor = resolved_target
-    stop_at = resolved_boundary.parent if resolved_boundary is not None else None
     while not cursor.exists() and not cursor.is_symlink():
         missing.append(cursor)
         parent = cursor.parent
-        if parent == cursor or (stop_at is not None and cursor == stop_at):
+        if parent == cursor:
             break
         cursor = parent
 
@@ -309,6 +308,8 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
                 if step == resolved_boundary or step.parent == step:
                     break
                 step = step.parent
+            if resolved_boundary.parent != resolved_boundary:
+                rel_levels.append(resolved_boundary.parent)
             chain.extend(reversed(rel_levels))
         else:
             if resolved_target.parent != resolved_target:
@@ -321,6 +322,35 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
     except OSError as exc:
         raise _to_aborted(exc, f"durable directory creation/sync failed for {target}", target) from exc
     return created
+
+
+def sync_storage_ancestors(storage: Path) -> None:
+    """Ensure ``storage`` exists and ``fsync`` ``storage.parent`` plus writable same-mount ancestors top-down."""
+    resolved = Path(os.path.abspath(storage))
+    ensure_durable_dir(resolved, boundary=resolved, mode=0o700)
+    try:
+        storage_dev = os.lstat(resolved).st_dev
+        parent = resolved.parent
+        upper: list[Path] = []
+        cursor = parent.parent if parent != resolved else resolved
+        while cursor != cursor.parent:
+            try:
+                st = os.lstat(cursor)
+            except OSError:
+                break
+            if st.st_dev != storage_dev or not stat.S_ISDIR(st.st_mode):
+                break
+            if not os.access(cursor, os.R_OK | os.W_OK):
+                break
+            upper.append(cursor)
+            cursor = cursor.parent
+        for anc in reversed(upper):
+            _sync_dir_and_clear(anc)
+        if parent != resolved:
+            _sync_dir_and_clear(parent)
+        _sync_dir_and_clear(resolved)
+    except OSError as exc:
+        raise _to_aborted(exc, f"storage root ancestor sync failed for {storage}", storage) from exc
 
 
 # ------------------------------------------------ single-writer storage lease

@@ -1,19 +1,19 @@
 {
   "suite": "Control-P1 CP1-D Persistence & Power-Loss Fault-Injection Harness",
   "backing_filesystem": "ext4(/overlay/var-lib-disk-mounts)",
-  "elapsed_seconds": 74.688,
+  "elapsed_seconds": 95.197,
   "all_passed": true,
   "volatile_power_loss_simulation": {
-    "total_persistence_syscalls_traced": 246,
-    "crash_images_evaluated": 492,
-    "crash_images_booted_and_verified": 19,
-    "post_crash_checkpoint_restores_verified": 8,
+    "total_persistence_syscalls_traced": 298,
+    "crash_images_evaluated": 596,
+    "crash_images_booted_and_verified": 21,
+    "post_crash_checkpoint_restores_verified": 11,
     "committed_milestones_verified": 3
   },
   "real_kernel_tmpfs_enospc": {
     "supported": true,
     "ok": true,
-    "first_checkpoint": "normal-r000025-20261211T052101889718Z",
+    "first_checkpoint": "normal-r000025-20261211T065808896615Z",
     "enospc_status": 503
   },
   "boundary_fault_cases": [
@@ -67,6 +67,14 @@
     },
     {
       "case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing",
+      "passed": true
+    },
+    {
+      "case": "B12_cp1_r01_cold_restart_resyncs_storage_parent_before_save_ack",
+      "passed": true
+    },
+    {
+      "case": "B13_cp1_r02_contender_never_lists_unfsynced_pending_checkpoint",
       "passed": true
     }
   ]
