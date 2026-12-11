@@ -65,12 +65,15 @@ Control-P1 では、これらを個別の例外捕捉ではなく **永続化ト
    - 既存鍵が破損（非通常ファイルまたは 32 バイト以外）の場合：既存鍵が通常ファイルなら `os.link(key_path, damaged_path)` で退避リンクを作成したうえで `os.replace(tmp, key_path)` により最終名を単一原子操作で新 32 バイト鍵へ置換（通常ファイル以外の場合は退避移動直後に `os.replace`）し、`fsync_dir_strict(state_dir)` を実行する。最終名が空や欠損になる瞬間を作らない。
 2. **発番記録（`state/revision.json` ＋ `state/.revision-initialized`）**：
    - `ensure_durable_dir(state_dir, boundary=storage)`
-   - 初回発番（標識未存在）時は一時ファイル書込＋`fsync`＋`os.replace` で `state/.revision-initialized` を作成（もし初回 `revision.json` の `os.replace` 成立前に `ABORTED` となった場合は、まだ一度もリビジョンが発行されていないため標識を取り消して `FRESH` を維持する）。
+   - 初回は `.revision-initialized` に `initializing-control-p1.1` の行を原子的に設置し、`state/` を同期する。これは発番の外部公開前であることを示す。準備用の `.bootstrap-revision-*.tmp` は旧版の発番一時ファイルと区別する。
    - `state/.revision-<pid>-<uuid>.tmp` に `{"last_rev": candidate}` を全量書込検証 → `os.fsync(fd)` → `os.close(fd)` → `os.replace(tmp, revision.json)` → `fsync_dir_strict(state_dir)`。
-   - **`fsync_dir_strict(state_dir)` が成功した後にのみ** メモリ上の `self.value = candidate` を更新し呼び出し元へ返す。
+   - 初回はその後、同じ標識を `initialized` の行へ原子的に置換し、再び `state/` を同期する。必要な同期がすべて成功してからメモリ上の `self.value`、稼働セッション、初回応答を更新する。記録を置換する前に通常のエラーで中断した場合は新設した準備標識の削除を試みる。クラッシュ像に準備標識が残った場合も、矛盾する履歴がなければ排他所有者が再開できる。
+   - `revision.json`・完了標識・保存本体の形式は従来と同じ。`INITIALIZING` の再開には、準備標識を解釈できる Control-P1.1 以降を使用する。完了前に旧実装へ切り替えて同じ領域に発番させる運用は対象外とする。
    - `Session.seek`（後方シーク）では、`self.host`・`self.records`・`self.next_row` を変更する**前**に新しいリビジョンの永続化を完了させる。
 3. **公開チェックポイント（`manual` / `scripted`）**：
    - 封印鍵の確定 → `ensure_durable_dir(storage / "checkpoints", boundary=storage)`（`storage.parent`・`storage`・`checkpoints` を毎回 `fsync`）→ `.staging-<uuid>` 作成 → `ObservationHost.save` 4 ファイル＋`timeline.jsonl`＋`control.jsonl`＋HMAC 封印済み `manifest.json` 書込 → ステージング内全通常ファイルのサイズ検証と `fsync_file_strict` → `fsync_dir_strict(staging)` → `os.rename(staging, final)` → `fsync_dir_strict(checkpoints_dir)` → `record_published_checkpoint`（台帳の一時書込・ファイル同期・原子的置換・`state/` の同期）→ ファイル同期を済ませた `state/checkpoint-list.json` の原子的置換 → `checkpoint_saved` ログ追記。
+   - 稼働中の追加は耐久台帳の ID 集合に対して行う。公開ビューの欠損、破損、旧状態は台帳の入力にしない。稼働中に台帳を失った場合は既存の公開情報から推定せず、保存を中断する。復元前に必要なビュー再構築も健全な所有者が台帳から行う。再構築のみの I/O エラーは 503 とし、台帳と稼働セッションを保持する。
+   - 健全な新所有者は起動時に既存の台帳を保持し、確定名に残った保存を再同期する。台帳未収載の保存を追加するには、マニフェスト、全必須メンバーのサイズと SHA-256、既存鍵での HMAC 封印を検証し、ファイルと親の同期を完了する。これにより旧版や台帳未作成時の中断も扱う。破損台帳は採用せず安全停止する。非所有プロセスは同期済み台帳から設置されたビューのみを参照する。
 4. **内部自動チェックポイントと退避版の非破壊復旧（`sessions/<session_id>/auto/<row:08d>/`：`auto` — CP1-M02 対応）**：
    - `Session.__init__` では空の `sessions/<id>` を先行作成しない（拒否された復元がディスクを変更しないことを保証）。
    - `_save_auto` 実行時に `ensure_durable_dir(auto_root, boundary=storage)` → `.staging-<uuid>` に 4 ファイル＋封印済み `manifest.json` を書込 → 全ファイル `fsync_file_strict` → `fsync_dir_strict(staging)`。
