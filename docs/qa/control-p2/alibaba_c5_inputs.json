@@ -1,0 +1,87 @@
+{
+  "source": {
+    "sha256": "86c128393008dec151c4dd1ecac58d2fc1497c0c538600b364cb7e51fe8ffc83",
+    "bytes": 9478482,
+    "machine_id": "m_384",
+    "expected_parent_archive_sha256": "e73e5a9326669aa079ba20048ddd759383cabe1fe3e58620aa75bd034e2450c6",
+    "parent_verification": "operator-side, not independently measured here"
+  },
+  "archives": {
+    "machine_usage": "3e6ee87fd204bb85b9e234c5c75a5096580fdabc8f085b224033080090753a7a",
+    "batch_task": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6"
+  },
+  "csv_sha256": "b6428aa52594b410ceee30f5b724d3fbda9c7e7baf0f64e7c59e9df6c4545019",
+  "models": {
+    "core.ref": "ba9e6098a19bb219fc9e57753bc16eea0457a539b26d9194416337bd0e50f204",
+    "phase2.ref": "3e83a5cc6ac8cfe2b5b4f5548252a33660fc4b14911c6a38ff38c680bba634c6"
+  },
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "reference_policy": "LONGEST_CONTIGUOUS",
+  "reference": {
+    "reference_rows": 5581,
+    "reference_tag_rows": {
+      "tier1_std_batch|onset_0_30s": 1888,
+      "tier2_high_batch|onset_0_30s": 3690,
+      "tier1_std_batch|steady_active": 3
+    },
+    "reference_first_timestamp": 160600.0,
+    "reference_last_timestamp": 217010.0,
+    "first_source_id": "71787890",
+    "last_source_id": "99221558",
+    "reference_input_rows": 17593
+  },
+  "supported_tags": [
+    "tier1_std_batch|onset_0_30s",
+    "tier2_high_batch|onset_0_30s"
+  ],
+  "evaluation_rows": 34333,
+  "research_crosscheck": {
+    "research_distinct_windows": [
+      {
+        "first_timestamp": 365740,
+        "side": "high"
+      },
+      {
+        "first_timestamp": 375480,
+        "side": "high"
+      },
+      {
+        "first_timestamp": 437520,
+        "side": "high"
+      },
+      {
+        "first_timestamp": 407780,
+        "side": "low"
+      },
+      {
+        "first_timestamp": 416230,
+        "side": "low"
+      },
+      {
+        "first_timestamp": 483310,
+        "side": "low"
+      }
+    ],
+    "total_compared": 60539,
+    "tag_mismatches": 0,
+    "reference": {
+      "tier1_std_batch|onset_0_30s": 1888,
+      "tier2_high_batch|onset_0_30s": 3690,
+      "tier1_std_batch|steady_active": 3
+    },
+    "evaluation": {
+      "tier1_std_batch|onset_0_30s": 18124,
+      "tier2_high_batch|onset_0_30s": 16002,
+      "tier1_std_batch|steady_active": 194,
+      "tier2_high_batch|steady_active": 13
+    },
+    "usable_instance_rows": 352562,
+    "unique_instance_task_keys": 221359,
+    "matched_task_keys": 221359,
+    "p50": 2275.0,
+    "p85": 3650.0,
+    "lease_seconds": 2062
+  },
+  "source_instance_rows": 352562,
+  "evaluation_rows_with_supported_tag": 34126
+}

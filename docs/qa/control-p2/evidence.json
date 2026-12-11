@@ -13,7 +13,7 @@
       345600,
       691200
     ],
-    "source_acquisition": "machine_usage and batch_task verified; batch_instance pending",
+    "source_acquisition": "machine_usage and batch_task verified; operator-supplied numbered m_384 batch_instance extract verified locally",
     "official_oss_http_status": 403,
     "historical_oss_us_and_cn_http_status": [
       403,
@@ -22,7 +22,8 @@
     "R1_R6": "Core-only replay completed; tagged and operational acceptance pending",
     "independent_acceptance": "pending",
     "core_evidence": "alibaba_core.json",
-    "core_longest_evidence": "alibaba_core_longest.json"
+    "core_longest_evidence": "alibaba_core_longest.json",
+    "c5_inputs": "alibaba_c5_inputs.json"
   },
   "physical_power_loss": "not_run",
   "real_ext4": "not_run",

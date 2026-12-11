@@ -3,6 +3,7 @@
 import argparse
 import json
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +35,8 @@ def compare(observed_id, alternate_id, storage):
     if initial != state_fingerprint(b.host):
         raise ValueError("warmup states differ")
     differences = 0
+    outcomes = {"observed": Counter(), "counterfactual": Counter()}
+    paired_alarm = Counter()
     for left, right in zip(a.advance(61), b.advance(61), strict=True):
 
         def core_projection(r):
@@ -57,10 +60,18 @@ def compare(observed_id, alternate_id, storage):
             if not right["counterfactual_tag"] or right["recorded_tag"] != left["tag"]:
                 raise ValueError("missing counterfactual provenance")
             differences += int(left["phase2"] != right["phase2"])
+            for label, record in (("observed", left), ("counterfactual", right)):
+                outcomes[label][record["phase2"]["status"]] += 1
+            paired_alarm[(left["phase2"]["status"] + "/" + right["phase2"]["status"])] += 1
     return {
         "warmup_rows": 256,
         "before_fork_state": initial,
         "paired_observations": 60,
+        "observed_tag": wa["observed"],
+        "counterfactual_tag": wb["replacement"],
+        "start_timestamp": wa["start"],
+        "phase2_status": outcomes,
+        "phase2_status_pairs": paired_alarm,
         "core_mismatches": 0,
         "phase2_differing_rows": differences,
         "paths": {

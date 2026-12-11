@@ -101,3 +101,8 @@ node scripts/replay_browser.cjs http://127.0.0.1:8765 replay-m_384-longest /data
 ```
 
 Oracleは監査#2の投影コードをハッシュ検証し、配備のCSV・静的モデルを独自に読み、公開wheelを直接呼ぶ。比較には同一の実行経路、単行境界、順序を要求する。ブラウザ計測はQA用PuppeteerとChromiumを使う（QA_PUPPETEERとQA_CHROMIUMで既存のインストール先を指定できる）。ソース行の欠落、エラー、表示幅、heap・layout・script時間の前後、記録再生の表示を調べる。計測・画像にはローカルデータが含まれる。
+
+
+### m_384 の研究時C5との照合
+
+`check_alibaba_c5.py` は計画CPUを別途結合し、研究アダプターから全時刻のC5と distinct 窓を再計算する。引数は順に batch_task 原本、元行番号付きbatch_instance設備抽出、元行番号付きmachine_usage設備抽出、タグ付き変換CSV、NSAD研究ソース（338cf6e）、抽出が生成した selection.json。成立した全窓について prepare 後に `compare_tag_pair.py` を両経路で実行する。全行エクスポートに対するタグ別・状態別の集計は `scripts/summarize_tagged_replay.py records.jsonl manifest.json` で再計算できる。
