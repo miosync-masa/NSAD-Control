@@ -1,0 +1,199 @@
+{
+  "candidate_pr": "https://github.com/miosync-masa/NSAD-Control/pull/14",
+  "candidate": "aae0491fd3c5b23b7b3a3d856ed59a705be05d7d",
+  "previous": {
+    "pr15": "92b8b07c015a348f7e9748563d44bda3ed563c11",
+    "pr16": "86d4596c4ffd7c06719964332f4a2da2cca2f216",
+    "candidate": "1d57e7673878fdfcb3ea5af00e0d177afc6e1302"
+  },
+  "verdict": "NO-GO",
+  "scope": "Control-P1 D-32; existing MVP approval unchanged",
+  "findings": {
+    "CP1-R01-alias": {
+      "severity": "Major",
+      "invariants": [
+        "I-10",
+        "I-15"
+      ],
+      "probe": "alias_after_failed_root_parent",
+      "observed": "Only the alias parent and the storage directory are synced. Save 200; restore 409 after the unsynced canonical entry is removed in the crash model."
+    },
+    "CP1-R02-ledger": {
+      "severity": "Major",
+      "invariants": [
+        "I-10"
+      ],
+      "probe": "contend_at_catalog_commit",
+      "observed": "Contenders list the row before catalog parent fsync and after EIO. Owner stops, its own list excludes it, and a healthy subsequent owner restores it."
+    },
+    "CP1-R03": {
+      "severity": "Major",
+      "invariants": [
+        "I-10",
+        "I-15"
+      ],
+      "probe": "healthy_alias_immediate_restore",
+      "observed": "Healthy symlink 200 save skips catalog recording and immediate restore returns 400. Previous candidate listed and restored the same kind of save."
+    }
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "kernel": "Linux 6.18.64",
+    "python": "3.13.18",
+    "threads": {
+      "OPENBLAS_NUM_THREADS": 1,
+      "OMP_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1
+    },
+    "primary_test_filesystem": "overlayfs",
+    "secondary_test_filesystem": "Linux Docker tmpfs 64 MiB",
+    "real_kernel_enospc_filesystem": "Linux Docker tmpfs 6 MiB",
+    "container_image_id": "sha256:fc433adf148d2ac0f7880a71d2b0e6a3dcbe8789ffe2f357012577277cad6a64",
+    "ext4_independent": "NOT RUN",
+    "physical_power_loss": "NOT RUN"
+  },
+  "ci": {
+    "url": "https://github.com/miosync-masa/NSAD-Control/actions/runs/48734586329",
+    "backend": "SUCCESS",
+    "frontend": "SUCCESS"
+  },
+  "frozen_boundary": {
+    "provenance": {
+      "installed": true,
+      "distribution": "lambda3-detector",
+      "version": "0.1.1",
+      "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+      "pin": {
+        "source_repository": "https://github.com/miosync-masa/NSAD",
+        "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+        "source_label": "P1 integrated and independently approved source",
+        "frozen_tag": "v5.2.3",
+        "frozen_tag_commit": "e00697c0b26bf0e66d32d7fd9341b113a2f557b3",
+        "distribution": "lambda3-detector",
+        "version": "0.1.1",
+        "wheel_filename": "lambda3_detector-0.1.1-py3-none-any.whl",
+        "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+      },
+      "wheel_sha256_matches_pin": true,
+      "installed_files": {
+        "files_checked": 84,
+        "files_mismatched": 0,
+        "files_missing": 0,
+        "verified": true
+      },
+      "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+      "source_commit_basis": "declared by deploy/nsad_pin.json and bound to the wheel SHA-256",
+      "status": "VERIFIED"
+    },
+    "verified_archive_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "unchanged": [
+      "NSAD wheel pin",
+      "requirements lockfiles",
+      "observation adapter",
+      "provenance checker",
+      "frontend",
+      "MVP tests",
+      "earlier independent audit evidence"
+    ]
+  },
+  "tooling": {
+    "frontend_tests_passed": 7,
+    "frontend_build": "PASS",
+    "pip_check": "PASS",
+    "ruff_ci_cwd": "PASS",
+    "ruff_explicit_root_i001": 11,
+    "ruff_baseline_i001": 11
+  },
+  "routes": {
+    "Standard": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "raw": "evidence-standard.json",
+      "prior_pr15_probes": "3/3 PASS",
+      "prior_pr16_probes": "3/3 PASS",
+      "current_blockers": {
+        "CP1-R01-alias": "FAIL (overlayfs and tmpfs)",
+        "CP1-R02-ledger": "FAIL (overlayfs and tmpfs)",
+        "CP1-R03": "FAIL (overlayfs and tmpfs)"
+      },
+      "fault_cases_passed": 15,
+      "process_concurrency_cases_passed": 7,
+      "volatile_power_loss_simulation": {
+        "total_persistence_syscalls_traced": 298,
+        "crash_images_evaluated": 596,
+        "crash_images_booted_and_verified": 21,
+        "post_crash_checkpoint_restores_verified": 11,
+        "committed_milestones_verified": 3
+      },
+      "kernel_enospc": "PASS",
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "stop_screens": "PASS"
+      },
+      "backend": {
+        "passed": 125,
+        "failed": 0,
+        "exit_code": 0
+      }
+    },
+    "Optimized": {
+      "execution_paths": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "raw": "evidence-optimized.json",
+      "prior_pr15_probes": "3/3 PASS",
+      "prior_pr16_probes": "3/3 PASS",
+      "current_blockers": {
+        "CP1-R01-alias": "FAIL (overlayfs and tmpfs)",
+        "CP1-R02-ledger": "FAIL (overlayfs and tmpfs)",
+        "CP1-R03": "FAIL (overlayfs and tmpfs)"
+      },
+      "fault_cases_passed": 15,
+      "process_concurrency_cases_passed": 7,
+      "volatile_power_loss_simulation": {
+        "total_persistence_syscalls_traced": 298,
+        "crash_images_evaluated": 596,
+        "crash_images_booted_and_verified": 21,
+        "post_crash_checkpoint_restores_verified": 11,
+        "committed_milestones_verified": 3
+      },
+      "kernel_enospc": "PASS",
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "stop_screens": "PASS"
+      },
+      "backend": {
+        "passed": 125,
+        "failed": 0,
+        "exit_code": 0
+      }
+    }
+  }
+}
