@@ -1,0 +1,181 @@
+{
+ "idle": {
+  "mode": "idle",
+  "save_after_move": 409,
+  "status_after": {
+   "rest": [
+    "full_tour-r000030-20261211T141126765559Z"
+   ],
+   "status": [
+    "full_tour-r000030-20261211T141126765559Z"
+   ],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": true
+ },
+ "play": {
+  "mode": "play",
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [
+   "/var/lib/disk-mounts/audit-p1-1-work/rootmove/move_play/storage.moved/sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/core.ckpt",
+   "/var/lib/disk-mounts/audit-p1-1-work/rootmove/move_play/storage.moved/sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/phase2.ckpt"
+  ],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [
+   "sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/adapter.json",
+   "sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/core.ckpt",
+   "sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/phase2.ckpt",
+   "sessions/full_tour-20261211T141134742412Z/auto/.00000200.staging-af6c5561a899/rates.pkl"
+  ],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "playback",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "playback_stopped",
+    "row": 200,
+    "reason": "StorageOwnershipError: 保存領域ルート /var/lib/disk-mounts/audit-p1-1-work/rootmove/move_play/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/var/lib/disk-mounts/audit-p1-1-work/rootmove/move_play/storage'）。",
+    "base_row": null
+   }
+  ],
+  "pass": true
+ },
+ "seek": {
+  "mode": "seek",
+  "seek_response": 409,
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": true
+ },
+ "seek_scripted": {
+  "mode": "seek_scripted",
+  "seek_response": 409,
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": true
+ }
+}
