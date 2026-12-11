@@ -46,3 +46,31 @@ npm --prefix frontend run build
 ```
 
 数値オラクル、Chromium、別プロセス復元の固定版オラクルと起動方法は既存監査手順に従う。 [監査 #15](https://github.com/miosync-masa/NSAD-Control/blob/92b8b07c015a348f7e9748563d44bda3ed563c11/audit/control-p1-independent/README.md) · [監査 #16](https://github.com/miosync-masa/NSAD-Control/blob/86d4596c4ffd7c06719964332f4a2da2cca2f216/audit/control-p1-reaccept/README.md) · [監査 #17](https://github.com/miosync-masa/NSAD-Control/blob/8cf4029fc45347b77aaf62ee038833394d6e9cb5/audit/control-p1-ledger-reaccept/README.md)
+
+## D-34　監査 #19 の受入条件への対応
+
+PR #18 の `09fef8e73514dc31617866f88a9310789d600e41` を起点に、長い操作中の保存ルート消失・置換（D33-A01）を修正した。ワーカーは操作のリースを引き継ぐ。自動・台本保存や発番も同じリースを再検査し、失効時は `OWNERSHIP_LOST` と HTTP 409 を返す。エンジンのシリアライズには既存のステージング FD を使用し、ルートの移動と重なっても設定パスの再作成を防ぐ。既存の確定保存と台帳はそのまま残る。 [監査 #19](https://github.com/miosync-masa/NSAD-Control/pull/19)
+
+独立プローブは監査コミット `60842c111da38dfac8dd94468f3680a5f2c3bdf4` のものを変更せず実行した。 `probe_rootmove.py` の SHA-256 は `84e3db73b44dda26d49c8688462feb68bff1f1785ef15cff9d30e3d7a4d4b9a5`。
+
+| プローブ条件 | 修正前 Standard | 修正後 Standard | 修正後 実 Optimized |
+| --- | --- | --- | --- |
+| 待機中 | PASS | PASS | PASS |
+| 再生中 | PASS | PASS | PASS |
+| 長い前方シーク | FAIL、元のパスへ15件書込 | PASS、シーク409 | PASS、シーク409 |
+| 台本保存をまたぐシーク | FAIL、元のパスへ17件書込 | PASS、シーク409 | PASS、シーク409 |
+
+修正後の全ケースで `OWNERSHIP_LOST`、後続保存409、設定パスの再作成なし、移動後の公開・書込なしを確認した。回帰試験には保存ルート消失直後の自動保存、別 inode への置換直後の台本保存、エンジンが既存ステージングへ書き始める境界での改名を追加した。
+
+```bash
+# qa19 は監査 #19 の指定コミットを置いた作業ツリー。
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+out=$(mktemp -d)
+for route in Standard Optimized; do
+  export NSAD_GATE1_PATH="$route"
+  .venv/bin/python "$qa19/audit/control-p1-d33/route_check.py"
+  .venv/bin/python "$qa19/audit/control-p1-d33/probe_rootmove.py" "$out/work-$route" "$out/result-$route.json"
+done
+```
+
+監査 #19 の一覧ビュー削除時の Minor（D33-A02）と、初回起動中の電源断に関する観察は引き続き残件とする。D-34 の検知・停止の確認はプロセス間の独立再監査へ引き継ぐ。

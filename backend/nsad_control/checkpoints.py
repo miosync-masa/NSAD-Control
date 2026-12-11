@@ -76,6 +76,7 @@ from .persistence import (
     fsync_file_strict,
     latch_indeterminate_for_storage,
     sync_storage_ancestors,
+    verify_write_lease,
     write_scope,
 )
 from .provenance import runtime_provenance
@@ -108,10 +109,12 @@ class CheckpointRejected(ValueError):
 
 # ------------------------------------------------------------------ durability
 def _fsync_file(path: Path) -> None:
+    verify_write_lease()
     fsync_file_strict(path)
 
 
 def _fsync_dir(path: Path) -> None:
+    verify_write_lease()
     fsync_dir_strict(path)
 
 
@@ -186,10 +189,12 @@ def transaction(
     elif final.exists() or final.is_symlink():
         raise FileExistsError(f"{final.name} already exists")
     staging = final.parent / f".{final.name}.staging-{uuid.uuid4().hex[:12]}"
+    verify_write_lease()
     try:
         os.mkdir(staging, 0o700)
         _fsync_dir(staging)
     except OSError as exc:
+        verify_write_lease()
         shutil.rmtree(staging, ignore_errors=True)
         raise PersistenceAbortedError(
             f"failed to create staging directory {staging.name} ({type(exc).__name__}: {exc})",
@@ -208,6 +213,7 @@ def transaction(
             _fsync_file(path)
         _fsync_dir(staging)
 
+        verify_write_lease()
         if allow_replace and (final.exists() or final.is_symlink()):
             backup = final.parent / f".{final.name}.prev-{uuid.uuid4().hex[:12]}"
             try:
@@ -218,9 +224,11 @@ def transaction(
                     err_no=exc.errno,
                     filename=str(final),
                 ) from exc
+            verify_write_lease()
             try:
                 os.rename(staging, final)
             except OSError as exc:
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     os.rename(backup, final)
                     _fsync_dir(final.parent)
@@ -243,6 +251,7 @@ def transaction(
         try:
             _fsync_dir(final.parent)
             if backup is not None:
+                verify_write_lease()
                 shutil.rmtree(backup, ignore_errors=True)
                 _fsync_dir(final.parent)
             if publish:
@@ -256,6 +265,7 @@ def transaction(
             raise PersistenceIndeterminateError(reason, path=final, cause=exc) from exc
     except BaseException as exc:
         if not published:
+            verify_write_lease()
             shutil.rmtree(staging, ignore_errors=True)
             if isinstance(exc, OSError) and not isinstance(exc, (PersistenceAbortedError, FileExistsError)):
                 raise PersistenceAbortedError(
@@ -304,9 +314,11 @@ def is_published_checkpoint(storage: Path, checkpoint_id: str) -> bool:
 
 def _replace_catalog_file(path: Path, encoded: bytes) -> None:
     temporary = create_temp_file_durable(path.parent, f".{path.name}.", encoded, mode=0o600)
+    verify_write_lease()
     try:
         os.replace(temporary, path)
     except OSError:
+        verify_write_lease()
         with contextlib.suppress(OSError):
             temporary.unlink(missing_ok=True)
         raise
@@ -318,6 +330,7 @@ def _write_published_checkpoint_ids(storage: Path, ids: set[str]) -> None:
     ensure_durable_dir(catalog.parent, boundary=storage, mode=0o700)
     encoded = (json.dumps({"published": sorted(ids)}, indent=1) + "\n").encode("utf-8")
     if catalog.is_dir() and not catalog.is_symlink():
+        verify_write_lease()
         shutil.rmtree(catalog)
     _replace_catalog_file(catalog, encoded)
     _fsync_dir(catalog.parent)
@@ -346,6 +359,7 @@ def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int
     changed = 0
     for path in list(root.iterdir()):
         if is_staging_name(path.name) and ".staging-" in path.name:
+            verify_write_lease()
             if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path, ignore_errors=True)
             else:
@@ -366,6 +380,7 @@ def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int
             _sync_dir_tree_files(final)
             _fsync_dir(root)
             for backup in backups:
+                verify_write_lease()
                 if backup.is_dir() and not backup.is_symlink():
                     shutil.rmtree(backup, ignore_errors=True)
                 else:
@@ -379,17 +394,20 @@ def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int
                 None,
             )
             if intact_backup is not None:
+                verify_write_lease()
                 if final.exists() or final.is_symlink():
                     if final.is_dir() and not final.is_symlink():
                         shutil.rmtree(final, ignore_errors=True)
                     else:
                         final.unlink(missing_ok=True)
+                verify_write_lease()
                 os.rename(intact_backup, final)
                 _sync_dir_tree_files(final)
                 _fsync_dir(root)
                 changed += 1
                 for extra in backups:
                     if extra != intact_backup and (extra.exists() or extra.is_symlink()):
+                        verify_write_lease()
                         if extra.is_dir() and not extra.is_symlink():
                             shutil.rmtree(extra, ignore_errors=True)
                         else:
@@ -422,6 +440,7 @@ def reconcile_storage_durability(storage: Path) -> None:
     if state_dir.is_dir() and not state_dir.is_symlink():
         for path in (catalog_path, snapshot_path):
             for stale_tmp in state_dir.glob(f".{path.name}.*.tmp"):
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     stale_tmp.unlink(missing_ok=True)
         _sync_dir_tree_files(state_dir)
@@ -592,6 +611,7 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
             stale = _key_temporaries(path)
             if stale:
                 for temporary in stale:
+                    verify_write_lease()
                     with contextlib.suppress(OSError):
                         temporary.unlink(missing_ok=True)
                 _fsync_dir(path.parent)
@@ -599,6 +619,7 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
 
         ensure_durable_dir(path.parent, boundary=storage, mode=0o700)
         for temporary in _key_temporaries(path):
+            verify_write_lease()
             with contextlib.suppress(OSError):
                 temporary.unlink(missing_ok=True)
 
@@ -612,14 +633,17 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
         replaced: str | None = None
         published = False
         try:
+            verify_write_lease()
             if path.exists() or path.is_symlink():
                 replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
                 backup_path = path.with_name(replaced)
                 if not path.is_symlink() and path.is_file():
                     try:
                         os.link(path, backup_path)
+                        verify_write_lease()
                         os.replace(temporary, path)
                     except OSError as exc:
+                        verify_write_lease()
                         with contextlib.suppress(OSError):
                             os.unlink(backup_path)
                         raise PersistenceAbortedError(
@@ -637,8 +661,10 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
                             filename=str(path),
                         ) from exc
                     try:
+                        verify_write_lease()
                         os.replace(temporary, path)
                     except OSError as exc:
+                        verify_write_lease()
                         with contextlib.suppress(OSError):
                             os.rename(backup_path, path)
                         raise PersistenceAbortedError(
@@ -657,6 +683,7 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
                         filename=str(path),
                     ) from exc
                 published = True
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     temporary.unlink(missing_ok=True)
 
@@ -671,6 +698,7 @@ def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
                 raise PersistenceIndeterminateError(reason, path=path, cause=exc) from exc
         finally:
             if not published:
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     temporary.unlink(missing_ok=True)
         return seal_key(storage), replaced

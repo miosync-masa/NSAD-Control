@@ -25,6 +25,7 @@ import stat
 import threading
 import uuid
 from collections.abc import Callable, Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -157,6 +158,7 @@ def create_temp_file_durable(
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
     fd: int | None = None
+    verify_write_lease()
     try:
         fd = os.open(temp, flags, mode)
         os.fchmod(fd, mode)
@@ -176,6 +178,7 @@ def create_temp_file_durable(
         if fd is not None:
             with contextlib.suppress(OSError):
                 os.close(fd)
+        verify_write_lease()
         with contextlib.suppress(OSError):
             os.unlink(temp)
         if isinstance(exc, OSError):
@@ -212,6 +215,7 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
       in an earlier process): every ancestor from ``boundary`` (and any dirty
       ancestor above it) down to ``target`` is ``fsync``ed before returning.
     """
+    verify_write_lease()
     resolved_target = Path(os.path.abspath(target))
     resolved_boundary = Path(os.path.abspath(boundary)) if boundary is not None else None
     if resolved_target.is_symlink() and not resolved_target.is_dir():
@@ -253,6 +257,7 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
     synced_in_call: set[str] = set()
     try:
         for level in reversed(missing):
+            verify_write_lease()
             try:
                 os.mkdir(level, mode)
                 created.append(level)
@@ -294,6 +299,7 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
             if directory.exists() and directory.is_dir():
                 _sync_dir_and_clear(directory, synced_in_call)
     except OSError as exc:
+        verify_write_lease()
         raise _to_aborted(exc, f"durable directory creation/sync failed for {target}", target) from exc
     return created
 
@@ -330,6 +336,7 @@ def sync_storage_ancestors(storage: Path) -> None:
 # ------------------------------------------------ single-writer storage lease
 _REGISTRY_LOCK = threading.Lock()
 _PROCESS_LEASES: dict[tuple[int, int], StorageLease] = {}
+_WRITE_LEASE: ContextVar[StorageLease | None] = ContextVar("storage_write_lease", default=None)
 
 
 @dataclass
@@ -369,14 +376,15 @@ class StorageLease:
         if not self.persistence_healthy or self.status == "PERSISTENCE_INDETERMINATE":
             default_msg = "永続化コミット結果が不確定（PERSISTENCE_INDETERMINATE）となったため操作を受け付けません。"
             raise PersistenceIndeterminateError(self.reason or default_msg)
-        if not self.owned or self.fd is None or self.dev_ino is None:
+        fd = self.fd
+        if not self.owned or fd is None or self.dev_ino is None:
             raise StorageOwnershipError(
                 self.status,
                 self.reason or f"保存領域 {self.storage} の書き込み所有権を保持していないため操作を受け付けません。",
             )
         paths = dict.fromkeys((self.storage, Path(self.canonical_path), expected_storage or self.storage))
         try:
-            fd_st = os.fstat(self.fd)
+            fd_st = os.fstat(fd)
             if (fd_st.st_dev, fd_st.st_ino) != self.dev_ino:
                 raise OSError(errno.ESTALE, "storage lease descriptor changed")
             for path in paths:
@@ -613,24 +621,48 @@ def active_lease_for(storage: Path) -> StorageLease | None:
     return None
 
 
+def verify_write_lease() -> None:
+    """Check the original lease again before mutating a path within a write scope."""
+    lease = _WRITE_LEASE.get()
+    if lease is not None:
+        lease.verify_still_valid()
+
+
+@contextlib.contextmanager
+def pinned_staging_directory(path: Path) -> Iterator[Path]:
+    """Give serializers an existing directory without a creatable path back to the root."""
+    verify_write_lease()
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = os.open(path, flags)
+    try:
+        verify_write_lease()
+        yield Path("/proc/self/fd") / str(fd)
+        verify_write_lease()
+    finally:
+        os.close(fd)
+
+
 def latch_indeterminate_for_storage(storage: Path, reason: str) -> None:
-    """If this process holds a lease for ``storage``, latch it into ``PERSISTENCE_INDETERMINATE``."""
-    lease = active_lease_for(storage)
+    """Stop the owner after a commit error, distinguishing a lost storage root."""
+    lease = _WRITE_LEASE.get()
+    if lease is not None:
+        lease.verify_still_valid(storage)
+    else:
+        lease = active_lease_for(storage)
     if lease is not None:
         lease.mark_indeterminate(reason)
 
 
 @contextlib.contextmanager
-def write_scope(storage: Path) -> Iterator[StorageLease]:
-    """Execute a persistence mutation under verified OS-level single-writer ownership.
-
-    * Reuses and validates the active ``Runner`` lease when called inside the
-      owning backend process (serialising concurrent threads via ``thread_lock``).
-    * Acquires a scoped non-blocking ``flock`` lease when called from a
-      standalone script/test process, raising ``StorageOwnershipError`` with
-      zero disk writes if another process owns ``storage``.
-    """
-    lease = _acquire_lease(storage, create_if_missing=True, long_lived=False)
+def write_scope(storage: Path, *, lease: StorageLease | None = None) -> Iterator[StorageLease]:
+    """Reuse the operation's lease, or acquire a scoped lease for a standalone writer."""
+    bound = _WRITE_LEASE.get()
+    if bound is not None and lease is not None and bound is not lease:
+        raise StorageOwnershipError("OWNERSHIP_LOST", "cannot replace the current operation's storage lease")
+    lease = bound if bound is not None else lease
+    acquired = lease is None
+    if lease is None:
+        lease = _acquire_lease(storage, create_if_missing=True, long_lived=False)
     if not lease.owned:
         raise StorageOwnershipError(
             lease.status,
@@ -639,12 +671,15 @@ def write_scope(storage: Path) -> Iterator[StorageLease]:
     try:
         with lease.thread_lock:
             lease.verify_still_valid(storage)
-            yield lease
+            token = _WRITE_LEASE.set(lease)
+            try:
+                yield lease
+            finally:
+                _WRITE_LEASE.reset(token)
     finally:
-        with _REGISTRY_LOCK:
-            if not lease.long_lived:
-                lease.scoped_depth = max(0, lease.scoped_depth - 1)
-                if lease.scoped_depth == 0:
+        if acquired:
+            with _REGISTRY_LOCK:
+                if lease.scoped_depth > 0:
+                    lease.scoped_depth -= 1
+                if not lease.long_lived and lease.scoped_depth == 0:
                     lease._release_locked(new_status="RELEASED", reason=lease.reason)
-            elif lease.scoped_depth > 0:
-                lease.scoped_depth -= 1

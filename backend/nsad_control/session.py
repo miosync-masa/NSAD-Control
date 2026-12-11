@@ -68,6 +68,8 @@ from .persistence import (
     ensure_durable_dir,
     fsync_dir_strict,
     latch_indeterminate_for_storage,
+    pinned_staging_directory,
+    verify_write_lease,
     write_bytes_exact,
     write_scope,
 )
@@ -307,6 +309,7 @@ class RevisionCounter:
             if self.path.parent.is_dir() and not self.path.parent.is_symlink():
                 removed = 0
                 for stale_tmp in list(self.path.parent.glob(".revision-*.tmp")):
+                    verify_write_lease()
                     stale_tmp.unlink(missing_ok=True)
                     removed += 1
                 if removed > 0:
@@ -361,8 +364,10 @@ class RevisionCounter:
                 suffix=".tmp",
             )
             try:
+                verify_write_lease()
                 os.replace(marker_tmp, marker)
             except OSError as exc:
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     marker_tmp.unlink(missing_ok=True)
                 raise PersistenceAbortedError(
@@ -383,6 +388,7 @@ class RevisionCounter:
                 suffix=".tmp",
             )
             try:
+                verify_write_lease()
                 os.replace(temporary, path)
             except OSError as exc:
                 raise PersistenceAbortedError(
@@ -393,6 +399,7 @@ class RevisionCounter:
             published = True
         except BaseException:
             if not published:
+                verify_write_lease()
                 if temporary is not None:
                     with contextlib.suppress(OSError):
                         temporary.unlink(missing_ok=True)
@@ -796,6 +803,7 @@ class Session:
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_CLOEXEC", 0)
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
+        verify_write_lease()
         fd = os.open(path, flags, 0o600)
         try:
             write_bytes_exact(fd, payload, target=path)
@@ -810,7 +818,8 @@ class Session:
             root = storage / self.session_dir.relative_to(self.storage) / "auto"
             final = root / f"{self.next_row:08d}"
             with transaction(final, boundary=storage, allow_replace=True) as staging:
-                files = self.host.save(staging)
+                with pinned_staging_directory(staging) as destination:
+                    files = self.host.save(destination)
                 manifest = self._manifest("auto", final.name, files)
                 manifest["seal"] = seal_manifest(manifest, key)
                 validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
@@ -838,7 +847,8 @@ class Session:
                 suffix += 1
             final = child_dir(root, checkpoint_id)
             with transaction(final, boundary=storage, publish=True) as staging:
-                files = self.host.save(staging)
+                with pinned_staging_directory(staging) as destination:
+                    files = self.host.save(destination)
                 for name, rows in (("timeline.jsonl", self.records), ("control.jsonl", self.control_log)):
                     path = staging / name
                     encoded = "".join(dumps(row) + "\n" for row in rows).encode("utf-8")

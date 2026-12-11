@@ -96,6 +96,8 @@ MVP の停止状態要件（**「発番記録不信の停止状態では、起�
    - リース取得時点の `(st_dev, st_ino)` を記録し、起動メンテナンスおよび各書き込みトランザクションの直前に `verify_still_valid()` で `os.fstat(lock_fd)` と `os.stat(storage)` の `(st_dev, st_ino)` 一致およびパス種別（ディレクトリ維持）を検証する。外部主体が `mv var var.bak && mkdir var` でルートディレクトリ自体を差し替えた場合、即座に `OWNERSHIP_LOST` を検知してフェイルクローズ停止する。
 4. **起動シーケンス（TOCTOU の解消と起動時耐久性再確定）**：
    - `Runner(storage)` は **① `StorageLease` の排他取得 → ② リース保持下での `RevisionCounter(storage)` 読み取り検査 → ③ `revisions.healthy == True` の場合のみ、一時ファイル掃除・`reconcile_storage_durability(storage)`（`storage`/`state`/`checkpoints`/`sessions/*/auto` の `.prev-*` 復元・`.staging-*` 除去・全階層 `fsync` 再確定）・封印鍵準備 → ④ 再確定完了後にのみ `list_checkpoints(storage)` を公開** の順で実行する。
+   - シークや再生などの長い操作では、取得済みリースをワーカーへ渡し、内側の保存・発番が同じリースを検証する。設定・実体パスの消失や置換で `OWNERSHIP_LOST` になったら、失効した操作からルートを再作成することなく HTTP 409 で停止する。単独の CLI で新規ルートを開く場合は従来どおり新規リースを取得する。
+   - エンジンのシリアライズには既存のステージングディレクトリの FD を渡す。保存中の改名に重なった場合、エンジン内部の親ディレクトリ作成が元のパスを作り直さず、次の所有権検査で公開を止める。旧領域に残った未公開ステージングは、健全な所有者が起動時に整理する。
    - 排他取得に失敗したプロセス（`STORAGE_LOCKED`）は、保存領域に一切触れず（差分ゼロ）、読み取り専用のフェイルクローズ停止状態で起動し、理由を公開して全 9 種の変更 POST 操作を HTTP 409 で拒否する。
    - `revisions.healthy == False`（`MISSING` / `CORRUPTED` / `ROLLED_BACK`）と判定された停止プロセスは、検査完了時点で恒久的な読み取り専用停止状態にラッチされたうえでディレクトリ FD のリースを解放する。一方、③ の起動時耐久性再確定 `fsync` が失敗した場合は `STORAGE_IO_ERROR` としてフェイルクローズ停止し、未同期のチェックポイント一覧を公開しない（`checkpoints = []`）。
 5. **同一プロセス内リエントラント性と独立プロセス保護の両立**：

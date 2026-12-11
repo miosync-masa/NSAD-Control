@@ -8,10 +8,14 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
+# isort: split
 import nsad_control.checkpoints as ck
 import nsad_control.persistence as persistence
 from nsad_control.app import create_app
-from nsad_control.session import RevisionCounter, list_checkpoints
+from nsad_control.observer import ObservationHost
+from nsad_control.session import RevisionCounter, Session, list_checkpoints
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HARNESS_PATH = REPO_ROOT / "scripts" / "cp1_fault_injection_harness.py"
@@ -428,3 +432,64 @@ def test_missing_derived_snapshot_is_rebuilt_before_legacy_checkpoint_is_served(
     with connect() as recovered:
         assert [item["checkpoint_id"] for item in recovered.get("/api/checkpoints").json()["checkpoints"]] == [saved]
         assert recovered.post(f"/api/checkpoints/{saved}/restore", json={}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("scenario", "checkpoint_row", "replace_root"),
+    [("normal", 200, False), ("checkpoint_restart", 360, True)],
+)
+def test_seek_keeps_owner_lease_after_storage_root_moves(storage, monkeypatch, scenario, checkpoint_row, replace_root):
+    from fastapi.testclient import TestClient
+
+    moved = storage.with_name("moved")
+    advance_one = Session._advance_one
+    moved_files = {}
+
+    def relocate_before_checkpoint(session):
+        if session.next_row + 1 == checkpoint_row:
+            storage.rename(moved)
+            moved_files.update(
+                {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()}
+            )
+            if replace_root:
+                storage.mkdir()
+        return advance_one(session)
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as owner:
+        assert owner.post("/api/session/start", json={"scenario": scenario}).status_code == 200
+        assert owner.post("/api/checkpoints", json={}).status_code == 200
+        monkeypatch.setattr(Session, "_advance_one", relocate_before_checkpoint)
+
+        assert owner.post("/api/session/seek", json={"row": checkpoint_row + 20}).status_code == 409
+        end = owner.get("/api/session").json()
+        assert end["storage_state"]["status"] == end["revision_state"]["status"] == "OWNERSHIP_LOST"
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        assert moved_files
+        files_after = {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()}
+        assert files_after == moved_files
+        assert storage.exists() == replace_root
+        if replace_root:
+            assert list(storage.iterdir()) == []
+
+
+def test_engine_serializer_cannot_recreate_storage_root_during_staging(storage, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    moved = storage.with_name("moved")
+    save_host = ObservationHost.save
+
+    def relocate_during_staging(host, directory):
+        storage.rename(moved)
+        return save_host(host, directory)
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        saved_id = owner.post("/api/checkpoints", json={}).raise_for_status().json()["checkpoint_id"]
+        monkeypatch.setattr(ObservationHost, "save", relocate_during_staging)
+
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        status = owner.get("/api/session").json()
+        assert status["storage_state"]["status"] == status["revision_state"]["status"] == "OWNERSHIP_LOST"
+        assert not storage.exists()
+        assert ck.read_published_checkpoint_ids(moved) == {saved_id}
+        assert {path.name for path in (moved / "checkpoints").iterdir() if not path.name.startswith(".")} == {saved_id}
