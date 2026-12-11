@@ -35,6 +35,8 @@ async function main(url, scenario, out) {
     await page.setViewport({width:1920,height:1080});
     await page.goto(url);
     await page.waitForFunction(id => document.querySelector(".kv-grid") && document.body.innerText.includes(id), {}, meta.stream_id);
+    assert.equal(await page.$eval("table.compare th:nth-child(2)", el => el.textContent),
+      `CORE (K=${meta.boundaries.core.regimes})`, "Panel D must show the deployed Core regime count");
     const before = await page.metrics();
     await api("session/play", {speed:0});
     const deadline = Date.now()+3600000;
