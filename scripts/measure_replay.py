@@ -7,6 +7,7 @@ direct-wheel oracle. Use a second process/boot for the cold restore measurement.
 import argparse
 import json
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -145,6 +146,8 @@ def run(url, identifier, output, timeout, restart):
             time.sleep(0.08)
         seconds = time.monotonic() - begin
         latencies = {"core": [], "phase2": []}
+        observed = Counter()
+        issues = Counter()
         exported = output / "records.jsonl"
         count = file_bytes = 0
         with (
@@ -159,6 +162,21 @@ def run(url, identifier, output, timeout, restart):
                 if record["kind"] == "frame":
                     for name, values in latencies.items():
                         values.append(record["latency_ms"][name])
+                        observed[f"{name}:{record[name]['status']}"] += 1
+                    for feat, reason in record["source_quality"].items():
+                        issues[f"{feat}:{reason}"] += 1
+                    for i, reset in enumerate(record["preprocessor"]["counter_reset"]):
+                        if reset:
+                            issues[
+                                meta["deployment"]["feature_names"][i]
+                                + ":counter_reset"
+                            ] += 1
+                    for event in record["events"]:
+                        if (
+                            event["type"] == "comm_loss"
+                            and event["origin"] == "preprocessor"
+                        ):
+                            issues["acquisition_gap:" + event["raw"]["reason"]] += 1
                 dest.write(line + "\n")
                 file_bytes += len(line.encode()) + 1
                 count += 1
@@ -184,6 +202,8 @@ def run(url, identifier, output, timeout, restart):
             else None
         )
         return {
+            "engine_status_counts": dict(observed),
+            "acquisition_issue_counts": dict(issues),
             "paused_next_row": paused,
             "resync": resync,
             "cold_restore": cold,

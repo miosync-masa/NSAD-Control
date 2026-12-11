@@ -40,7 +40,9 @@ async function main(url, scenario, out) {
     const deadline = Date.now()+3600000;
     while (rows < meta.scenario.rows+1 && Date.now()<deadline) await new Promise(resolve => setTimeout(resolve,100));
     assert.equal(rows, meta.scenario.rows+1);
-    await page.waitForFunction(last => document.querySelector(".clockbox").innerText.includes("ROW " + last),{},meta.scenario.rows);
+    // The terminal record contains only flush events. LIVE shows the final measurement.
+    await page.waitForFunction(n => document.querySelector(".clockbox > div:nth-child(2)")
+      ?.textContent.trim() === `ROW ${n - 1} / ${n}`, {}, meta.scenario.rows);
     if (real) assert.ok((await page.$eval(".mode-badges", el => el.innerText)).includes("REAL DATA REPLAY"));
     for (const width of [1920,1280]) {
       await page.setViewport({width,height:1080});

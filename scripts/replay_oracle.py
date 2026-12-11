@@ -28,7 +28,7 @@ def load_projections(path):
     return module
 
 
-def compare(directory, records, route, qa):
+def compare(directory, records, route, qa, measurement):
     bundle = json.loads((directory / "manifest.json").read_bytes())
     spec = bundle["spec"]
     names = [feat["name"] for feat in spec["features"]]
@@ -41,6 +41,18 @@ def compare(directory, records, route, qa):
         rate_time_unit=spec["rate_time_unit"],
         **settings,
     )
+    if (
+        hashlib.sha256((directory / "manifest.json").read_bytes()).hexdigest()
+        != measurement["reference_digest"]
+    ):
+        raise ValueError("oracle package differs from the HTTP session deployment")
+    expected_files = {"samples.csv": spec["csv_sha256"], **bundle["models"]}
+    for filename, expected in expected_files.items():
+        if filename not in ("core.ref", "phase2.ref", "samples.csv"):
+            raise ValueError("unexpected package member")
+        with (directory / filename).open("rb") as member:
+            if hashlib.file_digest(member, "sha256").hexdigest() != expected:
+                raise ValueError(f"package member differs: {filename}")
     models = [
         load_reference(directory / filename, expected_feature_names=names)
         for filename in ("core.ref", "phase2.ref")
@@ -58,6 +70,7 @@ def compare(directory, records, route, qa):
     actual_paths = {
         name: engine.execution_info["path"] for name, engine in engines.items()
     }
+    check.check("control_execution_routes", measurement["routes"], actual_paths)
     for path in actual_paths.values():
         check.check("execution_route", path, route)
     count = 0
@@ -180,7 +193,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with args.records.open() as stream:
         result = compare(
-            args.package, stream, args.route, load_projections(args.oracle)
+            args.package,
+            stream,
+            args.route,
+            load_projections(args.oracle),
+            json.loads((args.records.parent / "measurement.json").read_bytes()),
         )
     print(json.dumps(result, allow_nan=False))
     raise SystemExit(bool(result["mismatches"]))

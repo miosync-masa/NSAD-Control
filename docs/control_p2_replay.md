@@ -23,7 +23,7 @@ cuts=/data/alibaba/cuts
 .venv/bin/python -m nsad_control
 ```
 
-既に検証対象の原本がある場合はverifyから実行する。Core単独ならmachine_usageだけを取得し、extractの `--c5 --window-specs ...` を省く。抽出先は新規パスを指定する。端末にエラーが出た場合は終了コードと空の標準出力先を確認する。データのない環境で設備名だけを合わせた合成データを配布しない。
+既に検証対象の原本がある場合はverifyから実行する。Core単独ならmachine_usageだけを取得し、extractの `--c5 --window-specs ...` を省く。Coreの配備IDは `replay-m_384-core`、C5付きは `replay-m_384` となる。抽出先は新規パスを指定する。端末にエラーが出た場合は終了コードと空の標準出力先を確認する。データのない環境で設備名だけを合わせた合成データを配布しない。
 
 ## 汎用入力と配備同一性
 

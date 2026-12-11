@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -124,7 +125,7 @@ def test_tagless_core_and_aborted_install(tmp_path, monkeypatch):
         [sys.executable, "-m", "nsad_control.replay", "core", "replay-test"], env=env, text=True
     )
     rows = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
-    assert len(rows) == len(result.trace())
+    assert len(rows) == len(result.trace()) + 1 and rows[-1]["kind"] == "end"
     assert rows[0]["source_id"].startswith("input/") and rows[0]["input"][-1] is None
 
 
@@ -200,3 +201,40 @@ replay.prepare(*map(Path,sys.argv[1:]))
     (listed,) = replay.catalogue_entries()
     assert listed["id"] == "replay-test"
     assert len(replay.load_replay("replay-test").trace()) == 16
+
+
+def test_counterfactual_branches_have_identical_warmup_and_core(tmp_path, monkeypatch):
+    import runpy
+
+    spec, path, meta = csv_spec(tmp_path)
+    source = synthetic.reference_trace()
+    count = len(source)
+    with path.open(newline="") as stream:
+        prefix = list(csv.reader(stream))[: count + 1]
+    with path.open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerows(prefix)
+        for row in range(316):
+            stamp = count + row
+            writer.writerow([f"eval/{row}", stamp, *source.values[row], synthetic.TAG_MID, stamp])
+    meta.update(csv_sha256=hashlib.sha256(path.read_bytes()).hexdigest(), evaluation=[count, count + 316])
+    variants = []
+    for label, tag in [("actual", None), ("alternate", synthetic.TAG_HIGH)]:
+        meta.update(
+            id="replay-" + label,
+            r3_window={
+                "warmup": 256,
+                "rows": 60,
+                "start": count + 256,
+                "observed": synthetic.TAG_MID,
+                "replacement": tag,
+            },
+        )
+        spec.write_text(json.dumps(meta))
+        replay.prepare(spec, path, tmp_path)
+        variants.append(meta["id"])
+    monkeypatch.setenv("NSAD_CONTROL_REPLAY_CATALOG", str(tmp_path))
+    tools = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/compare_tag_pair.py"))
+    result = tools["compare"](*variants, tmp_path / "storage")
+    assert result["paired_observations"] == 60
+    assert result["core_mismatches"] == 0 and result["phase2_differing_rows"] > 0

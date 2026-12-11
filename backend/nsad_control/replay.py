@@ -446,7 +446,11 @@ def main():
             json.dumps(
                 clean(
                     {
+                        "kind": "frame",
                         "source_id": replay.evaluation.identifiers[i],
+                        "raw": trace.values[i],
+                        "source_quality": replay.evaluation.quality[i],
+                        "counter_reset": row.counter_reset_mask[0],
                         "timestamp": stamp,
                         "frame_id": i,
                         "input": row.values[0],
@@ -457,6 +461,8 @@ def main():
                 allow_nan=False,
             )
         )
+
+    print(json.dumps(clean({"kind": "end", "records": engine.flush()}), allow_nan=False))
 
 
 if __name__ == "__main__":

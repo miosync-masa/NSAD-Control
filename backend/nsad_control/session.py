@@ -862,6 +862,8 @@ class Session:
             os.close(fd)
 
     def _save_auto(self) -> None:
+        if isinstance(self.scenario, ReplayScenario):
+            self.scenario.require_available()
         with write_scope(self.storage) as lease:
             storage = Path(lease.canonical_path)
             key = self._save_key()
