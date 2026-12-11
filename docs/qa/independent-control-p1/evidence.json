@@ -1,0 +1,245 @@
+{
+  "candidate": "66ab19528746f91662449ac80ccab3125ceaabba",
+  "candidate_pr": "https://github.com/miosync-masa/NSAD-Control/pull/14",
+  "base": "3b93e7f40b7858b26926341881e2e6379338b9a4",
+  "audit_scope": "Control-P1 persistence and process ownership on the local-only synthetic-data MVP",
+  "verdict": "NO-GO",
+  "findings": [
+    {
+      "id": "CP1-M01",
+      "severity": "Major",
+      "invariants": [
+        "I-10"
+      ],
+      "probe": "retry_unsynced_ancestor",
+      "expected": "A retry can publish only after the failed ancestor durability barrier is satisfied."
+    },
+    {
+      "id": "CP1-M02",
+      "severity": "Major",
+      "invariants": [
+        "I-13",
+        "I-15"
+      ],
+      "probe": "interrupted_auto_rotation",
+      "expected": "Existing committed auto checkpoint survives process death and recovery cleanup."
+    },
+    {
+      "id": "CP1-M03",
+      "severity": "Major",
+      "invariants": [
+        "I-10",
+        "I-15"
+      ],
+      "probe": "unsynced_publication_after_process_death",
+      "expected": "A new process re-establishes durable publication or keeps the checkpoint isolated."
+    }
+  ],
+  "minor_findings": [
+    {
+      "type": "Ruff I001",
+      "introduced": 3
+    },
+    {
+      "type": "documentation",
+      "path": "docs/control_p1_design.md §2.2",
+      "observed": "PersistenceIndeterminateError derives from RevisionStateError, not OSError"
+    }
+  ],
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "kernel": "Linux 6.18.64",
+    "workspace_fs": "overlayfs",
+    "thread_environment": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "kernel_enospc_container_id": "sha256:fc433adf148d2ac0f7880a71d2b0e6a3dcbe8789ffe2f357012577277cad6a64",
+    "python": "3.13.18",
+    "dependencies": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "numba": "0.68.1",
+      "llvmlite": "0.50.0",
+      "fastapi": "0.166.0",
+      "ruff": "0.17.6",
+      "pytest": "9.2.0"
+    },
+    "provenance": {
+      "installed": true,
+      "distribution": "lambda3-detector",
+      "version": "0.1.1",
+      "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+      "pin": {
+        "source_repository": "https://github.com/miosync-masa/NSAD",
+        "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+        "source_label": "P1 integrated and independently approved source",
+        "frozen_tag": "v5.2.3",
+        "frozen_tag_commit": "e00697c0b26bf0e66d32d7fd9341b113a2f557b3",
+        "distribution": "lambda3-detector",
+        "version": "0.1.1",
+        "wheel_filename": "lambda3_detector-0.1.1-py3-none-any.whl",
+        "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
+      },
+      "wheel_sha256_matches_pin": true,
+      "installed_files": {
+        "files_checked": 84,
+        "files_mismatched": 0,
+        "files_missing": 0,
+        "verified": true
+      },
+      "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+      "source_commit_basis": "declared by deploy/nsad_pin.json and bound to the wheel SHA-256",
+      "status": "VERIFIED"
+    }
+  },
+  "frozen_boundary": {
+    "unchanged": [
+      "deploy pins and build configuration",
+      "backend/requirements.lock and backend/requirements-dev.lock",
+      "observer.py",
+      "provenance.py",
+      "scenarios.py and synthetic.py",
+      "frontend",
+      "existing MVP tests",
+      "existing audit records"
+    ],
+    "sha256sum_matches": true
+  },
+  "candidate_github_ci": {
+    "url": "https://github.com/miosync-masa/NSAD-Control/actions/runs/48593562839",
+    "backend": "SUCCESS",
+    "frontend": "SUCCESS"
+  },
+  "lint": {
+    "pip_check": "PASS",
+    "ruff_scope": "backend and both candidate CP1 harnesses",
+    "ruff_candidate": "FAIL",
+    "ruff_code": "I001",
+    "existing": 11,
+    "candidate": 14,
+    "introduced": [
+      "backend/tests/test_cp1_concurrency.py",
+      "backend/tests/test_cp1_persistence_faults.py",
+      "scripts/cp1_fault_injection_harness.py"
+    ],
+    "independent_audit_scripts": "PASS"
+  },
+  "frontend_tests": {
+    "passed": 7,
+    "failed": 0,
+    "build": "PASS"
+  },
+  "limitations": {
+    "physical_power_cut": "NOT TESTED",
+    "ext4_xfs_btrfs_independent": "NOT TESTED",
+    "candidate_temp_mount_unshare": "BLOCKED by read-only /proc/self/uid_map",
+    "actual_enospc_replacement": "Docker private 6 MiB kernel tmpfs; original payload with actual-route assertion"
+  },
+  "route_results": {
+    "Standard": {
+      "raw_results": "evidence-standard.json",
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "design_probes": {
+        "CP1-M01": "FAIL",
+        "CP1-M02": "FAIL",
+        "CP1-M03": "FAIL"
+      },
+      "submitted_fault_matrix": {
+        "passed": 10,
+        "original_runner_final_run": "PASS",
+        "total_persistence_syscalls_traced": 201,
+        "crash_images_evaluated": 402,
+        "crash_images_booted_and_verified": 17,
+        "post_crash_checkpoint_restores_verified": 8,
+        "committed_milestones_verified": 3
+      },
+      "real_kernel_enospc": {
+        "verdict": "PASS",
+        "http": 503
+      },
+      "distributed_ownership": {
+        "passed": 7
+      },
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "independent_oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0,
+        "stage2_work_count_cases": 6
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "locked_and_missing_stop": "PASS"
+      },
+      "backend": {
+        "passed": 120,
+        "failed": 0,
+        "exit_code": 0,
+        "warnings": 1
+      }
+    },
+    "Optimized": {
+      "raw_results": "evidence-optimized.json",
+      "paths": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "design_probes": {
+        "CP1-M01": "FAIL",
+        "CP1-M02": "FAIL",
+        "CP1-M03": "FAIL"
+      },
+      "submitted_fault_matrix": {
+        "passed": 10,
+        "original_runner_final_run": "PASS",
+        "total_persistence_syscalls_traced": 201,
+        "crash_images_evaluated": 402,
+        "crash_images_booted_and_verified": 17,
+        "post_crash_checkpoint_restores_verified": 8,
+        "committed_milestones_verified": 3
+      },
+      "real_kernel_enospc": {
+        "verdict": "PASS",
+        "http": 503
+      },
+      "distributed_ownership": {
+        "passed": 7
+      },
+      "state_machine": {
+        "transitions": 130,
+        "failures": 0
+      },
+      "independent_oracle": {
+        "scenarios": 7,
+        "rows": 7707,
+        "comparisons": 92445,
+        "mismatches": 0,
+        "stage2_work_count_cases": 6
+      },
+      "chromium": {
+        "scenarios": 7,
+        "stage2_rows": 6,
+        "errors": 0,
+        "locked_and_missing_stop": "PASS"
+      },
+      "backend": {
+        "passed": 120,
+        "failed": 0,
+        "exit_code": 0,
+        "warnings": 1
+      }
+    }
+  }
+}
