@@ -218,3 +218,16 @@ POSIX 勧告ロック（`flock`）は協調的な複数 `NSAD-Control` プロセ
 `1d57e76` の独立差分再受入監査（PR #16）において、前回 PR #15 の Major 3 件（`CP1-M01`〜`CP1-M03`）・障害注入 13/13・プロセス間排他 7/7・数値比較各 92,445 件・状態機械各 130 遷移・実 Chromium 各 7 シナリオ・バックエンド各 123 件がすべて通過した一方、I-10 に関し以下の残存 Major 2 件（`CP1-R01`・`CP1-R02`）が検出されたため、以下のとおり解消する。
 * **保存領域ルート親ディレクトリ `storage.parent` のプロセス間再同期（`CP1-R01` / I-10・I-15）**：新規 `storage` の `os.mkdir` 直後に `fsync(storage.parent)` が失敗して前プロセスが `SIGKILL` 終了すると、VFS 上に空の `storage/` が残るため、次プロセスの `_open_and_verify_storage_dir` が作成経路を通らず、`ensure_durable_dir(..., boundary=storage)` の再同期チェーンも `storage` 自身から始まって `storage.parent` を `fsync` していなかった。`ensure_durable_dir` の `boundary` チェーン先頭に `boundary.parent`（`storage.parent`）を含めるとともに、新所有者の起動時 `reconcile_storage_durability(storage)` で `sync_storage_ancestors(storage)` により `storage.parent`（および同一マウント上の読み取り可能な上位祖先）を必ず `fsync` する。親同期の失敗が継続する間は `STORAGE_IO_ERROR`（HTTP 409）で停止し未確定保存を公開しない。
 * **確定公開台帳 `state/published-checkpoints.json` による非所有読取プロセスの未確定保存隔離（`CP1-R02` / I-10）**：所有者が `os.rename(staging, checkpoints/<id>)` を実行してから `fsync_dir_strict(checkpoints/)` が完了するまでの間（または失敗時）、`STORAGE_LOCKED` で起動した競合バックエンドが VFS 上のエントリから直接一覧を構築していたため、未確定保存が `GET /api/checkpoints` および `GET /api/session` に掲載されていた。所有者は `fsync_dir_strict(checkpoints/)` 成功**後**にのみ `state/published-checkpoints.json` を原子的置換＋`fsync_dir_strict(state/)` で更新し、`list_checkpoints(storage)` および `Session.restore` は当該確定公開台帳に記録された ID のみを公開・受理対象とする。これにより、保存領域を一切変更しない `STORAGE_LOCKED` や停止状態プロセスも耐久化確認済みの保存物のみを掲載する。
+
+
+## D-33 保存領域の実体と確定後の公開（PR #17）
+
+* 所有リースで確認した実体パスに書き込みと同期を統一する。設定パスも各変更前に照合し、別名の差し替えを `OWNERSHIP_LOST` として検知する。公開用の手動・台本保存はトランザクションに明示し、パス文字列の比較から保存種別を推定する処理を廃止する。
+* 確定台帳の置換と `fsync(state/)` が成功した後、読取用スナップショットを原子的に切り替える。台帳の更新途中や失敗後に別プロセスが起動しても、確定していた保存だけを参照できる。スナップショットは再構築可能な公開ビューとし、保存の耐久性は台帳と保存本体に置く。
+* 新所有者は発番の健全性を確認してから実体の親エントリを含む再同期を行う。旧版の保存領域またはスナップショットを失った領域でも、台帳と保存本体の再確定が完了してから一覧を構築する。発番不信・競合プロセスの保存領域差分ゼロを維持する。
+
+
+## D-34 長い操作中の保存領域移動での安全停止（PR #19）
+
+* ワーカーの操作は開始時のリースを継承する。ネストした自動保存、台本保存、発番はパス単独でリースを取得し直さず、元のリースでルートの inode を確認する。失効を `OWNERSHIP_LOST` として HTTP 409 で返す。独立した新規起動と単独 CLI のリース取得は従来どおりとする。
+* 保存の途中でルートを失った場合、確定名への改名や台帳公開、移動後のパスを使った掃除を止める。エンジンシリアライズの既存ディレクトリは FD で固定する。電源断モデルでは FD 経由のパスも同じステージングを指すものとして追跡する。

@@ -8,10 +8,14 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
+# isort: split
 import nsad_control.checkpoints as ck
 import nsad_control.persistence as persistence
 from nsad_control.app import create_app
-from nsad_control.session import RevisionCounter, list_checkpoints
+from nsad_control.observer import ObservationHost
+from nsad_control.session import RevisionCounter, Session, list_checkpoints
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HARNESS_PATH = REPO_ROOT / "scripts" / "cp1_fault_injection_harness.py"
@@ -326,3 +330,166 @@ def test_revision_counter_does_not_advance_memory_on_persist_failure(storage, mo
     assert counter.value == 0
     monkeypatch.undo()
     assert counter.next() == 1
+
+
+def test_catalog_fsync_failure_keeps_previous_snapshot_until_owner_recovers(storage, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    def connect():
+        return TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
+
+    def ids(client, endpoint):
+        return {item["checkpoint_id"] for item in client.get(endpoint).json()["checkpoints"]}
+
+    with connect() as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        first = owner.post("/api/checkpoints", json={}).raise_for_status().json()["checkpoint_id"]
+        catalog = storage / ck.PUBLISHED_CHECKPOINTS_PATH
+        sync_dir = ck._fsync_dir
+
+        def fail_catalog_parent(path: Path) -> None:
+            if path == catalog.parent and len(json.loads(catalog.read_text())["published"]) == 2:
+                with connect() as contender:
+                    assert contender.get("/api/session").json()["revision_state"]["status"] == "STORAGE_LOCKED"
+                    assert ids(contender, "/api/checkpoints") == ids(contender, "/api/session") == {first}
+                raise OSError(errno.EIO, "catalog replaced before state directory fsync")
+            sync_dir(path)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(ck, "_fsync_dir", fail_catalog_parent)
+            assert owner.post("/api/checkpoints", json={}).status_code == 409
+
+        catalog_ids = set(json.loads(catalog.read_text())["published"])
+        assert len(catalog_ids) == 2
+        assert owner.get("/api/session").json()["revision_state"]["status"] == "PERSISTENCE_INDETERMINATE"
+        assert ids(owner, "/api/checkpoints") == {first}
+        with connect() as contender:
+            assert ids(contender, "/api/checkpoints") == ids(contender, "/api/session") == {first}
+
+    with connect() as recovered:
+        assert ids(recovered, "/api/checkpoints") == catalog_ids
+        for saved_id in catalog_ids:
+            assert recovered.post(f"/api/checkpoints/{saved_id}/restore", json={}).status_code == 200
+
+
+def test_alias_owner_syncs_real_parent_and_publishes_manual_save(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    real_parent = tmp_path / "real-parent"
+    storage = real_parent / "storage"
+    storage.mkdir(parents=True)
+    alias_parent = tmp_path / "alias-parent"
+    alias_parent.mkdir()
+    alias = alias_parent / "storage"
+    alias.symlink_to(storage, target_is_directory=True)
+
+    def connect():
+        return TestClient(create_app(alias), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
+
+    sync_dir = persistence.fsync_dir_strict
+
+    def fail_real_parent(path: Path) -> None:
+        if path == real_parent:
+            raise OSError(errno.EIO, "canonical root parent is not durable")
+        sync_dir(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(persistence, "fsync_dir_strict", fail_real_parent)
+        with connect() as stopped:
+            assert stopped.get("/api/session").json()["revision_state"]["status"] == "STORAGE_IO_ERROR"
+            assert stopped.post("/api/session/start", json={"scenario": "normal"}).status_code == 409
+
+    with connect() as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        saved = owner.post("/api/checkpoints", json={}).raise_for_status().json()["checkpoint_id"]
+        assert ck.read_published_checkpoint_ids(storage) == {saved}
+        assert [item["checkpoint_id"] for item in owner.get("/api/checkpoints").json()["checkpoints"]] == [saved]
+        assert owner.post(f"/api/checkpoints/{saved}/restore", json={}).status_code == 200
+
+        replacement = tmp_path / "replacement"
+        replacement.mkdir()
+        alias.unlink()
+        alias.symlink_to(replacement, target_is_directory=True)
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        assert owner.get("/api/session").json()["revision_state"]["status"] == "OWNERSHIP_LOST"
+        assert not list(replacement.iterdir())
+
+
+def test_missing_derived_snapshot_is_rebuilt_before_legacy_checkpoint_is_served(storage):
+    from fastapi.testclient import TestClient
+
+    def connect():
+        return TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
+
+    with connect() as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        saved = owner.post("/api/checkpoints", json={}).raise_for_status().json()["checkpoint_id"]
+    (storage / ck.CHECKPOINT_LIST_SNAPSHOT_PATH).unlink()
+
+    # An old-format storage root or a crash can leave only the durable catalog.
+    assert ck.has_checkpoint_publication_history(storage)
+    assert list_checkpoints(storage) == []
+    with connect() as recovered:
+        assert [item["checkpoint_id"] for item in recovered.get("/api/checkpoints").json()["checkpoints"]] == [saved]
+        assert recovered.post(f"/api/checkpoints/{saved}/restore", json={}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("scenario", "checkpoint_row", "replace_root"),
+    [("normal", 200, False), ("checkpoint_restart", 360, True)],
+)
+def test_seek_keeps_owner_lease_after_storage_root_moves(storage, monkeypatch, scenario, checkpoint_row, replace_root):
+    from fastapi.testclient import TestClient
+
+    moved = storage.with_name("moved")
+    advance_one = Session._advance_one
+    moved_files = {}
+
+    def relocate_before_checkpoint(session):
+        if session.next_row + 1 == checkpoint_row:
+            storage.rename(moved)
+            moved_files.update(
+                {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()}
+            )
+            if replace_root:
+                storage.mkdir()
+        return advance_one(session)
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as owner:
+        assert owner.post("/api/session/start", json={"scenario": scenario}).status_code == 200
+        assert owner.post("/api/checkpoints", json={}).status_code == 200
+        monkeypatch.setattr(Session, "_advance_one", relocate_before_checkpoint)
+
+        assert owner.post("/api/session/seek", json={"row": checkpoint_row + 20}).status_code == 409
+        end = owner.get("/api/session").json()
+        assert end["storage_state"]["status"] == end["revision_state"]["status"] == "OWNERSHIP_LOST"
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        assert moved_files
+        files_after = {path.relative_to(moved): path.read_bytes() for path in moved.rglob("*") if path.is_file()}
+        assert files_after == moved_files
+        assert storage.exists() == replace_root
+        if replace_root:
+            assert list(storage.iterdir()) == []
+
+
+def test_engine_serializer_cannot_recreate_storage_root_during_staging(storage, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    moved = storage.with_name("moved")
+    save_host = ObservationHost.save
+
+    def relocate_during_staging(host, directory):
+        storage.rename(moved)
+        return save_host(host, directory)
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as owner:
+        assert owner.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        saved_id = owner.post("/api/checkpoints", json={}).raise_for_status().json()["checkpoint_id"]
+        monkeypatch.setattr(ObservationHost, "save", relocate_during_staging)
+
+        assert owner.post("/api/checkpoints", json={}).status_code == 409
+        status = owner.get("/api/session").json()
+        assert status["storage_state"]["status"] == status["revision_state"]["status"] == "OWNERSHIP_LOST"
+        assert not storage.exists()
+        assert ck.read_published_checkpoint_ids(moved) == {saved_id}
+        assert {path.name for path in (moved / "checkpoints").iterdir() if not path.name.startswith(".")} == {saved_id}

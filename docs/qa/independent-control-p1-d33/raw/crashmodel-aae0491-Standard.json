@@ -1,0 +1,853 @@
+{
+ "traced_operations": 298,
+ "milestones": [
+  {
+   "idx": 56,
+   "name": "start_rev0",
+   "ckpt": null,
+   "rev": 0
+  },
+  {
+   "idx": 209,
+   "name": "scripted_360",
+   "ckpt": "checkpoint_restart-r000360-20261211T084445084885Z",
+   "rev": 0
+  },
+  {
+   "idx": 227,
+   "name": "seek220_rev1_returned",
+   "ckpt": null,
+   "rev": 1
+  },
+  {
+   "idx": 297,
+   "name": "manual_220",
+   "ckpt": "checkpoint_restart-r000220-20261211T084445925034Z",
+   "rev": 1
+  }
+ ],
+ "developer_variants_images": 596,
+ "developer_key_unique_states": 21,
+ "strict_key_unique_states_same_images": 21,
+ "dedup_merged_distinct_states": false,
+ "variants": {
+  "base": {
+   "images": 298,
+   "unique": 5,
+   "unhealthy_uncommitted": 0,
+   "failures": 0
+  },
+  "dev_reorder": {
+   "images": 298,
+   "unique": 16,
+   "unhealthy_uncommitted": 0,
+   "failures": 0
+  },
+  "writeback": {
+   "images": 298,
+   "unique": 0,
+   "unhealthy_uncommitted": 0,
+   "failures": 0
+  },
+  "torn": {
+   "images": 298,
+   "unique": 0,
+   "unhealthy_uncommitted": 0,
+   "failures": 0
+  },
+  "dir_subset": {
+   "images": 315,
+   "unique": 23,
+   "unhealthy_uncommitted": 5,
+   "failures": 0
+  }
+ },
+ "base_durable_tree_transitions": [
+  {
+   "snapshot": 0,
+   "op": "fsync_dir:."
+  },
+  {
+   "snapshot": 2,
+   "op": "fsync_dir:."
+  },
+  {
+   "snapshot": 15,
+   "op": "fsync_dir:var"
+  },
+  {
+   "snapshot": 23,
+   "op": "fsync_dir:var/state"
+  },
+  {
+   "snapshot": 28,
+   "op": "fsync_dir:var"
+  },
+  {
+   "snapshot": 49,
+   "op": "fsync_dir:var/state"
+  },
+  {
+   "snapshot": 51,
+   "op": "fsync_dir:var/sessions"
+  },
+  {
+   "snapshot": 61,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z"
+  },
+  {
+   "snapshot": 98,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto"
+  },
+  {
+   "snapshot": 103,
+   "op": "fsync_dir:var"
+  },
+  {
+   "snapshot": 151,
+   "op": "fsync_dir:var/checkpoints"
+  },
+  {
+   "snapshot": 168,
+   "op": "fsync_dir:var/state"
+  },
+  {
+   "snapshot": 209,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto"
+  },
+  {
+   "snapshot": 227,
+   "op": "fsync_dir:var/state"
+  },
+  {
+   "snapshot": 279,
+   "op": "fsync_dir:var/checkpoints"
+  },
+  {
+   "snapshot": 297,
+   "op": "fsync_dir:var/state"
+  }
+ ],
+ "unique_states": [
+  {
+   "variant": "base",
+   "snapshot": 0,
+   "op": "fsync_dir:.",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 1,
+   "op": "mkdir:var",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 11,
+   "op": "mkdir:var/state",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 17,
+   "op": "write:var/state/.checkpoint-seal.key.3a4c2f35b932.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 18,
+   "op": "fsync_file:var/state/.checkpoint-seal.key.3a4c2f35b932.tmp",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 19,
+   "op": "link:var/state/.checkpoint-seal.key.3a4c2f35b932.tmp->var/state/checkpoint-seal.key",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 19,
+   "op": "link:var/state/.checkpoint-seal.key.3a4c2f35b932.tmp->var/state/checkpoint-seal.key",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 24,
+   "op": "mkdir:var/sessions",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 29,
+   "op": "mkdir:var/sessions/checkpoint_restart-20261211T084444057066Z",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "FRESH",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 39,
+   "op": "write:var/state/.revision-init-5798-4e446311d8d9.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": [
+    "sessions/",
+    "state/",
+    "state/.revision-init-5798-4e446311d8d9.tmp (0B)",
+    "state/checkpoint-seal.key (32B)"
+   ],
+   "healthy": false,
+   "status": "MISSING",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 40,
+   "op": "fsync_file:var/state/.revision-init-5798-4e446311d8d9.tmp",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": [
+    "sessions/",
+    "state/",
+    "state/.revision-init-5798-4e446311d8d9.tmp (12B)",
+    "state/checkpoint-seal.key (32B)"
+   ],
+   "healthy": false,
+   "status": "MISSING",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 41,
+   "op": "rename:var/state/.revision-init-5798-4e446311d8d9.tmp->var/state/.revision-initialized",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": [
+    "sessions/",
+    "state/",
+    "state/.revision-initialized (12B)",
+    "state/checkpoint-seal.key (32B)"
+   ],
+   "healthy": false,
+   "status": "MISSING",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 42,
+   "op": "write:var/state/.revision-5798-66cbd0ab254e.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": [
+    "sessions/",
+    "state/",
+    "state/.revision-5798-66cbd0ab254e.tmp (0B)",
+    "state/.revision-initialized (12B)",
+    "state/checkpoint-seal.key (32B)"
+   ],
+   "healthy": false,
+   "status": "MISSING",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 43,
+   "op": "fsync_file:var/state/.revision-5798-66cbd0ab254e.tmp",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": [
+    "sessions/",
+    "state/",
+    "state/.revision-5798-66cbd0ab254e.tmp (15B)",
+    "state/.revision-initialized (12B)",
+    "state/checkpoint-seal.key (32B)"
+   ],
+   "healthy": false,
+   "status": "MISSING",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 44,
+   "op": "rename:var/state/.revision-5798-66cbd0ab254e.tmp->var/state/revision.json",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 44,
+   "op": "rename:var/state/.revision-5798-66cbd0ab254e.tmp->var/state/revision.json",
+   "subset_dir": "var/state",
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 49,
+   "op": "fsync_dir:var/state",
+   "subset_dir": null,
+   "completed": [],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "base",
+   "snapshot": 56,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 57,
+   "op": "mkdir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 67,
+   "op": "mkdir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000200.staging-5edcea0cc9b9",
+   "subset_dir": "var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 89,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000200.staging-5edcea0cc9b9",
+   "subset_dir": "var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 96,
+   "op": "rename:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000200.staging-5edcea0cc9b9->var/sessions/checkpoint_restart-20261211T084444057066Z/auto/00000200",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 99,
+   "op": "mkdir:var/checkpoints",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 110,
+   "op": "mkdir:var/checkpoints/.checkpoint_restart-r000360-20261211T084445084885Z.staging-809c95333c25",
+   "subset_dir": "var/checkpoints",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 140,
+   "op": "fsync_dir:var/checkpoints/.checkpoint_restart-r000360-20261211T084445084885Z.staging-809c95333c25",
+   "subset_dir": "var/checkpoints",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [],
+   "restores": 0,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 149,
+   "op": "rename:var/checkpoints/.checkpoint_restart-r000360-20261211T084445084885Z.staging-809c95333c25->var/checkpoints/checkpoint_restart-r000360-20261211T084445084885Z",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 160,
+   "op": "write:var/state/.published-checkpoints.json.073d08d7cc6d.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 161,
+   "op": "fsync_file:var/state/.published-checkpoints.json.073d08d7cc6d.tmp",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 162,
+   "op": "rename:var/state/.published-checkpoints.json.073d08d7cc6d.tmp->var/state/published-checkpoints.json",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 178,
+   "op": "mkdir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000400.staging-6e0c3424007d",
+   "subset_dir": "var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 200,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000400.staging-6e0c3424007d",
+   "subset_dir": "var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 207,
+   "op": "rename:var/sessions/checkpoint_restart-20261211T084444057066Z/auto/.00000400.staging-6e0c3424007d->var/sessions/checkpoint_restart-20261211T084444057066Z/auto/00000400",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "base",
+   "snapshot": 209,
+   "op": "fsync_dir:var/sessions/checkpoint_restart-20261211T084444057066Z/auto",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 219,
+   "op": "write:var/state/.revision-5798-b7385c583425.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0",
+    "scripted_360"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 220,
+   "op": "fsync_file:var/state/.revision-5798-b7385c583425.tmp",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0",
+    "scripted_360"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 221,
+   "op": "rename:var/state/.revision-5798-b7385c583425.tmp->var/state/revision.json",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "base",
+   "snapshot": 227,
+   "op": "fsync_dir:var/state",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 238,
+   "op": "mkdir:var/checkpoints/.checkpoint_restart-r000220-20261211T084445925034Z.staging-1c0b7564f757",
+   "subset_dir": "var/checkpoints",
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 268,
+   "op": "fsync_dir:var/checkpoints/.checkpoint_restart-r000220-20261211T084445925034Z.staging-1c0b7564f757",
+   "subset_dir": "var/checkpoints",
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 1,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 277,
+   "op": "rename:var/checkpoints/.checkpoint_restart-r000220-20261211T084445925034Z.staging-1c0b7564f757->var/checkpoints/checkpoint_restart-r000220-20261211T084445925034Z",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000220-20261211T084445925034Z",
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 2,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 289,
+   "op": "write:var/state/.published-checkpoints.json.8473b32cfc17.tmp(0B)",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000220-20261211T084445925034Z",
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 2,
+   "violations": []
+  },
+  {
+   "variant": "dir_subset",
+   "snapshot": 290,
+   "op": "fsync_file:var/state/.published-checkpoints.json.8473b32cfc17.tmp",
+   "subset_dir": "var/state",
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000220-20261211T084445925034Z",
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 2,
+   "violations": []
+  },
+  {
+   "variant": "dev_reorder",
+   "snapshot": 291,
+   "op": "rename:var/state/.published-checkpoints.json.8473b32cfc17.tmp->var/state/published-checkpoints.json",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000220-20261211T084445925034Z",
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 2,
+   "violations": []
+  },
+  {
+   "variant": "base",
+   "snapshot": 297,
+   "op": "fsync_dir:var/state",
+   "subset_dir": null,
+   "completed": [
+    "start_rev0",
+    "scripted_360",
+    "seek220_rev1_returned",
+    "manual_220"
+   ],
+   "tree": null,
+   "healthy": true,
+   "status": "HEALTHY",
+   "listed": [
+    "checkpoint_restart-r000220-20261211T084445925034Z",
+    "checkpoint_restart-r000360-20261211T084445084885Z"
+   ],
+   "restores": 2,
+   "violations": []
+  }
+ ],
+ "failures": [],
+ "seconds": 43.8,
+ "pass": true
+}

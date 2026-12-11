@@ -30,6 +30,7 @@ from .checkpoints import (
     SESSION_FILES,
     CheckpointRejected,
     ensure_seal_key,
+    has_checkpoint_publication_history,
     is_published_checkpoint,
     is_staging_name,
     read_manifest,
@@ -66,8 +67,9 @@ from .persistence import (
     create_temp_file_durable,
     ensure_durable_dir,
     fsync_dir_strict,
-    is_indeterminate_path,
     latch_indeterminate_for_storage,
+    pinned_staging_directory,
+    verify_write_lease,
     write_bytes_exact,
     write_scope,
 )
@@ -166,7 +168,7 @@ def _storage_has_prior_activity(storage: Path) -> bool:
         return True
     if state_dir.is_dir() and any(state_dir.glob(".revision-*.tmp")):
         return True
-    if read_published_checkpoint_ids(storage):
+    if has_checkpoint_publication_history(storage):
         return True
     checkpoints_root = storage / "checkpoints"
     if checkpoints_root.is_dir() and any(
@@ -307,6 +309,7 @@ class RevisionCounter:
             if self.path.parent.is_dir() and not self.path.parent.is_symlink():
                 removed = 0
                 for stale_tmp in list(self.path.parent.glob(".revision-*.tmp")):
+                    verify_write_lease()
                     stale_tmp.unlink(missing_ok=True)
                     removed += 1
                 if removed > 0:
@@ -346,11 +349,13 @@ class RevisionCounter:
             "reason": None,
         }
 
-    def _persist(self, candidate: int) -> None:
-        state_dir = self.path.parent
-        ensure_durable_dir(state_dir, boundary=self.storage, mode=0o700)
+    def _persist(self, candidate: int, storage: Path) -> None:
+        state_dir = storage / self.path.parent.name
+        path = state_dir / self.path.name
+        marker = state_dir / self.marker_path.name
+        ensure_durable_dir(state_dir, boundary=storage, mode=0o700)
         created_marker = False
-        if not self.marker_path.exists():
+        if not marker.exists():
             marker_tmp = create_temp_file_durable(
                 state_dir,
                 f".revision-init-{os.getpid()}-",
@@ -359,14 +364,16 @@ class RevisionCounter:
                 suffix=".tmp",
             )
             try:
-                os.replace(marker_tmp, self.marker_path)
+                verify_write_lease()
+                os.replace(marker_tmp, marker)
             except OSError as exc:
+                verify_write_lease()
                 with contextlib.suppress(OSError):
                     marker_tmp.unlink(missing_ok=True)
                 raise PersistenceAbortedError(
                     f"failed to publish revision initialization marker ({type(exc).__name__}: {exc})",
                     err_no=exc.errno,
-                    filename=str(self.marker_path),
+                    filename=str(marker),
                 ) from exc
             created_marker = True
 
@@ -381,22 +388,24 @@ class RevisionCounter:
                 suffix=".tmp",
             )
             try:
-                os.replace(temporary, self.path)
+                verify_write_lease()
+                os.replace(temporary, path)
             except OSError as exc:
                 raise PersistenceAbortedError(
                     f"failed to publish revision record rev={candidate} ({type(exc).__name__}: {exc})",
                     err_no=exc.errno,
-                    filename=str(self.path),
+                    filename=str(path),
                 ) from exc
             published = True
         except BaseException:
             if not published:
+                verify_write_lease()
                 if temporary is not None:
                     with contextlib.suppress(OSError):
                         temporary.unlink(missing_ok=True)
-                if created_marker and self.value < 0 and not self.path.exists():
+                if created_marker and self.value < 0 and not path.exists():
                     with contextlib.suppress(OSError):
-                        self.marker_path.unlink(missing_ok=True)
+                        marker.unlink(missing_ok=True)
             raise
 
         try:
@@ -406,18 +415,18 @@ class RevisionCounter:
                 f"発番記録 state/revision.json（last_rev={candidate}）の置換後に state ディレクトリ fsync が"
                 f"失敗したため永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。操作を受け付けません。"
             )
-            err = PersistenceIndeterminateError(reason, path=self.path, cause=exc)
+            err = PersistenceIndeterminateError(reason, path=path, cause=exc)
             err.found_last_rev = candidate
             err.recorded_max_rev = self._recorded_max
             self.latch_error(err)
-            latch_indeterminate_for_storage(self.storage, reason)
+            latch_indeterminate_for_storage(storage, reason)
             raise err from exc
 
     def next(self, min_rev: int = 0) -> int:
-        with write_scope(self.storage):
+        with write_scope(self.storage) as lease:
             self.require_healthy()
             candidate = max(self.value + 1, int(min_rev))
-            self._persist(candidate)
+            self._persist(candidate, Path(lease.canonical_path))
             self.value = candidate
             self._floor_issued = max(self._floor_issued, candidate)
             self._status = "HEALTHY"
@@ -480,9 +489,10 @@ class Session:
         references = _fit_synthetic_references(deployment)
         host = ObservationHost.start(deployment, references)
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
-        session = cls(scenario, storage, session_id=f"{scenario.id}-{stamp}",
-                      deployment=deployment, references=references, host=host)
-        with write_scope(storage):
+        with write_scope(storage) as lease:
+            storage = Path(lease.canonical_path)
+            session = cls(scenario, storage, session_id=f"{scenario.id}-{stamp}",
+                          deployment=deployment, references=references, host=host)
             ensure_durable_dir(session.session_dir, boundary=storage)
         session.log_control("session_started", scenario=scenario.id)
         return session
@@ -793,6 +803,7 @@ class Session:
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_CLOEXEC", 0)
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
+        verify_write_lease()
         fd = os.open(path, flags, 0o600)
         try:
             write_bytes_exact(fd, payload, target=path)
@@ -801,12 +812,14 @@ class Session:
             os.close(fd)
 
     def _save_auto(self) -> None:
-        with write_scope(self.storage):
+        with write_scope(self.storage) as lease:
+            storage = Path(lease.canonical_path)
             key = self._save_key()
-            root = self.session_dir / "auto"
+            root = storage / self.session_dir.relative_to(self.storage) / "auto"
             final = root / f"{self.next_row:08d}"
-            with transaction(final, boundary=self.storage, allow_replace=True) as staging:
-                files = self.host.save(staging)
+            with transaction(final, boundary=storage, allow_replace=True) as staging:
+                with pinned_staging_directory(staging) as destination:
+                    files = self.host.save(destination)
                 manifest = self._manifest("auto", final.name, files)
                 manifest["seal"] = seal_manifest(manifest, key)
                 validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
@@ -820,20 +833,22 @@ class Session:
             raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
             raise ValueError("the stream has been finalised; no further state to save")
-        with write_scope(self.storage):
+        with write_scope(self.storage) as lease:
+            storage = Path(lease.canonical_path)
             key = self._save_key()
             stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
             base_id = f"{self.scenario.id}-r{self.next_row:06d}-{stamp}"
-            root = self.storage / "checkpoints"
-            ensure_durable_dir(root, boundary=self.storage)
+            root = storage / "checkpoints"
+            ensure_durable_dir(root, boundary=storage)
             checkpoint_id = base_id
             suffix = 2
             while child_dir(root, checkpoint_id).exists():
                 checkpoint_id = f"{base_id}-{suffix}"
                 suffix += 1
             final = child_dir(root, checkpoint_id)
-            with transaction(final, boundary=self.storage, allow_replace=False) as staging:
-                files = self.host.save(staging)
+            with transaction(final, boundary=storage, publish=True) as staging:
+                with pinned_staging_directory(staging) as destination:
+                    files = self.host.save(destination)
                 for name, rows in (("timeline.jsonl", self.records), ("control.jsonl", self.control_log)):
                     path = staging / name
                     encoded = "".join(dumps(row) + "\n" for row in rows).encode("utf-8")
@@ -868,7 +883,7 @@ class Session:
         if is_staging_name(checkpoint_id):
             raise CheckpointRejected("an unfinished save cannot be restored")
         directory = child_dir(storage / "checkpoints", checkpoint_id)
-        if is_indeterminate_path(directory) or not is_published_checkpoint(storage, checkpoint_id):
+        if not is_published_checkpoint(storage, checkpoint_id):
             raise CheckpointRejected("checkpoint persistence outcome is indeterminate and cannot be restored")
         if not directory.is_dir():
             raise CheckpointRejected(f"no checkpoint {checkpoint_id!r} in trusted storage")
@@ -1198,7 +1213,7 @@ def _valid_outages(raw: list, rows: int, scenario: Scenario) -> list[list[Any]]:
 def list_checkpoints(storage: Path) -> list[dict]:
     """Checkpoints in trusted local storage whose publication durability was confirmed, newest first.
 
-    Listing checks durable publication confirmation (``state/published-checkpoints.json``)
+    Listing checks the post-commit snapshot (``state/checkpoint-list.json``)
     and manifest validity; the full acceptance runs on restore.
     """
     published_ids = read_published_checkpoint_ids(storage)
@@ -1213,7 +1228,6 @@ def list_checkpoints(storage: Path) -> list[dict]:
                 or directory.is_symlink()
                 or is_staging_name(directory.name)
                 or directory.name not in published_ids
-                or is_indeterminate_path(directory)
             ):
                 continue
             try:

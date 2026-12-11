@@ -150,6 +150,9 @@ class VolatileStorageCrashModel:
 
     def _rel_parts(self, path: Path) -> tuple[str, ...] | None:
         abspath = Path(os.path.abspath(path))
+        if abspath.is_relative_to("/proc/self/fd"):
+            # Engine serializers address staging through a pinned Linux directory FD.
+            abspath = abspath.resolve()
         try:
             rel = abspath.relative_to(self.root_parent)
         except ValueError:

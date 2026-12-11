@@ -32,6 +32,7 @@ from .persistence import (
     StorageLease,
     StorageOwnershipError,
     ensure_durable_dir,
+    write_scope,
 )
 from .provenance import nsad_provenance, require_verified_provenance
 from .scenarios import DEFAULT_SCENARIO, SCENARIOS
@@ -80,14 +81,16 @@ class Runner:
             if self.lease.status == "INVALID_STORAGE_ROOT":
                 startup_sync_failed = True
         else:
+            storage = self.storage = Path(self.lease.canonical_path)
             self.revisions = RevisionCounter(storage)
             if self.revisions.healthy:
                 try:
-                    if self.revisions.cleanup_temporaries():
-                        reconcile_storage_durability(storage)
-                        _, self.seal_key_replaced = ensure_seal_key(storage)
-                    else:
-                        self.lease.release_for_readonly_stop(self.revisions.describe().get("reason"))
+                    with write_scope(storage, lease=self.lease):
+                        if self.revisions.cleanup_temporaries():
+                            reconcile_storage_durability(storage)
+                            _, self.seal_key_replaced = ensure_seal_key(storage)
+                        else:
+                            self.lease.release_for_readonly_stop(self.revisions.describe().get("reason"))
                 except PersistenceIndeterminateError as exc:
                     self.revisions.latch_error(exc)
                     self.lease.mark_indeterminate(exc.reason)
@@ -130,7 +133,17 @@ class Runner:
 
     # ------------------------------------------------------------------ helpers
     async def run_sync(self, fn: Callable, *args: Any) -> Any:
-        return await asyncio.get_running_loop().run_in_executor(self.executor, fn, *args)
+        def run_owned() -> Any:
+            with write_scope(self.storage, lease=self.lease):
+                result = fn(*args)
+                self.lease.verify_still_valid(self.storage)
+                return result
+
+        try:
+            return await asyncio.get_running_loop().run_in_executor(self.executor, run_owned)
+        except StorageOwnershipError as exc:
+            self.revisions.latch_error(exc)
+            raise
 
     async def touch(self) -> None:
         self.version += 1
@@ -187,6 +200,11 @@ class Runner:
             raise
 
     def _sync_lease_health(self) -> None:
+        if self.lease.owned and self.lease.persistence_healthy and not self.lock.locked():
+            try:
+                self.lease.verify_still_valid(self.storage)
+            except StorageOwnershipError as exc:
+                self.revisions.latch_error(exc)
         if not self.lease.persistence_healthy and self.revisions._error is None:
             self.revisions.latch_error(
                 PersistenceIndeterminateError(
@@ -198,13 +216,14 @@ class Runner:
     def _install(self, session: Session) -> None:
         """Make ``session`` the active one.  Called with the lock held, after acceptance."""
         try:
-            session.bind_revisions(self.revisions)
+            with write_scope(self.storage, lease=self.lease):
+                session.bind_revisions(self.revisions)
+                ensure_durable_dir(session.session_dir, boundary=self.storage)
+                if (session.session_dir / "auto").is_dir():
+                    remove_stale_staging(session.session_dir / "auto")
         except RevisionStateError as exc:
             self.revisions.latch_error(exc)
             raise
-        ensure_durable_dir(session.session_dir, boundary=self.storage)
-        if (session.session_dir / "auto").is_dir():
-            remove_stale_staging(session.session_dir / "auto")
         self.playing = False
         self.session = session
         self._clear_measurements()

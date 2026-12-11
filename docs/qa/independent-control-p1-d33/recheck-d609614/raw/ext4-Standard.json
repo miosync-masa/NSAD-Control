@@ -1,0 +1,471 @@
+{
+ "mount": "/tmp/claude-0/s/951302699919/scratchpad/mnt/e4",
+ "fs": "ext4   /dev/loop0 rw,relatime",
+ "exclusion_takeover": {
+  "contender_state": {
+   "rest": [
+    "checkpoint_restart-r000150-20261211T100112846301Z"
+   ],
+   "status": [
+    "checkpoint_restart-r000150-20261211T100112846301Z"
+   ],
+   "storage_state": "STORAGE_LOCKED",
+   "revision_status": "STORAGE_LOCKED",
+   "revision_healthy": false
+  },
+  "contender_posts": {
+   "/api/session/start": 409,
+   "/api/checkpoints": 409,
+   "/api/checkpoints/checkpoint_restart-r000150-20261211T100112846301Z/restore": 409,
+   "/api/session/seek": 409
+  },
+  "contender_storage_diff": 0,
+  "owner_flock_inodes": [
+   16
+  ],
+  "storage_inode": 16,
+  "next_state": {
+   "rest": [
+    "checkpoint_restart-r000150-20261211T100112846301Z"
+   ],
+   "status": [
+    "checkpoint_restart-r000150-20261211T100112846301Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "HEALTHY",
+   "revision_healthy": true
+  },
+  "next_restore": 200,
+  "next_rev": 1,
+  "owner_rev": 0,
+  "pass": true
+ },
+ "enospc": [
+  {
+   "leave_bytes": 0,
+   "ballast_bytes": 496697344,
+   "free_after_fill": 49152,
+   "seek_forward": 200,
+   "after_forward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "manual_save": 503,
+   "manual_save_detail": {
+    "detail": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000380-20261211T100124041192Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/enospc-0/var/checkpoints/checkpoint_restart-r000380-20261211T100124041192Z'"
+   },
+   "after_save": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "backward_seek": 200,
+   "after_backward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "staging_leftovers": [],
+   "storage_changed_paths": 5,
+   "acked": [
+    "checkpoint_restart-r000120-20261211T100122622372Z"
+   ],
+   "listed_not_acked": [],
+   "free_after_release": 496742400,
+   "after_release_status": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100122622372Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restore_id1_live": 200,
+   "save_after_release": 200,
+   "restart_lists": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100122622372Z",
+     "checkpoint_restart-r000120-20261211T100125161074Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100122622372Z",
+     "checkpoint_restart-r000120-20261211T100125161074Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restart_missing_acked": [],
+   "restart_restores": {
+    "checkpoint_restart-r000120-20261211T100122622372Z": 200,
+    "checkpoint_restart-r000120-20261211T100125161074Z": 200
+   },
+   "restart_save": 200,
+   "restart_save_restore": 200,
+   "pass": true
+  },
+  {
+   "leave_bytes": 16384,
+   "ballast_bytes": 491958272,
+   "free_after_fill": 16384,
+   "seek_forward": 200,
+   "after_forward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "manual_save": 503,
+   "manual_save_detail": {
+    "detail": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000380-20261211T100135912096Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/enospc-16384/var/checkpoints/checkpoint_restart-r000380-20261211T100135912096Z'"
+   },
+   "after_save": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "backward_seek": 200,
+   "after_backward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "staging_leftovers": [],
+   "storage_changed_paths": 5,
+   "acked": [
+    "checkpoint_restart-r000120-20261211T100134687531Z"
+   ],
+   "listed_not_acked": [],
+   "free_after_release": 491970560,
+   "after_release_status": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100134687531Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restore_id1_live": 200,
+   "save_after_release": 200,
+   "restart_lists": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100134687531Z",
+     "checkpoint_restart-r000120-20261211T100136980459Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100134687531Z",
+     "checkpoint_restart-r000120-20261211T100136980459Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restart_missing_acked": [],
+   "restart_restores": {
+    "checkpoint_restart-r000120-20261211T100134687531Z": 200,
+    "checkpoint_restart-r000120-20261211T100136980459Z": 200
+   },
+   "restart_save": 200,
+   "restart_save_restore": 200,
+   "pass": true
+  },
+  {
+   "leave_bytes": 65536,
+   "ballast_bytes": 487137280,
+   "free_after_fill": 65536,
+   "seek_forward": 200,
+   "after_forward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "manual_save": 503,
+   "manual_save_detail": {
+    "detail": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000380-20261211T100148145310Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/enospc-65536/var/checkpoints/checkpoint_restart-r000380-20261211T100148145310Z'"
+   },
+   "after_save": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "backward_seek": 200,
+   "after_backward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "staging_leftovers": [],
+   "storage_changed_paths": 5,
+   "acked": [
+    "checkpoint_restart-r000120-20261211T100146775672Z"
+   ],
+   "listed_not_acked": [],
+   "free_after_release": 487198720,
+   "after_release_status": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100146775672Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restore_id1_live": 200,
+   "save_after_release": 200,
+   "restart_lists": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100146775672Z",
+     "checkpoint_restart-r000120-20261211T100149324587Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100146775672Z",
+     "checkpoint_restart-r000120-20261211T100149324587Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restart_missing_acked": [],
+   "restart_restores": {
+    "checkpoint_restart-r000120-20261211T100146775672Z": 200,
+    "checkpoint_restart-r000120-20261211T100149324587Z": 200
+   },
+   "restart_save": 200,
+   "restart_save_restore": 200,
+   "pass": true
+  },
+  {
+   "leave_bytes": 262144,
+   "ballast_bytes": 482168832,
+   "free_after_fill": 262144,
+   "seek_forward": 200,
+   "after_forward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "manual_save": 503,
+   "manual_save_detail": {
+    "detail": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000380-20261211T100200767355Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/enospc-262144/var/checkpoints/checkpoint_restart-r000380-20261211T100200767355Z'"
+   },
+   "after_save": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "backward_seek": 200,
+   "after_backward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "staging_leftovers": [],
+   "storage_changed_paths": 5,
+   "acked": [
+    "checkpoint_restart-r000120-20261211T100159420984Z"
+   ],
+   "listed_not_acked": [],
+   "free_after_release": 482426880,
+   "after_release_status": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100159420984Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restore_id1_live": 200,
+   "save_after_release": 200,
+   "restart_lists": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100159420984Z",
+     "checkpoint_restart-r000120-20261211T100201764299Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100159420984Z",
+     "checkpoint_restart-r000120-20261211T100201764299Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restart_missing_acked": [],
+   "restart_restores": {
+    "checkpoint_restart-r000120-20261211T100159420984Z": 200,
+    "checkpoint_restart-r000120-20261211T100201764299Z": 200
+   },
+   "restart_save": 200,
+   "restart_save_restore": 200,
+   "pass": true
+  },
+  {
+   "leave_bytes": 1048576,
+   "ballast_bytes": 476610560,
+   "free_after_fill": 1048576,
+   "seek_forward": 200,
+   "after_forward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "manual_save": 503,
+   "manual_save_detail": {
+    "detail": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000380-20261211T100212673143Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/enospc-1048576/var/checkpoints/checkpoint_restart-r000380-20261211T100212673143Z'"
+   },
+   "after_save": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "backward_seek": 200,
+   "after_backward": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "staging_leftovers": [],
+   "storage_changed_paths": 5,
+   "acked": [
+    "checkpoint_restart-r000120-20261211T100211565646Z"
+   ],
+   "listed_not_acked": [],
+   "free_after_release": 477655040,
+   "after_release_status": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100211565646Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restore_id1_live": 200,
+   "save_after_release": 200,
+   "restart_lists": {
+    "rest": [
+     "checkpoint_restart-r000120-20261211T100211565646Z",
+     "checkpoint_restart-r000120-20261211T100213678854Z"
+    ],
+    "status": [
+     "checkpoint_restart-r000120-20261211T100211565646Z",
+     "checkpoint_restart-r000120-20261211T100213678854Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "restart_missing_acked": [],
+   "restart_restores": {
+    "checkpoint_restart-r000120-20261211T100211565646Z": 200,
+    "checkpoint_restart-r000120-20261211T100213678854Z": 200
+   },
+   "restart_save": 200,
+   "restart_save_restore": 200,
+   "pass": true
+  }
+ ],
+ "pass": true
+}

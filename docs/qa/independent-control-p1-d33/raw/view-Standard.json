@@ -1,0 +1,154 @@
+{
+ "V1_view_removed_offline": {
+  "ids": [
+   "normal-r000060-20261211T081935817338Z",
+   "normal-r000090-20261211T081935947293Z"
+  ],
+  "reader": {
+   "rest": [],
+   "status": [],
+   "storage_state": "STORAGE_LOCKED",
+   "revision_status": "STORAGE_LOCKED",
+   "revision_healthy": false,
+   "restore_http": 409,
+   "storage_diff": []
+  },
+  "next_owner": {
+   "rest": [
+    "normal-r000060-20261211T081935817338Z",
+    "normal-r000090-20261211T081935947293Z"
+   ],
+   "status": [
+    "normal-r000060-20261211T081935817338Z",
+    "normal-r000090-20261211T081935947293Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "HEALTHY",
+   "revision_healthy": true,
+   "restore_http": [
+    200,
+    200
+   ],
+   "view": [
+    "normal-r000060-20261211T081935817338Z",
+    "normal-r000090-20261211T081935947293Z"
+   ],
+   "catalog": [
+    "normal-r000060-20261211T081935817338Z",
+    "normal-r000090-20261211T081935947293Z"
+   ]
+  },
+  "checks": {
+   "reader_locked": true,
+   "reader_zero_diff": true,
+   "reader_restore_409": true,
+   "next_owner_lists_all": true,
+   "next_owner_restores_all": true,
+   "view_equals_catalog": true
+  },
+  "pass": true
+ },
+ "V2_catalog_removed_offline": {
+  "ids": [
+   "normal-r000060-20261211T081944441463Z",
+   "normal-r000090-20261211T081944569580Z"
+  ],
+  "reader": {
+   "rest": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ],
+   "status": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ],
+   "storage_state": "STORAGE_LOCKED",
+   "revision_status": "STORAGE_LOCKED",
+   "revision_healthy": false,
+   "restore_http": 409,
+   "storage_diff": []
+  },
+  "next_owner": {
+   "rest": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ],
+   "status": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "HEALTHY",
+   "revision_healthy": true,
+   "restore_http": [
+    200,
+    200
+   ],
+   "view": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ],
+   "catalog": [
+    "normal-r000060-20261211T081944441463Z",
+    "normal-r000090-20261211T081944569580Z"
+   ]
+  },
+  "checks": {
+   "reader_locked": true,
+   "reader_zero_diff": true,
+   "reader_restore_409": true,
+   "next_owner_lists_all": true,
+   "next_owner_restores_all": true,
+   "view_equals_catalog": true
+  },
+  "pass": true
+ },
+ "V3_view_removed_while_owner_runs": {
+  "ids": [
+   "normal-r000060-20261211T081952736233Z",
+   "normal-r000090-20261211T081952871612Z"
+  ],
+  "observation": {
+   "restore_old_http": 400,
+   "new_save_http": 200,
+   "lists_after_new_save": {
+    "rest": [
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "catalog_after_new_save": [
+    "normal-r000120-20261211T081953010163Z"
+   ],
+   "view_after_new_save": [
+    "normal-r000120-20261211T081953010163Z"
+   ],
+   "after_restart": {
+    "rest": [
+     "normal-r000060-20261211T081952736233Z",
+     "normal-r000090-20261211T081952871612Z",
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "status": [
+     "normal-r000060-20261211T081952736233Z",
+     "normal-r000090-20261211T081952871612Z",
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "after_restart_restore": [
+    200,
+    200,
+    200
+   ]
+  },
+  "saves_survive_restart": true
+ }
+}

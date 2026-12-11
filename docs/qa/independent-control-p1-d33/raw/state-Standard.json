@@ -1,0 +1,18 @@
+{
+  "routes": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "counts": {
+    "transitions": 130,
+    "manual_restored": 37,
+    "scripted_restored": 3,
+    "scripted_sparse_rev_restored": 1,
+    "auto_verified": 63,
+    "negative_mutations_refused": 6,
+    "healthy_revision_restarts_verified": 1,
+    "revision_fail_closed_verified": 4
+  },
+  "failures": [],
+  "seconds": 107.89
+}

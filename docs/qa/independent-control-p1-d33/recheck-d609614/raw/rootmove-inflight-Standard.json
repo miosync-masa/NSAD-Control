@@ -1,0 +1,92 @@
+[
+ {
+  "case": "auto200",
+  "seek_response": 409,
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "writes_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/auto200/storage.moved/sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/auto200/storage.moved/sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/phase2.ckpt"
+  ],
+  "writes_outside_staging": [],
+  "moved_paths_changed_after_move": [
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/adapter.json",
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/core.ckpt",
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/core.ckpt.tmp",
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/phase2.ckpt",
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/rates.pkl"
+  ],
+  "changed_outside_staging": [],
+  "configured_path_exists": false,
+  "staging_dirs_in_moved": [
+   "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e"
+  ],
+  "recovery_lists": {
+   "rest": [
+    "checkpoint_restart-r000030-20261211T100332495097Z"
+   ],
+   "status": [
+    "checkpoint_restart-r000030-20261211T100332495097Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "HEALTHY",
+   "revision_healthy": true
+  },
+  "recovery_staging_left": [],
+  "recovery_restore_id30": 200,
+  "recovery_save": 200,
+  "recovery_save_restore": 200,
+  "pass": true
+ },
+ {
+  "case": "scripted360",
+  "seek_response": 409,
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "writes_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/scripted360/storage.moved/checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/scripted360/storage.moved/checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/phase2.ckpt"
+  ],
+  "writes_outside_staging": [],
+  "moved_paths_changed_after_move": [
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/adapter.json",
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/core.ckpt",
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/core.ckpt.tmp",
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/phase2.ckpt",
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/rates.pkl"
+  ],
+  "changed_outside_staging": [],
+  "configured_path_exists": false,
+  "staging_dirs_in_moved": [
+   "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081"
+  ],
+  "recovery_lists": {
+   "rest": [
+    "checkpoint_restart-r000030-20261211T100341395614Z"
+   ],
+   "status": [
+    "checkpoint_restart-r000030-20261211T100341395614Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "HEALTHY",
+   "revision_healthy": true
+  },
+  "recovery_staging_left": [],
+  "recovery_restore_id30": 200,
+  "recovery_save": 200,
+  "recovery_save_restore": 200,
+  "pass": true
+ }
+]

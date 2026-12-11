@@ -25,6 +25,7 @@ import stat
 import threading
 import uuid
 from collections.abc import Callable, Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -81,33 +82,6 @@ class PersistenceIndeterminateError(RevisionStateError):
         self.outcome = "INDETERMINATE"
         self.path = path
         self.cause = cause
-
-
-# Runtime registry of checkpoint/target paths whose post-rename directory fsync
-# failed in this OS process.  Excluded from live publication so an unconfirmed
-# directory entry is never advertised as a durable checkpoint.
-_INDETERMINATE_LOCK = threading.Lock()
-_INDETERMINATE_PATHS: set[tuple[int, int] | str] = set()
-
-
-def mark_indeterminate_path(path: Path) -> None:
-    with _INDETERMINATE_LOCK:
-        _INDETERMINATE_PATHS.add(os.path.realpath(path))
-        with contextlib.suppress(OSError):
-            st = os.lstat(path)
-            _INDETERMINATE_PATHS.add((st.st_dev, st.st_ino))
-
-
-def is_indeterminate_path(path: Path) -> bool:
-    with _INDETERMINATE_LOCK:
-        if not _INDETERMINATE_PATHS:
-            return False
-        if os.path.realpath(path) in _INDETERMINATE_PATHS:
-            return True
-        with contextlib.suppress(OSError):
-            st = os.lstat(path)
-            return (st.st_dev, st.st_ino) in _INDETERMINATE_PATHS
-        return False
 
 
 # --------------------------------------------------------- low-level fsync I/O
@@ -184,6 +158,7 @@ def create_temp_file_durable(
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
     fd: int | None = None
+    verify_write_lease()
     try:
         fd = os.open(temp, flags, mode)
         os.fchmod(fd, mode)
@@ -203,6 +178,7 @@ def create_temp_file_durable(
         if fd is not None:
             with contextlib.suppress(OSError):
                 os.close(fd)
+        verify_write_lease()
         with contextlib.suppress(OSError):
             os.unlink(temp)
         if isinstance(exc, OSError):
@@ -239,6 +215,7 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
       in an earlier process): every ancestor from ``boundary`` (and any dirty
       ancestor above it) down to ``target`` is ``fsync``ed before returning.
     """
+    verify_write_lease()
     resolved_target = Path(os.path.abspath(target))
     resolved_boundary = Path(os.path.abspath(boundary)) if boundary is not None else None
     if resolved_target.is_symlink() and not resolved_target.is_dir():
@@ -280,11 +257,13 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
     synced_in_call: set[str] = set()
     try:
         for level in reversed(missing):
+            verify_write_lease()
             try:
                 os.mkdir(level, mode)
                 created.append(level)
                 if level.parent != level:
                     _mark_parent_dirty(level.parent)
+                    synced_in_call.discard(os.path.abspath(level.parent))
             except FileExistsError:
                 if not level.is_dir():
                     raise
@@ -320,16 +299,17 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
             if directory.exists() and directory.is_dir():
                 _sync_dir_and_clear(directory, synced_in_call)
     except OSError as exc:
+        verify_write_lease()
         raise _to_aborted(exc, f"durable directory creation/sync failed for {target}", target) from exc
     return created
 
 
 def sync_storage_ancestors(storage: Path) -> None:
-    """Ensure ``storage`` exists and ``fsync`` ``storage.parent`` plus writable same-mount ancestors top-down."""
-    resolved = Path(os.path.abspath(storage))
-    ensure_durable_dir(resolved, boundary=resolved, mode=0o700)
+    """Sync the leased directory, its real parent and writable same-mount ancestors."""
     try:
-        storage_dev = os.lstat(resolved).st_dev
+        resolved = storage.resolve(strict=True)
+        ensure_durable_dir(resolved, boundary=resolved, mode=0o700)
+        storage_dev = resolved.stat().st_dev
         parent = resolved.parent
         upper: list[Path] = []
         cursor = parent.parent if parent != resolved else resolved
@@ -356,6 +336,7 @@ def sync_storage_ancestors(storage: Path) -> None:
 # ------------------------------------------------ single-writer storage lease
 _REGISTRY_LOCK = threading.Lock()
 _PROCESS_LEASES: dict[tuple[int, int], StorageLease] = {}
+_WRITE_LEASE: ContextVar[StorageLease | None] = ContextVar("storage_write_lease", default=None)
 
 
 @dataclass
@@ -395,30 +376,26 @@ class StorageLease:
         if not self.persistence_healthy or self.status == "PERSISTENCE_INDETERMINATE":
             default_msg = "永続化コミット結果が不確定（PERSISTENCE_INDETERMINATE）となったため操作を受け付けません。"
             raise PersistenceIndeterminateError(self.reason or default_msg)
-        if not self.owned or self.fd is None or self.dev_ino is None:
+        fd = self.fd
+        if not self.owned or fd is None or self.dev_ino is None:
             raise StorageOwnershipError(
                 self.status,
                 self.reason or f"保存領域 {self.storage} の書き込み所有権を保持していないため操作を受け付けません。",
             )
-        check_path = expected_storage or self.storage
+        paths = dict.fromkeys((self.storage, Path(self.canonical_path), expected_storage or self.storage))
         try:
-            fd_st = os.fstat(self.fd)
-            path_st = os.stat(check_path)
+            fd_st = os.fstat(fd)
+            if (fd_st.st_dev, fd_st.st_ino) != self.dev_ino:
+                raise OSError(errno.ESTALE, "storage lease descriptor changed")
+            for path in paths:
+                path_st = path.stat()
+                if not stat.S_ISDIR(path_st.st_mode) or (path_st.st_dev, path_st.st_ino) != self.dev_ino:
+                    raise OSError(errno.ESTALE, f"storage path {path} no longer names the leased directory")
         except OSError as exc:
             self._latch_lost(
-                f"保存領域ルート {check_path} が外部で削除または到達不能になりました（{type(exc).__name__}: {exc}）。"
+                f"保存領域ルート {self.storage} の書き込み所有権を喪失しました（OWNERSHIP_LOST: {exc}）。"
             )
             raise StorageOwnershipError(self.status, self.reason or "storage root lost") from exc
-        if (
-            not stat.S_ISDIR(path_st.st_mode)
-            or (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino)
-            or (fd_st.st_dev, fd_st.st_ino) != self.dev_ino
-        ):
-            self._latch_lost(
-                f"保存領域ルート {check_path} のディレクトリ inode が外部で置換されたため"
-                "書き込み所有権を喪失しました（OWNERSHIP_LOST）。"
-            )
-            raise StorageOwnershipError(self.status, self.reason or "storage root replaced")
 
     def mark_indeterminate(self, reason: str) -> None:
         """Latch fail-closed stop mode after a post-rename directory fsync failure."""
@@ -596,12 +573,18 @@ def _acquire_lease(storage: Path, *, create_if_missing: bool, long_lived: bool) 
             try:
                 fd_st = os.fstat(fd)
                 path_st = os.stat(storage)
+                canonical = os.path.realpath(storage)
+                canonical_st = os.stat(canonical)
             except OSError:
                 with contextlib.suppress(OSError):
                     fcntl.flock(fd, fcntl.LOCK_UN)
                 os.close(fd)
                 continue
-            if (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino):
+            locked_inode = (fd_st.st_dev, fd_st.st_ino)
+            if (
+                locked_inode != (path_st.st_dev, path_st.st_ino)
+                or locked_inode != (canonical_st.st_dev, canonical_st.st_ino)
+            ):
                 with contextlib.suppress(OSError):
                     fcntl.flock(fd, fcntl.LOCK_UN)
                 os.close(fd)
@@ -611,9 +594,9 @@ def _acquire_lease(storage: Path, *, create_if_missing: bool, long_lived: bool) 
                 storage=storage,
                 owned=True,
                 status="OWNED",
-                canonical_path=os.path.realpath(storage),
+                canonical_path=canonical,
                 fd=fd,
-                dev_ino=(fd_st.st_dev, fd_st.st_ino),
+                dev_ino=locked_inode,
                 scoped_depth=0 if long_lived else 1,
                 long_lived=long_lived,
             )
@@ -638,24 +621,48 @@ def active_lease_for(storage: Path) -> StorageLease | None:
     return None
 
 
+def verify_write_lease() -> None:
+    """Check the original lease again before mutating a path within a write scope."""
+    lease = _WRITE_LEASE.get()
+    if lease is not None:
+        lease.verify_still_valid()
+
+
+@contextlib.contextmanager
+def pinned_staging_directory(path: Path) -> Iterator[Path]:
+    """Give serializers an existing directory without a creatable path back to the root."""
+    verify_write_lease()
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = os.open(path, flags)
+    try:
+        verify_write_lease()
+        yield Path("/proc/self/fd") / str(fd)
+        verify_write_lease()
+    finally:
+        os.close(fd)
+
+
 def latch_indeterminate_for_storage(storage: Path, reason: str) -> None:
-    """If this process holds a lease for ``storage``, latch it into ``PERSISTENCE_INDETERMINATE``."""
-    lease = active_lease_for(storage)
+    """Stop the owner after a commit error, distinguishing a lost storage root."""
+    lease = _WRITE_LEASE.get()
+    if lease is not None:
+        lease.verify_still_valid(storage)
+    else:
+        lease = active_lease_for(storage)
     if lease is not None:
         lease.mark_indeterminate(reason)
 
 
 @contextlib.contextmanager
-def write_scope(storage: Path) -> Iterator[StorageLease]:
-    """Execute a persistence mutation under verified OS-level single-writer ownership.
-
-    * Reuses and validates the active ``Runner`` lease when called inside the
-      owning backend process (serialising concurrent threads via ``thread_lock``).
-    * Acquires a scoped non-blocking ``flock`` lease when called from a
-      standalone script/test process, raising ``StorageOwnershipError`` with
-      zero disk writes if another process owns ``storage``.
-    """
-    lease = _acquire_lease(storage, create_if_missing=True, long_lived=False)
+def write_scope(storage: Path, *, lease: StorageLease | None = None) -> Iterator[StorageLease]:
+    """Reuse the operation's lease, or acquire a scoped lease for a standalone writer."""
+    bound = _WRITE_LEASE.get()
+    if bound is not None and lease is not None and bound is not lease:
+        raise StorageOwnershipError("OWNERSHIP_LOST", "cannot replace the current operation's storage lease")
+    lease = bound if bound is not None else lease
+    acquired = lease is None
+    if lease is None:
+        lease = _acquire_lease(storage, create_if_missing=True, long_lived=False)
     if not lease.owned:
         raise StorageOwnershipError(
             lease.status,
@@ -664,12 +671,15 @@ def write_scope(storage: Path) -> Iterator[StorageLease]:
     try:
         with lease.thread_lock:
             lease.verify_still_valid(storage)
-            yield lease
+            token = _WRITE_LEASE.set(lease)
+            try:
+                yield lease
+            finally:
+                _WRITE_LEASE.reset(token)
     finally:
-        with _REGISTRY_LOCK:
-            if not lease.long_lived:
-                lease.scoped_depth = max(0, lease.scoped_depth - 1)
-                if lease.scoped_depth == 0:
+        if acquired:
+            with _REGISTRY_LOCK:
+                if lease.scoped_depth > 0:
+                    lease.scoped_depth -= 1
+                if not lease.long_lived and lease.scoped_depth == 0:
                     lease._release_locked(new_status="RELEASED", reason=lease.reason)
-            elif lease.scoped_depth > 0:
-                lease.scoped_depth -= 1

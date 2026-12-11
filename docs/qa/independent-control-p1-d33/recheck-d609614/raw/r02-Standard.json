@@ -1,0 +1,1372 @@
+{
+ "summary": {
+  "boundaries": 10,
+  "passed": 10
+ },
+ "results": [
+  {
+   "boundary": "B1_before_catalog_replace",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093704438625Z",
+   "id2": "normal-r000150-20261211T093704612474Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093704438625Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093704438625Z",
+      "normal-r000150-20261211T093704612474Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B2_after_catalog_replace_before_state_fsync",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093719148131Z",
+   "id2": "normal-r000150-20261211T093719287613Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093719148131Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093719148131Z",
+      "normal-r000150-20261211T093719287613Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B3_state_fsync_eio",
+   "then": "eio",
+   "id1": "normal-r000120-20261211T093733645387Z",
+   "id2": "normal-r000150-20261211T093733811944Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": 409,
+    "detail": "チェックポイント normal-r000150-20261211T093733811944Z の改名後に親ディレクトリまたは公開台帳の fsync が失敗したため、永続化結果が不確定となりました（OSError: [Errno 5] injected EIO at b）。"
+   },
+   "owner_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093733645387Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093733645387Z"
+    ],
+    "storage_state": "PERSISTENCE_INDETERMINATE",
+    "revision_status": "PERSISTENCE_INDETERMINATE",
+    "revision_healthy": false
+   },
+   "owner_restore_id2_http": 409,
+   "owner_saved_log": [
+    {
+     "index": 2,
+     "type": "checkpoint_saved",
+     "origin": "control",
+     "row": 120,
+     "rev": 0,
+     "wall_utc": "2026-12-11T09:37:33.712Z",
+     "checkpoint_id": "normal-r000120-20261211T093733645387Z",
+     "kind": "manual",
+     "composite": {
+      "core": "9d86027659a692983450ca9ff1d4e70b08276e87dc33a846b9f1b0e4c7025abf",
+      "phase2": "41f779727a40148ece041c4f3be21542964e19715c9db624905e1826f3a8b588"
+     }
+    }
+   ],
+   "contender_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093733645387Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093733645387Z"
+    ],
+    "storage_state": "STORAGE_LOCKED",
+    "revision_status": "STORAGE_LOCKED",
+    "revision_healthy": false,
+    "restore_http": 409,
+    "save_http": 409,
+    "storage_diff": []
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093733645387Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093733645387Z",
+      "normal-r000150-20261211T093733811944Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B3b_state_fsync_pause_then_kill",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093750120372Z",
+   "id2": "normal-r000150-20261211T093750329125Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093750120372Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093750120372Z",
+      "normal-r000150-20261211T093750329125Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B4_catalog_durable_before_snapshot_replace",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093804706641Z",
+   "id2": "normal-r000150-20261211T093804849347Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093804706641Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093804706641Z",
+      "normal-r000150-20261211T093804849347Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B5_right_after_snapshot_replace",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093820447124Z",
+   "id2": "normal-r000150-20261211T093820643528Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093820447124Z",
+      "normal-r000150-20261211T093820643528Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B6a_before_http_response",
+   "then": "kill",
+   "id1": "normal-r000120-20261211T093834581366Z",
+   "id2": "normal-r000150-20261211T093834731017Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": null,
+    "error": "RemoteDisconnected: Remote end closed connection without response"
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093834581366Z",
+      "normal-r000150-20261211T093834731017Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "B6b_after_http_200",
+   "then": "kill_after_200",
+   "id1": "normal-r000120-20261211T093848223699Z",
+   "id2": "normal-r000150-20261211T093848379669Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ]
+    },
+    "owner_lists": {
+     "rest": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": 200,
+    "error": null
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093848223699Z",
+      "normal-r000150-20261211T093848379669Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "X1_checkpoints_parent_fsync_eio",
+   "then": "eio",
+   "id1": "normal-r000120-20261211T093901801623Z",
+   "id2": "normal-r000150-20261211T093901972397Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": 409,
+    "detail": "チェックポイント normal-r000150-20261211T093901972397Z の改名後に親ディレクトリまたは公開台帳の fsync が失敗したため、永続化結果が不確定となりました（OSError: [Errno 5] injected EIO at b）。"
+   },
+   "owner_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093901801623Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093901801623Z"
+    ],
+    "storage_state": "PERSISTENCE_INDETERMINATE",
+    "revision_status": "PERSISTENCE_INDETERMINATE",
+    "revision_healthy": false
+   },
+   "owner_restore_id2_http": 409,
+   "owner_saved_log": [
+    {
+     "index": 2,
+     "type": "checkpoint_saved",
+     "origin": "control",
+     "row": 120,
+     "rev": 0,
+     "wall_utc": "2026-12-11T09:39:01.872Z",
+     "checkpoint_id": "normal-r000120-20261211T093901801623Z",
+     "kind": "manual",
+     "composite": {
+      "core": "9d86027659a692983450ca9ff1d4e70b08276e87dc33a846b9f1b0e4c7025abf",
+      "phase2": "41f779727a40148ece041c4f3be21542964e19715c9db624905e1826f3a8b588"
+     }
+    }
+   ],
+   "contender_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093901801623Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093901801623Z"
+    ],
+    "storage_state": "STORAGE_LOCKED",
+    "revision_status": "STORAGE_LOCKED",
+    "revision_healthy": false,
+    "restore_http": 409,
+    "save_http": 409,
+    "storage_diff": []
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093901801623Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093901801623Z",
+      "normal-r000150-20261211T093901972397Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  },
+  {
+   "boundary": "X2_snapshot_replace_eio",
+   "then": "eio",
+   "id1": "normal-r000120-20261211T093917474601Z",
+   "id2": "normal-r000150-20261211T093917623115Z",
+   "at_boundary": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ]
+    },
+    "owner_lists": null,
+    "contender": {
+     "rest": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "save_response": {
+    "status": 409,
+    "detail": "チェックポイント normal-r000150-20261211T093917623115Z の改名後に親ディレクトリまたは公開台帳の fsync が失敗したため、永続化結果が不確定となりました（OSError: [Errno 5] injected EIO at b）。"
+   },
+   "owner_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093917474601Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093917474601Z"
+    ],
+    "storage_state": "PERSISTENCE_INDETERMINATE",
+    "revision_status": "PERSISTENCE_INDETERMINATE",
+    "revision_healthy": false
+   },
+   "owner_restore_id2_http": 409,
+   "owner_saved_log": [
+    {
+     "index": 2,
+     "type": "checkpoint_saved",
+     "origin": "control",
+     "row": 120,
+     "rev": 0,
+     "wall_utc": "2026-12-11T09:39:17.534Z",
+     "checkpoint_id": "normal-r000120-20261211T093917474601Z",
+     "kind": "manual",
+     "composite": {
+      "core": "9d86027659a692983450ca9ff1d4e70b08276e87dc33a846b9f1b0e4c7025abf",
+      "phase2": "41f779727a40148ece041c4f3be21542964e19715c9db624905e1826f3a8b588"
+     }
+    }
+   ],
+   "contender_after_eio": {
+    "rest": [
+     "normal-r000120-20261211T093917474601Z"
+    ],
+    "status": [
+     "normal-r000120-20261211T093917474601Z"
+    ],
+    "storage_state": "STORAGE_LOCKED",
+    "revision_status": "STORAGE_LOCKED",
+    "revision_healthy": false,
+    "restore_http": 409,
+    "save_http": 409,
+    "storage_diff": []
+   },
+   "after_owner_gone": {
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ]
+    },
+    "reader_while_locked": {
+     "rest": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093917474601Z"
+     ],
+     "storage_state": "STORAGE_LOCKED",
+     "revision_status": "STORAGE_LOCKED",
+     "revision_healthy": false,
+     "restore_http": 409,
+     "save_http": 409,
+     "storage_diff": []
+    }
+   },
+   "next_owner": {
+    "lists": {
+     "rest": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "disk": {
+     "catalog": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "snapshot": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ],
+     "checkpoint_dirs": [
+      "normal-r000120-20261211T093917474601Z",
+      "normal-r000150-20261211T093917623115Z"
+     ]
+    },
+    "restore_id1_http": 200,
+    "restore_id2_http": 200,
+    "save_id3_http": 200,
+    "id3_listed_rest_status": true,
+    "restore_id3_http": 200
+   },
+   "judgement": {
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true,
+    "next_owner_publishes_id2": true,
+    "next_owner_restore_id2_http": 200
+   }
+  }
+ ]
+}
