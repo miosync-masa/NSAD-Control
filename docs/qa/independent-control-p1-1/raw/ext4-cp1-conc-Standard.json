@@ -1,0 +1,36 @@
+{
+  "suite": "Control-P1 CP1-B & CP1-D Inter-Process Mutual Exclusion Harness",
+  "backing_filesystem": "ext4(/overlay/var-lib-disk-mounts)",
+  "elapsed_seconds": 149.607,
+  "all_passed": true,
+  "concurrency_cases": [
+    {
+      "case": "C1_simultaneous_2_process_boot_fresh_storage",
+      "passed": true
+    },
+    {
+      "case": "C2_zero_storage_diff_for_locked_contender_and_mvp_stop_mode",
+      "passed": true
+    },
+    {
+      "case": "C3_three_process_startup_maintenance_contention",
+      "passed": true
+    },
+    {
+      "case": "C4_C5_multi_process_contention_during_revision_save_and_restore",
+      "passed": true
+    },
+    {
+      "case": "C6_sigkill_lock_release_and_immediate_takeover_without_rev_reuse",
+      "passed": true
+    },
+    {
+      "case": "C7_execv_restart_handoff_race_maintains_single_writer",
+      "passed": true
+    },
+    {
+      "case": "C8_symlink_relative_aliases_dangling_link_and_external_dir_swap",
+      "passed": true
+    }
+  ]
+}

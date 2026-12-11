@@ -83,6 +83,9 @@ HEARTBEAT_PERIOD_ROWS = 15
 #: Rows after a supported command switch that are tallied as a transition window.
 TRANSITION_WINDOW_ROWS = 60
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_BOOTSTRAP_PENDING = b"initializing-control-p1.1\n"
+_BOOTSTRAP_COMPLETE = b"initialized\n"
+_BOOTSTRAP_TEMP = ".bootstrap-revision-"
 
 
 def utc_now() -> str:
@@ -161,13 +164,8 @@ def _recorded_max_rev(storage: Path) -> int:
     return highest
 
 
-def _storage_has_prior_activity(storage: Path) -> bool:
-    """Whether ``storage`` shows evidence of prior revision issuance or finalized saved checkpoints."""
-    state_dir = storage / "state"
-    if (state_dir / ".revision-initialized").exists():
-        return True
-    if state_dir.is_dir() and any(state_dir.glob(".revision-*.tmp")):
-        return True
+def _storage_has_saved_history(storage: Path) -> bool:
+    """Recognize evidence of past session state independently of the revision files."""
     if has_checkpoint_publication_history(storage):
         return True
     checkpoints_root = storage / "checkpoints"
@@ -179,10 +177,25 @@ def _storage_has_prior_activity(storage: Path) -> bool:
     if sessions_root.is_dir():
         for auto_root in sessions_root.glob("*/auto"):
             if auto_root.is_dir() and any(
-                not is_staging_name(entry.name) for entry in auto_root.iterdir()
+                not is_staging_name(entry.name) or ".prev-" in entry.name for entry in auto_root.iterdir()
             ):
                 return True
     return False
+
+
+def _bootstrap_is_pending(marker: Path) -> bool:
+    try:
+        return not marker.is_symlink() and marker.is_file() and marker.read_bytes() == _BOOTSTRAP_PENDING
+    except OSError:
+        return False
+
+
+def _storage_has_prior_activity(marker: Path, *, pending: bool, saved_history: bool) -> bool:
+    # The old revision temporary names carried no information about whether a
+    # number had ever been issued. Only the new durable intent resolves that.
+    return saved_history or (not pending and (
+        marker.exists() or marker.is_symlink() or any(marker.parent.glob(".revision-*.tmp"))
+    ))
 
 
 class RevisionCounter:
@@ -207,8 +220,12 @@ class RevisionCounter:
         self.storage = storage
         self.path = storage / "state" / "revision.json"
         self.marker_path = storage / "state" / ".revision-initialized"
-        self._boot_had_prior_activity = _storage_has_prior_activity(storage)
+        self._boot_had_prior_activity = _storage_has_prior_activity(
+            self.marker_path, pending=_bootstrap_is_pending(self.marker_path),
+            saved_history=_storage_has_saved_history(storage),
+        )
         self.value = -1
+        self._provisional = -1
         self._floor_issued = -1
         self._recorded_max: int | None = None
         self._status = "FRESH"
@@ -221,6 +238,15 @@ class RevisionCounter:
         recorded = _recorded_max_rev(self.storage)
         self._recorded_max = recorded if recorded >= 0 else None
         required_floor = max(recorded, self._floor_issued)
+        pending = _bootstrap_is_pending(self.marker_path)
+        if pending and (
+            required_floor >= 0 or self._boot_had_prior_activity or _storage_has_saved_history(self.storage)
+        ):
+            self.latch_error(RevisionStateError(
+                "CORRUPTED", "初期化中の標識が既存の発番・保存履歴と矛盾するため、安全停止しました。",
+                recorded_max_rev=self._recorded_max,
+            ))
+            return
 
         if self.path.exists() or self.path.is_symlink():
             if not self.path.is_file():
@@ -258,6 +284,10 @@ class RevisionCounter:
                 self._status = self._error.status
                 return
             last_rev = payload["last_rev"]
+            if pending:
+                self._provisional = last_rev
+                self._status = "INITIALIZING"
+                return
             if last_rev < required_floor:
                 self._error = RevisionStateError(
                     "ROLLED_BACK",
@@ -271,6 +301,7 @@ class RevisionCounter:
                 return
             self.value = last_rev
             self._floor_issued = max(self._floor_issued, last_rev)
+            self._provisional = -1
             self._status = "HEALTHY"
             return
 
@@ -278,7 +309,9 @@ class RevisionCounter:
             self._boot_had_prior_activity
             or self._floor_issued >= 0
             or recorded >= 0
-            or _storage_has_prior_activity(self.storage)
+            or _storage_has_prior_activity(
+                self.marker_path, pending=pending, saved_history=_storage_has_saved_history(self.storage),
+            )
         )
         if used:
             self._error = RevisionStateError(
@@ -292,7 +325,8 @@ class RevisionCounter:
             return
 
         self.value = -1
-        self._status = "FRESH"
+        self._provisional = -1
+        self._status = "INITIALIZING" if pending else "FRESH"
 
     def latch_error(self, error: RevisionStateError) -> None:
         """Permanently latch a fail-closed ownership or indeterminate-persistence error."""
@@ -308,7 +342,8 @@ class RevisionCounter:
                 return False
             if self.path.parent.is_dir() and not self.path.parent.is_symlink():
                 removed = 0
-                for stale_tmp in list(self.path.parent.glob(".revision-*.tmp")):
+                for stale_tmp in (list(self.path.parent.glob(".revision-*.tmp"))
+                                  + list(self.path.parent.glob(f"{_BOOTSTRAP_TEMP}*.tmp"))):
                     verify_write_lease()
                     stale_tmp.unlink(missing_ok=True)
                     removed += 1
@@ -349,33 +384,30 @@ class RevisionCounter:
             "reason": None,
         }
 
+    def _write_bootstrap_marker(self, marker: Path, payload: bytes) -> None:
+        temporary = create_temp_file_durable(marker.parent, _BOOTSTRAP_TEMP, payload, mode=0o600)
+        try:
+            verify_write_lease()
+            os.replace(temporary, marker)
+            _fsync_state_dir(marker.parent)
+        except OSError as exc:
+            verify_write_lease()
+            with contextlib.suppress(OSError):
+                temporary.unlink(missing_ok=True)
+            raise PersistenceAbortedError(
+                f"failed to persist revision initialization marker ({type(exc).__name__}: {exc})",
+                err_no=exc.errno, filename=str(marker),
+            ) from exc
+
     def _persist(self, candidate: int, storage: Path) -> None:
         state_dir = storage / self.path.parent.name
         path = state_dir / self.path.name
         marker = state_dir / self.marker_path.name
         ensure_durable_dir(state_dir, boundary=storage, mode=0o700)
-        created_marker = False
-        if not marker.exists():
-            marker_tmp = create_temp_file_durable(
-                state_dir,
-                f".revision-init-{os.getpid()}-",
-                b"initialized\n",
-                mode=0o600,
-                suffix=".tmp",
-            )
-            try:
-                verify_write_lease()
-                os.replace(marker_tmp, marker)
-            except OSError as exc:
-                verify_write_lease()
-                with contextlib.suppress(OSError):
-                    marker_tmp.unlink(missing_ok=True)
-                raise PersistenceAbortedError(
-                    f"failed to publish revision initialization marker ({type(exc).__name__}: {exc})",
-                    err_no=exc.errno,
-                    filename=str(marker),
-                ) from exc
-            created_marker = True
+        created_intent = self._status == "FRESH"
+        must_complete = created_intent or self._status == "INITIALIZING" or not marker.exists()
+        if created_intent:
+            self._write_bootstrap_marker(marker, _BOOTSTRAP_PENDING)
 
         published = False
         temporary: Path | None = None
@@ -403,17 +435,21 @@ class RevisionCounter:
                 if temporary is not None:
                     with contextlib.suppress(OSError):
                         temporary.unlink(missing_ok=True)
-                if created_marker and self.value < 0 and not path.exists():
+                if created_intent and not path.exists():
                     with contextlib.suppress(OSError):
                         marker.unlink(missing_ok=True)
             raise
 
         try:
             _fsync_state_dir(state_dir)
+            if must_complete:
+                # The same name atomically stops being proof of an unused root.
+                # Neither this number nor the session may escape before that barrier.
+                self._write_bootstrap_marker(marker, _BOOTSTRAP_COMPLETE)
         except OSError as exc:
             reason = (
-                f"発番記録 state/revision.json（last_rev={candidate}）の置換後に state ディレクトリ fsync が"
-                f"失敗したため永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。操作を受け付けません。"
+                f"発番記録 state/revision.json（last_rev={candidate}）の置換後に永続化処理が"
+                f"失敗したため結果が不確定となりました（{type(exc).__name__}: {exc}）。操作を受け付けません。"
             )
             err = PersistenceIndeterminateError(reason, path=path, cause=exc)
             err.found_last_rev = candidate
@@ -425,9 +461,10 @@ class RevisionCounter:
     def next(self, min_rev: int = 0) -> int:
         with write_scope(self.storage) as lease:
             self.require_healthy()
-            candidate = max(self.value + 1, int(min_rev))
+            candidate = max(self.value + 1, self._provisional, int(min_rev))
             self._persist(candidate, Path(lease.canonical_path))
             self.value = candidate
+            self._provisional = -1
             self._floor_issued = max(self._floor_issued, candidate)
             self._status = "HEALTHY"
             return self.value

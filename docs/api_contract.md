@@ -29,7 +29,7 @@
 | GET | `/api/session/control-log` | 制御ログ（操作・保存・復元・連続性検査） | 409 |
 | GET | `/api/checkpoints` | 保存済みチェックポイント（永続化確定済みの信頼済みローカル保存のみ） | — |
 | POST | `/api/checkpoints` | `{"session_id"?: id, "rev"?: n}` 現在位置で保存（一つの永続化トランザクション、下記） | 400 終了済み / 409 非所有・発番不信・結果不確定（`INDETERMINATE`） / 503 `rename` 前 I/O 中断（`ABORTED`） |
-| POST | `/api/checkpoints/{id}/restore` | 所有権・発番記録検査→由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 非所有・発番不信・由来不一致 / 503 発番永続化中断 |
+| POST | `/api/checkpoints/{id}/restore` | 所有権・発番記録検査→由来検証→必要時に公開ビューを再構築→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 非所有・発番不信・由来不一致 / 503 ビュー再構築または発番の永続化中断 |
 | POST | `/api/system/restart` | 排他リースを明示解放してプロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 / 409 非所有・発番記録不信・永続化不確定 |
 | GET | `/api/export/records.jsonl` | 観測ログ（1 行 1 JSON、タイムライン全行） | 409 |
 | GET | `/api/export/events.jsonl` | エンジン・前処理・制御イベント（返却行・壁時計・エポック付き） | 409 |
@@ -49,6 +49,7 @@
   検出可能な巻き戻り（`ROLLED_BACK`）がある場合、時刻や `mtime` から番号を作らず、`revision_state.healthy = false` と復旧不能理由
   `revision_state.reason` を `GET /api/system`・`GET /api/session`・WebSocket `status` に公開し、すべての変更 POST 操作を **409** で拒否する。
   停止状態では保存領域内での作成・削除・移動を一切行わず、既存の保存物・封印鍵（破損鍵を含む）・一時ファイルをそのまま残す。
+* `revision_state.status = INITIALIZING` は、所有者が有効な準備標識で初回発番の中断を確認した状態を表す。`last_rev` は `null`。初回値は準備標識・記録・完了標識の同期後にだけ外部へ公開する。
 * **永続化トランザクションと結果不確定停止（Control-P1 I-10 / D-28）**：ディレクトリ `fsync` のエラー抑制は行わず、新規作成した祖先ディレクトリ・全メンバーファイル・ステージングディレクトリ・公開先親ディレクトリのすべてを `fsync` する。公開 `rename` / `replace` より前の I/O 失敗（`ABORTED`）ではステージングを除去して既存保存と稼働セッションを無傷に保ち **503** を返す。公開 `rename` / `replace` 成立後に親ディレクトリ `fsync` が失敗した場合（`INDETERMINATE`）は保存成功（200）として通知せず、当該未確定保存を公開一覧から除外したうえで `PERSISTENCE_INDETERMINATE` 停止状態へ遷移し、当該操作および以後の全変更 POST 操作を **409** で拒否する。
 * `GET /api/session` と WebSocket の `status` は、ロック内で各操作の完了時に公開したスナップショットを返す。
   シーク等の実行途中の位置は見えない。
@@ -63,6 +64,7 @@
 
 * 保存は隠しステージングディレクトリ（`.<id>.staging-*`、ID としては無効な名前）に全メンバーとマニフェストを書き、
   fsync 後に改名する。中断した保存は一覧にも復元にも現れず、健全な起動時に削除される。
+* 公開一覧のビューは耐久台帳から派生する。稼働中にビューが失われても、健全な台帳の ID を保持して次回保存時に再構築する。復元の前にも健全な所有者が必要に応じて再構築する。台帳の欠損・破損をビューで代用しない。台帳を信頼できず稼働中の保存が中断された場合は 503。起動時に破損台帳を検出した場合は `STORAGE_IO_ERROR` で停止する。
 * マニフェスト形式 `nsad_control_checkpoint_v3`（再監査で v2 から更新。v1 / v2 は受理しない）。必須：`files` が厳密に
   `core.ckpt, phase2.ckpt, rates.pkl, adapter.json, timeline.jsonl, control.jsonl` で、各 `sha256`, `bytes`
   （エンジン 2 本は `nsad_payload_sha256` も）を持つこと、`nsad.wheel_sha256` / `source_commit`、`state`（各メンバーの自己申告位置）、

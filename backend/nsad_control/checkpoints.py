@@ -51,6 +51,7 @@ public ``get_state_dict()`` for the pinned state formats only
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import hmac
 import json
@@ -183,6 +184,8 @@ def transaction(
       from runtime publication, latch ``PERSISTENCE_INDETERMINATE``, and raise
       :class:`PersistenceIndeterminateError` (never reporting save success).
     """
+    if publish:
+        _catalog_for_update(boundary)
     ensure_durable_dir(final.parent, boundary=boundary)
     if allow_replace:
         reconcile_checkpoint_root(final.parent, sync_existing=False)
@@ -278,33 +281,64 @@ def transaction(
 
 def read_published_checkpoint_ids(storage: Path) -> frozenset[str]:
     """Read the last checkpoint list installed after the catalog barrier (CP1-R02)."""
-    return _read_checkpoint_ids(storage / CHECKPOINT_LIST_SNAPSHOT_PATH)
+    return _try_read_checkpoint_ids(storage / CHECKPOINT_LIST_SNAPSHOT_PATH) or frozenset()
 
 
 def has_checkpoint_publication_history(storage: Path) -> bool:
     """Detect prior activity even if the recoverable snapshot is missing."""
-    return bool(read_published_checkpoint_ids(storage) or _read_checkpoint_ids(storage / PUBLISHED_CHECKPOINTS_PATH))
+    try:
+        catalog = _read_checkpoint_ids(storage / PUBLISHED_CHECKPOINTS_PATH)
+        return bool(catalog or read_published_checkpoint_ids(storage))
+    except PersistenceAbortedError:
+        # Unreadable publication metadata cannot prove that issuance never took place.
+        return True
 
 
-def _read_checkpoint_ids(path: Path) -> frozenset[str]:
-    if path.is_symlink():
-        return frozenset()
+def _read_checkpoint_ids(path: Path) -> frozenset[str] | None:
+    """Distinguish a missing file, a valid empty set and untrustworthy contents."""
     try:
         st = os.lstat(path)
-    except OSError:
-        return frozenset()
-    if not stat.S_ISREG(st.st_mode):
-        return frozenset()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise PersistenceAbortedError(f"could not inspect {path.name}", err_no=exc.errno, filename=str(path)) from exc
     try:
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("expected a regular file")
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        return frozenset()
-    if not isinstance(payload, dict) or set(payload) != {"published"} or not isinstance(payload["published"], list):
-        return frozenset()
-    items = payload["published"]
-    if not all(isinstance(item, str) and item and not is_staging_name(item) for item in items):
-        return frozenset()
-    return frozenset(items)
+        if not isinstance(payload, dict) or set(payload) != {"published"} or not isinstance(payload["published"], list):
+            raise ValueError("expected a published list")
+        items = payload["published"]
+        if not all(isinstance(item, str) and item and not is_staging_name(item) and Path(item).name == item
+                   and "\x00" not in item for item in items) or len(set(items)) != len(items):
+            raise ValueError("invalid or duplicate checkpoint ID")
+        return frozenset(items)
+    except (OSError, ValueError) as exc:
+        raise PersistenceAbortedError(f"untrusted {path.name}: {exc}", err_no=errno.EIO, filename=str(path)) from exc
+
+
+def _try_read_checkpoint_ids(path: Path) -> frozenset[str] | None:
+    try:
+        return _read_checkpoint_ids(path)
+    except PersistenceAbortedError:
+        return None
+
+
+def _catalog_for_update(storage: Path, *, new_id: str | None = None) -> frozenset[str]:
+    path = storage / PUBLISHED_CHECKPOINTS_PATH
+    ids = _read_checkpoint_ids(path)
+    if ids is not None:
+        return ids
+    root = storage / "checkpoints"
+    view = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
+    if view.exists() or view.is_symlink() or (root.is_dir() and any(
+        not is_staging_name(entry.name) and entry.name != new_id for entry in root.iterdir()
+    )):
+        raise PersistenceAbortedError(
+            "missing durable checkpoint catalog in an initialized publication directory",
+            err_no=errno.EIO, filename=str(path),
+        )
+    return frozenset()
 
 
 def is_published_checkpoint(storage: Path, checkpoint_id: str) -> bool:
@@ -324,14 +358,15 @@ def _replace_catalog_file(path: Path, encoded: bytes) -> None:
         raise
 
 
-def _write_published_checkpoint_ids(storage: Path, ids: set[str]) -> None:
+def _encode_checkpoint_ids(ids: set[str] | frozenset[str]) -> bytes:
+    return (json.dumps({"published": sorted(ids)}, indent=1) + "\n").encode("utf-8")
+
+
+def _write_published_checkpoint_ids(storage: Path, ids: set[str] | frozenset[str]) -> None:
     catalog = storage / PUBLISHED_CHECKPOINTS_PATH
     snapshot = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
     ensure_durable_dir(catalog.parent, boundary=storage, mode=0o700)
-    encoded = (json.dumps({"published": sorted(ids)}, indent=1) + "\n").encode("utf-8")
-    if catalog.is_dir() and not catalog.is_symlink():
-        verify_write_lease()
-        shutil.rmtree(catalog)
+    encoded = _encode_checkpoint_ids(ids)
     _replace_catalog_file(catalog, encoded)
     _fsync_dir(catalog.parent)
 
@@ -345,9 +380,24 @@ def _write_published_checkpoint_ids(storage: Path, ids: set[str]) -> None:
 
 def record_published_checkpoint(storage: Path, checkpoint_id: str) -> None:
     """Commit the catalog before exposing the new checkpoint to any reader."""
-    current = set(read_published_checkpoint_ids(storage))
-    current.add(checkpoint_id)
-    _write_published_checkpoint_ids(storage, current)
+    _write_published_checkpoint_ids(storage, _catalog_for_update(storage, new_id=checkpoint_id) | {checkpoint_id})
+
+
+def repair_checkpoint_view(storage: Path) -> None:
+    """Rebuild a missing, unreadable or stale view from the durable catalog under the owner's lease."""
+    with write_scope(storage) as lease:
+        storage = Path(lease.canonical_path)
+        ids = _catalog_for_update(storage)
+        view = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
+        catalog = storage / PUBLISHED_CHECKPOINTS_PATH
+        if catalog.exists() and _try_read_checkpoint_ids(view) != ids:
+            try:
+                _fsync_dir(catalog.parent)
+                _replace_catalog_file(view, _encode_checkpoint_ids(ids))
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"could not rebuild checkpoint view: {exc}", err_no=exc.errno, filename=str(view),
+                ) from exc
 
 
 def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int:
@@ -433,9 +483,10 @@ def remove_stale_staging(root: Path) -> int:
 
 def reconcile_storage_durability(storage: Path) -> None:
     """Re-establish durable publication across ``storage`` (including ``storage.parent``) before listing."""
+    catalog_path = storage / PUBLISHED_CHECKPOINTS_PATH
+    existing = _read_checkpoint_ids(catalog_path)
     sync_storage_ancestors(storage)
     state_dir = storage / "state"
-    catalog_path = storage / PUBLISHED_CHECKPOINTS_PATH
     snapshot_path = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
     if state_dir.is_dir() and not state_dir.is_symlink():
         for path in (catalog_path, snapshot_path):
@@ -458,15 +509,28 @@ def reconcile_storage_durability(storage: Path) -> None:
                 _fsync_dir(session_dir)
         _fsync_dir(sessions_dir)
     _fsync_dir(storage)
+    recovered = set(existing or ())
     if has_checkpoints_dir:
-        intact_public_ids = {
-            entry.name
-            for entry in checkpoints_dir.iterdir()
-            if not is_staging_name(entry.name) and _is_intact_checkpoint_dir(entry, expected_name=entry.name)
-        }
-        _write_published_checkpoint_ids(storage, intact_public_ids)
-    elif any(path.exists() or path.is_symlink() for path in (catalog_path, snapshot_path)):
-        _write_published_checkpoint_ids(storage, set())
+        # Cold recovery can adopt a complete, authenticated save after re-syncing its
+        # members and parent. A live owner never uses directory discovery for updates.
+        pending = [entry for entry in checkpoints_dir.iterdir()
+                   if entry.name not in recovered and not is_staging_name(entry.name)
+                   and _is_intact_checkpoint_dir(entry, expected_name=entry.name)]
+        if pending:
+            try:
+                key = seal_key(storage)
+            except CheckpointRejected as exc:
+                if existing is None:
+                    raise PersistenceAbortedError(str(exc), err_no=errno.EIO, filename=str(catalog_path)) from exc
+            else:
+                for entry in pending:
+                    try:
+                        verify_seal(read_manifest(entry), key)
+                    except CheckpointRejected:
+                        continue
+                    recovered.add(entry.name)
+    if has_checkpoints_dir or existing is not None or snapshot_path.exists() or snapshot_path.is_symlink():
+        _write_published_checkpoint_ids(storage, recovered)
 
 
 # ------------------------------------------------------------------- manifest

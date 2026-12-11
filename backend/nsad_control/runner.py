@@ -23,7 +23,7 @@ from typing import Any
 import numpy as np
 
 from . import __version__
-from .checkpoints import ensure_seal_key, reconcile_storage_durability, remove_stale_staging
+from .checkpoints import ensure_seal_key, reconcile_storage_durability, remove_stale_staging, repair_checkpoint_view
 from .observer import ENGINES
 from .persistence import (
     PersistenceAbortedError,
@@ -250,6 +250,7 @@ class Runner:
             # Acceptance (provenance, members, positions) runs before the swap; a
             # refusal raises here and leaves the running session untouched.
             await self.run_sync(require_verified_provenance)
+            await self.run_sync(repair_checkpoint_view, self.storage)
             session = await self.run_sync(Session.restore, checkpoint_id, self.storage)
             self._install(session)
             await self.run_sync(self._refresh_static)
