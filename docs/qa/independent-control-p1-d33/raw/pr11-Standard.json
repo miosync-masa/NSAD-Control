@@ -1,0 +1,531 @@
+{
+  "route": "Standard",
+  "fresh_first_revision": 0,
+  "healthy": {
+    "manual": {
+      "restore_http": 200,
+      "row": 700,
+      "revision": 2,
+      "ws_records": 700,
+      "ws_control_entries": 4,
+      "ws_reset_both_from_zero": true,
+      "stale_actions": {
+        "/api/session/play": 409,
+        "/api/session/pause": 409,
+        "/api/session/speed": 409,
+        "/api/session/seek": 409,
+        "/api/session/comm-loss": 409,
+        "/api/checkpoints": 409
+      }
+    },
+    "scripted": {
+      "restore_http": 200,
+      "row": 360,
+      "revision": 3,
+      "ws_records": 360,
+      "ws_control_entries": 2,
+      "ws_reset_both_from_zero": true,
+      "stale_actions": {
+        "/api/session/play": 409,
+        "/api/session/pause": 409,
+        "/api/session/speed": 409,
+        "/api/session/seek": 409,
+        "/api/session/comm-loss": 409,
+        "/api/checkpoints": 409
+      }
+    }
+  },
+  "unhealthy": {
+    "missing": [
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": {
+          "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/158.0.8127.88"
+        }
+      },
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": null
+      }
+    ],
+    "missing_future_mtime": [
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": {
+          "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/158.0.8127.88"
+        }
+      },
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": null
+      }
+    ],
+    "corrupted": [
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "CORRUPTED",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": {
+          "banner": "復旧停止（CORRUPTED）— 発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "発番記録 state/revision.json が破損しており読み取れないため復旧できません。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/158.0.8127.88"
+        }
+      }
+    ],
+    "rolled_back": [
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "ROLLED_BACK",
+          "last_rev": 1,
+          "recorded_max_rev": 2,
+          "reason": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": {
+          "banner": "復旧停止（ROLLED_BACK）— 発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+          "role": "alert",
+          "integrity": "発番記録 state/revision.json の巻き戻りを検出したため復旧できません（記録値 last_rev=1 < 既知の到達リビジョン 2）。既存の保存物は保護され、操作は受け付けません。",
+          "locked": [
+            [
+              "シナリオ選択",
+              true
+            ],
+            [
+              "開始 START",
+              true
+            ],
+            [
+              "▶ 再生",
+              true
+            ],
+            [
+              "×1",
+              true
+            ],
+            [
+              "×2",
+              true
+            ],
+            [
+              "×4",
+              true
+            ],
+            [
+              "×8",
+              true
+            ],
+            [
+              "×16",
+              true
+            ],
+            [
+              "×32",
+              true
+            ],
+            [
+              "×64",
+              true
+            ],
+            [
+              "MAX",
+              true
+            ],
+            [
+              "通信途絶 模擬",
+              true
+            ],
+            [
+              "チェックポイント保存",
+              true
+            ],
+            [
+              "バックエンド再起動",
+              true
+            ]
+          ],
+          "restore": [
+            true,
+            true,
+            true
+          ],
+          "outbound_posts": 0,
+          "browser": "Chrome/158.0.8127.88"
+        }
+      }
+    ],
+    "missing_with_damaged_key": [
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": null
+      },
+      {
+        "revision_state": {
+          "healthy": false,
+          "status": "MISSING",
+          "last_rev": null,
+          "recorded_max_rev": 0,
+          "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+        },
+        "session_absent": true,
+        "operations": [
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ],
+        "artifact_changes": {},
+        "checkpoints_unchanged": true,
+        "seal_key_unchanged": true,
+        "counter_unchanged": true,
+        "browser": null
+      }
+    ]
+  }
+}
