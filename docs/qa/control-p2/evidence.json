@@ -19,11 +19,12 @@
       403,
       403
     ],
-    "R1_R6": "Core-only replay completed; tagged and operational acceptance pending",
+    "R1_R6": "developer real replay measured, 1x sampled only; independent acceptance pending",
     "independent_acceptance": "pending",
     "core_evidence": "alibaba_core.json",
     "core_longest_evidence": "alibaba_core_longest.json",
-    "c5_inputs": "alibaba_c5_inputs.json"
+    "c5_inputs": "alibaba_c5_inputs.json",
+    "tagged_evidence": "alibaba_c5_replay.json"
   },
   "physical_power_loss": "not_run",
   "real_ext4": "not_run",

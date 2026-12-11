@@ -1,0 +1,862 @@
+{
+  "equipment": "m_384",
+  "policy": "LONGEST_CONTIGUOUS",
+  "source_evidence": "alibaba_c5_inputs.json",
+  "normal_speed_scope": "one 10-second nominal tick at 1x and pause; full trace at MAX",
+  "host": "AMD EPYC 9V74, 1 BLAS/OMP/MKL thread per process; concurrent QA on a shared host",
+  "acquisition_seconds_approx": 193,
+  "acquisition_timing_basis": "spec redirection creation through final converter output mtime (includes input SHA checks, full archive scan and distinct-window selection)",
+  "independent_acceptance": "pending",
+  "routes": {
+    "Standard": {
+      "measurement": {
+        "engine_status_counts": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 37,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 37,
+          "core:OBSERVED_NORMAL": 23161,
+          "phase2:OBSERVED_NORMAL": 19221,
+          "core:OBSERVED_ALARM": 11129,
+          "phase2:OBSERVED_ALARM": 14867,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 207,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 1,
+          "core:OBSERVED_UNKNOWN_REGIME": 6
+        },
+        "acquisition_issue_counts": {
+          "acquisition_gap:input_gap": 24,
+          "disk_io_percent:out_of_range": 12
+        },
+        "paused_next_row": 1,
+        "resync": {
+          "received_rows": 34334,
+          "complete_resync_utf8_bytes": 94385537,
+          "control_rows": 2,
+          "control_bytes": 305
+        },
+        "cold_restore": {
+          "restore_seconds": 42.09943284202018,
+          "old_boot": "37647b76b6ef41669a442cb00e7c4dc5",
+          "new_boot": "316b02d1ae694a15916c71ef93b9998a",
+          "compared_rows": 34334
+        },
+        "checkpoint_member_bytes": 49008013,
+        "stream_digest": "719e12fa8ccf370f90a6cd98984ad733cb279c01ff50154b72bb61efd5a3f4b2",
+        "reference_digest": "97d1c29074c9bbee490ab2c3a64d67ee899aa0974135fb42861003c4533d2ccf",
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "evaluation_rows": 34333,
+        "exported_rows_with_terminal": 34334,
+        "record_bytes": 94342700,
+        "start_seconds": 0.7514141150168143,
+        "max_rows_per_second": 160.82242963526295,
+        "max_seconds": 213.48390319600003,
+        "seek_to_middle_seconds": 82.30812963700737,
+        "save_seconds": 1.95483482000418,
+        "latency_ms": {
+          "core": {
+            "p50": 1.1171,
+            "p95": 2.9424599999999956,
+            "p99": 6.874368000000001
+          },
+          "phase2": {
+            "p50": 0.6466,
+            "p95": 1.8761399999999964,
+            "p99": 7.065068
+          }
+        },
+        "end_rss_kib": 565044,
+        "engine_state_bytes": {
+          "core": 257456,
+          "phase2": 349602
+        }
+      },
+      "direct_oracle": {
+        "rows": 34333,
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "checks": {
+          "control_execution_routes": 1,
+          "execution_route": 2,
+          "source": 34333,
+          "rates": 34333,
+          "core_status": 34333,
+          "core_gate1": 34333,
+          "core_gate2": 34333,
+          "phase2_status": 34333,
+          "phase2_gate1": 34333,
+          "phase2_gate2": 34333,
+          "raw_event_count": 34334,
+          "event_retrospective_span": 2036,
+          "event_episode": 1746,
+          "event_decision": 1746,
+          "event_comm_loss": 72,
+          "end": 1,
+          "no_trailing_records": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {}
+      },
+      "by_tag": {
+        "rows": 34333,
+        "tag_switches": 2813,
+        "support": {
+          "supported_tag_rows": 34126,
+          "observable_rate_inputs": 34296
+        },
+        "by_tag": {
+          "tier1_std_batch|onset_0_30s": {
+            "core": {
+              "UNOBSERVABLE_MISSING_VALUE": 18,
+              "OBSERVED_NORMAL": 10145,
+              "OBSERVED_ALARM": 7961
+            },
+            "phase2": {
+              "UNOBSERVABLE_MISSING_VALUE": 18,
+              "OBSERVED_NORMAL": 7396,
+              "OBSERVED_ALARM": 10709,
+              "OBSERVED_UNKNOWN_REGIME": 1
+            }
+          },
+          "tier2_high_batch|onset_0_30s": {
+            "core": {
+              "OBSERVED_NORMAL": 12855,
+              "OBSERVED_ALARM": 3122,
+              "UNOBSERVABLE_MISSING_VALUE": 19,
+              "OBSERVED_UNKNOWN_REGIME": 6
+            },
+            "phase2": {
+              "OBSERVED_NORMAL": 11825,
+              "OBSERVED_ALARM": 4158,
+              "UNOBSERVABLE_MISSING_VALUE": 19
+            }
+          },
+          "tier1_std_batch|steady_active": {
+            "core": {
+              "OBSERVED_NORMAL": 148,
+              "OBSERVED_ALARM": 46
+            },
+            "phase2": {
+              "CONTEXT_UNSEEN_OR_THIN_HOLD": 194
+            }
+          },
+          "tier2_high_batch|steady_active": {
+            "core": {
+              "OBSERVED_NORMAL": 13
+            },
+            "phase2": {
+              "CONTEXT_UNSEEN_OR_THIN_HOLD": 13
+            }
+          }
+        },
+        "status_pairs": {
+          "UNOBSERVABLE_MISSING_VALUE/UNOBSERVABLE_MISSING_VALUE": 37,
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 18988,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 10850,
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 4011,
+          "OBSERVED_NORMAL/CONTEXT_UNSEEN_OR_THIN_HOLD": 161,
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 233,
+          "OBSERVED_ALARM/CONTEXT_UNSEEN_OR_THIN_HOLD": 46,
+          "OBSERVED_NORMAL/OBSERVED_UNKNOWN_REGIME": 1,
+          "OBSERVED_UNKNOWN_REGIME/OBSERVED_ALARM": 6
+        },
+        "jointly_observable": {
+          "both_observable": 34089,
+          "core_alarm": 11083,
+          "phase2_alarm": 14867
+        },
+        "events": {
+          "core/retrospective_span": 695,
+          "phase2/retrospective_span": 1341,
+          "core/episode": 917,
+          "core/decision": 917,
+          "phase2/episode": 829,
+          "phase2/decision": 829,
+          "control/tag_switch": 2813,
+          "preprocessor/comm_loss": 24,
+          "core/comm_loss": 24,
+          "phase2/comm_loss": 24,
+          "preprocessor/incident": 24,
+          "core/incident": 24,
+          "phase2/incident": 24
+        }
+      },
+      "tag_swap_pairs": [
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "895250339020bcc4fcc86d67be01aa743a8464e288e8ce2b44a3f2f2099de08d",
+            "phase2": "3ec4ef5263802457b00358da32b738b0baf5c2f77fbe553dbb21f3854d4afc2f",
+            "rates": "70637b9b800a32f781af1029e0c8fff0491b41504074a1eefecca8f924ff0753",
+            "adapter": "b09aa3afcd0bd61e74c70ae96c9b4c25a4f695129ecd1f69a68a2ace5ce29c5a"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 365740,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 55,
+              "OBSERVED_ALARM": 5
+            },
+            "counterfactual": {
+              "OBSERVED_ALARM": 60
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 55,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 5
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "86a986add9fb3662332a76cb4891405efaf802550e6d6481d6f7db3094415546",
+            "phase2": "914974d16d48760b7e3897dccdfabc613e1a13d36370b18558139acb9e754a9a",
+            "rates": "6e8fc50f448e168cedfd0e49fcdf80f7f8fae8cc740a69a9376ccd89971f13df",
+            "adapter": "5de48ecc2896a8eaa73dd12c4b202bdf13557a43a0d331b6d5aa225accf81385"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 375480,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 46,
+              "OBSERVED_ALARM": 14
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 46,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 13
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "57f72cb0ca1415fae2e0011f0ef81286cef8eb894e73ff9afe56e4e46b1e7d93",
+            "phase2": "6b2a5a7b01a4b4da2f727fa2040fb087aaa480b1f0b4bf867c92c1a77e5ebcf5",
+            "rates": "cd38ae4292848df5a24b816be489a16dbb83cfff62bb289650ed1e824bb73821",
+            "adapter": "13ff7e751a2ddd2a4c7877ddcb5f094335d4743fa0e0ed3fc0c7dd4252b91f17"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 437520,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 58,
+              "OBSERVED_ALARM": 2
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+            "OBSERVED_ALARM/OBSERVED_NORMAL": 1,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "f753b2f88658e4fbe62f3dcd36a4dacf9672c7d1d1b2112986db12dc3a8a7431",
+            "phase2": "05a37ea9217ff90f88ea3363ec021255daa03e7bd50c2101078f9185d90d4085",
+            "rates": "00d2995c22054ed534490d1ce5180c3d8935f4224418025a1a0568099caa80ed",
+            "adapter": "6375fb83a432f32edea435a6f6de85eb2503920b3a95887232ad3da636583db1"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 407780,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 58,
+              "OBSERVED_ALARM": 2
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "a5a0c73d5acf08ea519608cacaa1f90ba3e3d36900ed1c83a0650e27a445203d",
+            "phase2": "df9e4dc44b3daf48c5ad252ee6e38ee256508a91e6d6c9bd664e69076c23453a",
+            "rates": "c6e53d63c6937803b0ac3fca22393cb86c7737f63b2d3e97e000e623e580e58b",
+            "adapter": "5e7c5d0fbd3da4970923369f7efd67ae1ae4d287c3262890be89c36ba07da784"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 416230,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_ALARM": 60
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 40,
+              "OBSERVED_ALARM": 20
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_ALARM/OBSERVED_NORMAL": 40,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 20
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "2f99962b545d994f4075dc99b8c66146a38bda198685b1ce858e1e5db0507ecc",
+            "phase2": "f03568d124ec61e9094ed07a609a4a25a3494adc6fbdac63623d1ea37a10807f",
+            "rates": "0cae49660765a2aa2667b8af14660a565b8a2446bdfce9d7c85df48eca261d74",
+            "adapter": "74450de58008a449ac46b9a576e1cbccf2fc657cfbc5efd840b91a9b8dac5328"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 483310,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 59,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Standard",
+            "phase2": "Standard"
+          }
+        }
+      ],
+      "chromium": {
+        "origin": "real",
+        "rows": 34334,
+        "errors": [],
+        "before": {
+          "Timestamp": 226275.914535,
+          "Documents": 8,
+          "Frames": 6,
+          "JSEventListeners": 285,
+          "Nodes": 1478,
+          "LayoutCount": 23,
+          "RecalcStyleCount": 27,
+          "LayoutDuration": 0.350826,
+          "RecalcStyleDuration": 0.056248,
+          "ScriptDuration": 0.342532,
+          "TaskDuration": 1.010575,
+          "JSHeapUsedSize": 7660888,
+          "JSHeapTotalSize": 11010048,
+          "DomContentLoaded": 226274.99454,
+          "NavigationStart": 226274.814512
+        },
+        "after": {
+          "Timestamp": 226483.420405,
+          "Documents": 2,
+          "Frames": 2,
+          "JSEventListeners": 3205,
+          "Nodes": 3620,
+          "LayoutCount": 5272,
+          "RecalcStyleCount": 8352,
+          "LayoutDuration": 9.526226,
+          "RecalcStyleDuration": 2.733685,
+          "ScriptDuration": 55.784438,
+          "TaskDuration": 116.366264,
+          "JSHeapUsedSize": 243259792,
+          "JSHeapTotalSize": 374939648,
+          "DomContentLoaded": 226274.99454,
+          "NavigationStart": 226274.814512
+        },
+        "browser": "Chrome/156.0.8078.79",
+        "widths": [
+          1920,
+          1280
+        ]
+      }
+    },
+    "Optimized": {
+      "measurement": {
+        "engine_status_counts": {
+          "core:UNOBSERVABLE_MISSING_VALUE": 37,
+          "phase2:UNOBSERVABLE_MISSING_VALUE": 37,
+          "core:OBSERVED_NORMAL": 23161,
+          "phase2:OBSERVED_NORMAL": 19221,
+          "core:OBSERVED_ALARM": 11129,
+          "phase2:OBSERVED_ALARM": 14867,
+          "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 207,
+          "phase2:OBSERVED_UNKNOWN_REGIME": 1,
+          "core:OBSERVED_UNKNOWN_REGIME": 6
+        },
+        "acquisition_issue_counts": {
+          "acquisition_gap:input_gap": 24,
+          "disk_io_percent:out_of_range": 12
+        },
+        "paused_next_row": 1,
+        "resync": {
+          "received_rows": 34334,
+          "complete_resync_utf8_bytes": 94379478,
+          "control_rows": 2,
+          "control_bytes": 305
+        },
+        "cold_restore": {
+          "restore_seconds": 42.109892873995705,
+          "old_boot": "8d5d8bd71fa5411dac92ffb21e44b542",
+          "new_boot": "437dfc03c1dc4dd48f6a74300c497113",
+          "compared_rows": 34334
+        },
+        "checkpoint_member_bytes": 49007892,
+        "stream_digest": "719e12fa8ccf370f90a6cd98984ad733cb279c01ff50154b72bb61efd5a3f4b2",
+        "reference_digest": "97d1c29074c9bbee490ab2c3a64d67ee899aa0974135fb42861003c4533d2ccf",
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "evaluation_rows": 34333,
+        "exported_rows_with_terminal": 34334,
+        "record_bytes": 94342847,
+        "start_seconds": 0.8617640440061223,
+        "max_rows_per_second": 166.81203924764807,
+        "max_seconds": 205.81847781999386,
+        "seek_to_middle_seconds": 75.81143920499017,
+        "save_seconds": 1.4525566220108885,
+        "latency_ms": {
+          "core": {
+            "p50": 0.9708,
+            "p95": 2.6574399999999967,
+            "p99": 6.5796960000000055
+          },
+          "phase2": {
+            "p50": 0.6344,
+            "p95": 1.9615199999999962,
+            "p99": 7.2134800000000086
+          }
+        },
+        "end_rss_kib": 563564,
+        "engine_state_bytes": {
+          "core": 257456,
+          "phase2": 349602
+        }
+      },
+      "direct_oracle": {
+        "rows": 34333,
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "checks": {
+          "control_execution_routes": 1,
+          "execution_route": 2,
+          "source": 34333,
+          "rates": 34333,
+          "core_status": 34333,
+          "core_gate1": 34333,
+          "core_gate2": 34333,
+          "phase2_status": 34333,
+          "phase2_gate1": 34333,
+          "phase2_gate2": 34333,
+          "raw_event_count": 34334,
+          "event_retrospective_span": 2036,
+          "event_episode": 1746,
+          "event_decision": 1746,
+          "event_comm_loss": 72,
+          "end": 1,
+          "no_trailing_records": 1
+        },
+        "mismatches": {},
+        "first_mismatch": {}
+      },
+      "by_tag": {
+        "rows": 34333,
+        "tag_switches": 2813,
+        "support": {
+          "supported_tag_rows": 34126,
+          "observable_rate_inputs": 34296
+        },
+        "by_tag": {
+          "tier1_std_batch|onset_0_30s": {
+            "core": {
+              "UNOBSERVABLE_MISSING_VALUE": 18,
+              "OBSERVED_NORMAL": 10145,
+              "OBSERVED_ALARM": 7961
+            },
+            "phase2": {
+              "UNOBSERVABLE_MISSING_VALUE": 18,
+              "OBSERVED_NORMAL": 7396,
+              "OBSERVED_ALARM": 10709,
+              "OBSERVED_UNKNOWN_REGIME": 1
+            }
+          },
+          "tier2_high_batch|onset_0_30s": {
+            "core": {
+              "OBSERVED_NORMAL": 12855,
+              "OBSERVED_ALARM": 3122,
+              "UNOBSERVABLE_MISSING_VALUE": 19,
+              "OBSERVED_UNKNOWN_REGIME": 6
+            },
+            "phase2": {
+              "OBSERVED_NORMAL": 11825,
+              "OBSERVED_ALARM": 4158,
+              "UNOBSERVABLE_MISSING_VALUE": 19
+            }
+          },
+          "tier1_std_batch|steady_active": {
+            "core": {
+              "OBSERVED_NORMAL": 148,
+              "OBSERVED_ALARM": 46
+            },
+            "phase2": {
+              "CONTEXT_UNSEEN_OR_THIN_HOLD": 194
+            }
+          },
+          "tier2_high_batch|steady_active": {
+            "core": {
+              "OBSERVED_NORMAL": 13
+            },
+            "phase2": {
+              "CONTEXT_UNSEEN_OR_THIN_HOLD": 13
+            }
+          }
+        },
+        "status_pairs": {
+          "UNOBSERVABLE_MISSING_VALUE/UNOBSERVABLE_MISSING_VALUE": 37,
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 18988,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 10850,
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 4011,
+          "OBSERVED_NORMAL/CONTEXT_UNSEEN_OR_THIN_HOLD": 161,
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 233,
+          "OBSERVED_ALARM/CONTEXT_UNSEEN_OR_THIN_HOLD": 46,
+          "OBSERVED_NORMAL/OBSERVED_UNKNOWN_REGIME": 1,
+          "OBSERVED_UNKNOWN_REGIME/OBSERVED_ALARM": 6
+        },
+        "jointly_observable": {
+          "both_observable": 34089,
+          "core_alarm": 11083,
+          "phase2_alarm": 14867
+        },
+        "events": {
+          "core/retrospective_span": 695,
+          "phase2/retrospective_span": 1341,
+          "core/episode": 917,
+          "core/decision": 917,
+          "phase2/episode": 829,
+          "phase2/decision": 829,
+          "control/tag_switch": 2813,
+          "preprocessor/comm_loss": 24,
+          "core/comm_loss": 24,
+          "phase2/comm_loss": 24,
+          "preprocessor/incident": 24,
+          "core/incident": 24,
+          "phase2/incident": 24
+        }
+      },
+      "tag_swap_pairs": [
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "23314bf6d6021847b6702f4182b1ec0e0235678c0d3bbf4d13141554f7b4edd9",
+            "phase2": "42afbce5352e2d769526a010ee4f22161b81596dda18ebbaae26fc73708325eb",
+            "rates": "70637b9b800a32f781af1029e0c8fff0491b41504074a1eefecca8f924ff0753",
+            "adapter": "b09aa3afcd0bd61e74c70ae96c9b4c25a4f695129ecd1f69a68a2ace5ce29c5a"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 365740,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 55,
+              "OBSERVED_ALARM": 5
+            },
+            "counterfactual": {
+              "OBSERVED_ALARM": 60
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 55,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 5
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "75f7d807fccd816aae63c05b32bc20dad7a6f0649e2d60af1d97737c20612bca",
+            "phase2": "9443a667277e822c7ec82972c0666aa4c828e7811fd4892b67d64f83cf6ce444",
+            "rates": "6e8fc50f448e168cedfd0e49fcdf80f7f8fae8cc740a69a9376ccd89971f13df",
+            "adapter": "5de48ecc2896a8eaa73dd12c4b202bdf13557a43a0d331b6d5aa225accf81385"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 375480,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 46,
+              "OBSERVED_ALARM": 14
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 46,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 13
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "daaee492c7ac2e257a00e93b3757878040ab1154e0120455870cfa4ad0449ef2",
+            "phase2": "44d2d21720799ecbbf1f25e6d535f33750aac009ef8a9c77cceb887764eb1d34",
+            "rates": "cd38ae4292848df5a24b816be489a16dbb83cfff62bb289650ed1e824bb73821",
+            "adapter": "13ff7e751a2ddd2a4c7877ddcb5f094335d4743fa0e0ed3fc0c7dd4252b91f17"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier2_high_batch|onset_0_30s",
+          "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+          "start_timestamp": 437520,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 58,
+              "OBSERVED_ALARM": 2
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+            "OBSERVED_ALARM/OBSERVED_NORMAL": 1,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "d66470070da0115dde08f171b07b3c134bd320d34f45cbe4f99afba94e65d5aa",
+            "phase2": "2bbd1e1368246b7196297874267c7b8567f948d6addc5bfc32d59e469d24d7bf",
+            "rates": "00d2995c22054ed534490d1ce5180c3d8935f4224418025a1a0568099caa80ed",
+            "adapter": "6375fb83a432f32edea435a6f6de85eb2503920b3a95887232ad3da636583db1"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 407780,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 58,
+              "OBSERVED_ALARM": 2
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+            "OBSERVED_NORMAL/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "9f2cde72c8dcd3cf8a30a35b463807473021f114a19953a5614f94d641a403df",
+            "phase2": "915a3199d4d85205df61d563a7b8de0a0fba2908046af4402cf29038ed33a779",
+            "rates": "c6e53d63c6937803b0ac3fca22393cb86c7737f63b2d3e97e000e623e580e58b",
+            "adapter": "5e7c5d0fbd3da4970923369f7efd67ae1ae4d287c3262890be89c36ba07da784"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 416230,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_ALARM": 60
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 40,
+              "OBSERVED_ALARM": 20
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_ALARM/OBSERVED_NORMAL": 40,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 20
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        },
+        {
+          "warmup_rows": 256,
+          "before_fork_state": {
+            "core": "5436ab60516e606cceea2a53272f3a7f7d00e3b0bc247332bcdbdd5d517f8618",
+            "phase2": "2a5bcd501b90f1189fcc4ceb39c7b9d08bd6f93ec749f68825ca41ca923e645b",
+            "rates": "0cae49660765a2aa2667b8af14660a565b8a2446bdfce9d7c85df48eca261d74",
+            "adapter": "74450de58008a449ac46b9a576e1cbccf2fc657cfbc5efd840b91a9b8dac5328"
+          },
+          "paired_observations": 60,
+          "observed_tag": "tier1_std_batch|onset_0_30s",
+          "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+          "start_timestamp": 483310,
+          "phase2_status": {
+            "observed": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            },
+            "counterfactual": {
+              "OBSERVED_NORMAL": 59,
+              "OBSERVED_ALARM": 1
+            }
+          },
+          "phase2_status_pairs": {
+            "OBSERVED_NORMAL/OBSERVED_NORMAL": 59,
+            "OBSERVED_ALARM/OBSERVED_ALARM": 1
+          },
+          "core_mismatches": 0,
+          "phase2_differing_rows": 60,
+          "paths": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          }
+        }
+      ],
+      "chromium": {
+        "origin": "real",
+        "rows": 34334,
+        "errors": [],
+        "before": {
+          "Timestamp": 226487.663596,
+          "Documents": 8,
+          "Frames": 6,
+          "JSEventListeners": 289,
+          "Nodes": 1640,
+          "LayoutCount": 23,
+          "RecalcStyleCount": 29,
+          "LayoutDuration": 0.177384,
+          "RecalcStyleDuration": 0.040832,
+          "ScriptDuration": 0.238041,
+          "TaskDuration": 0.559258,
+          "JSHeapUsedSize": 7788144,
+          "JSHeapTotalSize": 11796480,
+          "DomContentLoaded": 226487.137849,
+          "NavigationStart": 226487.00268
+        },
+        "after": {
+          "Timestamp": 226681.077065,
+          "Documents": 2,
+          "Frames": 2,
+          "JSEventListeners": 467,
+          "Nodes": 3520,
+          "LayoutCount": 5874,
+          "RecalcStyleCount": 8898,
+          "LayoutDuration": 7.774459,
+          "RecalcStyleDuration": 2.535218,
+          "ScriptDuration": 44.804668,
+          "TaskDuration": 98.19325,
+          "JSHeapUsedSize": 84765464,
+          "JSHeapTotalSize": 332406784,
+          "DomContentLoaded": 226487.137849,
+          "NavigationStart": 226487.00268
+        },
+        "browser": "Chrome/156.0.8078.79",
+        "widths": [
+          1920,
+          1280
+        ]
+      }
+    }
+  },
+  "cross_route": {
+    "rows_with_terminal": 34334,
+    "mismatches": 0,
+    "excluded": [
+      "returned_wall_utc",
+      "latency_ms"
+    ]
+  }
+}
