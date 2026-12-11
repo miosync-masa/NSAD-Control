@@ -25,6 +25,34 @@ cuts=/data/alibaba/cuts
 
 既に検証対象の原本がある場合はverifyから実行する。Core単独ならmachine_usageだけを取得し、extractの `--c5 --window-specs ...` を省く。Coreの配備IDは `replay-m_384-core`、C5付きは `replay-m_384` となる。抽出先は新規パスを指定する。端末にエラーが出た場合は終了コードと空の標準出力先を確認する。データのない環境で設備名だけを合わせた合成データを配布しない。
 
+原本の転送容量を抑える場合、取得端末で `batch_instance.tar.gz` の SHA-256 を `scripts/alibaba_v2018.py` の固定値と照合する。以下は Bash での設備抽出手順。元行番号を保持し、完走したファイルのみ転送する。
+
+```bash
+set -o pipefail
+tar -xzOf batch_instance.tar.gz |
+  LC_ALL=C awk -F, '$8=="m_384" {print NR "," $0; n++} END {if (!n) exit 1}' |
+  gzip -c > m_384_batch_instance.csv.gz.part &&
+  mv m_384_batch_instance.csv.gz.part m_384_batch_instance.csv.gz
+```
+
+クラウド側で元の2表を verify し、タグ付き extract に `--instance-cut /path/to/m_384_batch_instance.csv.gz` を加える。manifest はクラウドで測った設備抽出の SHA-256 とサイズ、元アーカイブの期待値を別々に記録する。抽出の完全性と元アーカイブの照合は取得端末に依存する。
+
+Core 単独の全行照合には、独立に抽出した行番号付き原表と、同じ評価区間の CLI 出力を使う。独立スクリプトは正常参照を固定 wheel から再構築し、参照の指紋、各行、終端、実行経路を照合する。
+
+```bash
+set -o pipefail
+tar -xzOf "$archives/machine_usage.tar.gz" |
+  LC_ALL=C awk -F, '$1=="m_384" {print NR "," $0; n++} END {if (!n) exit 1}' > "$cuts/independent-raw.csv"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+for route in Standard Optimized; do
+  export NSAD_GATE1_PATH="$route"
+  .venv/bin/python -m nsad_control.replay core replay-m_384-core > "$cuts/core-$route.jsonl" || exit 1
+  .venv/bin/python scripts/verify_alibaba_core.py "$cuts/independent-raw.csv" \
+    "$NSAD_CONTROL_REPLAY_CATALOG/replay-m_384-core" "$cuts/core-$route.jsonl" "$route" || exit 1
+done
+```
+
+
 ## 汎用入力と配備同一性
 
 UTF-8のCSVヘッダーは `source_id,timestamp,<特徴量を指定順に>,tag,tag_available_at`。指令のない入力は末尾2列を省く。時刻・周期は秒、IDは設備内で一意な不透明文字列。重複ID・時刻、逆順、列違い、非有限の数値リテラルは取り込み拒否。欠損は空欄。圧縮元表を時刻順に整列するときも元の表行番号を保持する。任意の `quality_column: true` では特徴量直後に `quality` 列を追加する。欠損セルの理由を特徴名から `source_missing` または `out_of_range` へのJSONオブジェクトで表す。公開wheelのカウンタリセットマスク、途絶イベント、観測不能状態は各行に残る。

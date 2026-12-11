@@ -1,0 +1,140 @@
+{
+  "dataset": "Alibaba Cluster Trace v2018",
+  "equipment": "m_384",
+  "scope": "tagless Core replay, developer verification",
+  "verified_archives": {
+    "machine_usage": {
+      "bytes": 1774523160,
+      "sha256": "3e6ee87fd204bb85b9e234c5c75a5096580fdabc8f085b224033080090753a7a"
+    },
+    "batch_task": {
+      "bytes": 130310549,
+      "sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6"
+    }
+  },
+  "reference": [
+    0,
+    259200
+  ],
+  "evaluation": [
+    345600,
+    691200
+  ],
+  "csv_sha256": "d0dfe02daa45841573912a006a7ea050655b272c1587300974fd32044df07f83",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "nsad_source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+  "cpu": "AMD EPYC 9V74",
+  "environment": {
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1
+  },
+  "routes": {
+    "Standard": {
+      "route": "Standard",
+      "independent_raw_cut_sha256": "65fea097903cded13f5cd4705036707d50a164ac84099d2f79a428a4afd03df2",
+      "total_rows": 60539,
+      "reference_input_rows": 17593,
+      "reference_fit_rows": 185,
+      "reference_fit_time_inclusive": [
+        10,
+        1890
+      ],
+      "evaluation_rows": 34333,
+      "evaluation_time_inclusive": [
+        345600,
+        691190
+      ],
+      "full_frame_mismatches": 0,
+      "independent_fit_identity_match": true,
+      "terminal_flush_match": true,
+      "operational_summary": {
+        "reference_sufficient": false,
+        "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)",
+        "cumulative_valid_frames": 0,
+        "last_frame_id": 34332,
+        "last_timestamp": 691190.0,
+        "operational_status_counts": {
+          "OBSERVED_NORMAL": 0,
+          "OBSERVED_ALARM": 0,
+          "OBSERVED_UNKNOWN_REGIME": 0,
+          "REFERENCE_INSUFFICIENT_HOLD": 34296,
+          "UNOBSERVABLE_MISSING_VALUE": 37,
+          "COMM_LOSS_GAP": 24,
+          "REJECTED_DUPLICATE_INPUT": 0,
+          "REJECTED_OUT_OF_ORDER": 0
+        },
+        "n_comm_loss_events": 24,
+        "cumulative_stage2_active_fraction": 0.0,
+        "cumulative_equivalent_od2_fraction": 0.0,
+        "cumulative_extra_audit_fraction": 0.0,
+        "realtime_diagnosed_episodes": 0,
+        "realtime_emitted_notifications": 0,
+        "state_memory_bytes": 254856
+      },
+      "status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "REFERENCE_INSUFFICIENT_HOLD": 34296
+      },
+      "missing_value_counts": {
+        "out_of_range": 12
+      },
+      "counter_resets": {},
+      "gap_events": 24
+    },
+    "Optimized": {
+      "route": "Optimized",
+      "independent_raw_cut_sha256": "65fea097903cded13f5cd4705036707d50a164ac84099d2f79a428a4afd03df2",
+      "total_rows": 60539,
+      "reference_input_rows": 17593,
+      "reference_fit_rows": 185,
+      "reference_fit_time_inclusive": [
+        10,
+        1890
+      ],
+      "evaluation_rows": 34333,
+      "evaluation_time_inclusive": [
+        345600,
+        691190
+      ],
+      "full_frame_mismatches": 0,
+      "independent_fit_identity_match": true,
+      "terminal_flush_match": true,
+      "operational_summary": {
+        "reference_sufficient": false,
+        "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)",
+        "cumulative_valid_frames": 0,
+        "last_frame_id": 34332,
+        "last_timestamp": 691190.0,
+        "operational_status_counts": {
+          "OBSERVED_NORMAL": 0,
+          "OBSERVED_ALARM": 0,
+          "OBSERVED_UNKNOWN_REGIME": 0,
+          "REFERENCE_INSUFFICIENT_HOLD": 34296,
+          "UNOBSERVABLE_MISSING_VALUE": 37,
+          "COMM_LOSS_GAP": 24,
+          "REJECTED_DUPLICATE_INPUT": 0,
+          "REJECTED_OUT_OF_ORDER": 0
+        },
+        "n_comm_loss_events": 24,
+        "cumulative_stage2_active_fraction": 0.0,
+        "cumulative_equivalent_od2_fraction": 0.0,
+        "cumulative_extra_audit_fraction": 0.0,
+        "realtime_diagnosed_episodes": 0,
+        "realtime_emitted_notifications": 0,
+        "state_memory_bytes": 254856
+      },
+      "status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "REFERENCE_INSUFFICIENT_HOLD": 34296
+      },
+      "missing_value_counts": {
+        "out_of_range": 12
+      },
+      "counter_resets": {},
+      "gap_events": 24
+    }
+  },
+  "tagged_evaluation": "pending batch_instance input",
+  "independent_acceptance": "pending"
+}

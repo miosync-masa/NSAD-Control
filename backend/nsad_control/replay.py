@@ -462,7 +462,13 @@ def main():
             )
         )
 
-    print(json.dumps(clean({"kind": "end", "records": engine.flush()}), allow_nan=False))
+    terminal = {
+        "kind": "end",
+        "records": engine.flush(),
+        "execution_path": engine.execution_info["path"],
+        "operational_summary": engine.operational_summary(),
+    }
+    print(json.dumps(clean(terminal), allow_nan=False))
 
 
 if __name__ == "__main__":

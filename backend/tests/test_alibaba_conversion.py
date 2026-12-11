@@ -56,3 +56,36 @@ def test_streamed_archive_preserves_source_id_and_invalid_fields(converter, tmp_
     with pytest.raises(ValueError, match="SHA-256"):
         converter.extract(tmp_path, "m_384", dest)
     assert not dest.exists()
+
+
+def test_operator_instance_cut_matches_verified_full_table(converter, tmp_path, monkeypatch, capsys):
+    import gzip
+
+    table_data = {
+        "machine_usage": "m_384,10,11,12,,,1,1,3\nm_384,345610,12,13,,,2,2,4\n",
+        "batch_task": "t,1,j,M,ok,1,2,100,1\n",
+        "batch_instance": "i,t,j,M,ok,4,6,other,1,1,0,0,0,0\ni,t,j,M,ok,9,20,m_384,1,1,0,0,0,0\n",
+    }
+    for name, content in table_data.items():
+        archive_path = tmp_path / f"{name}.tar.gz"
+        with tarfile.open(archive_path, "w:gz") as archive:
+            member = tarfile.TarInfo(name + ".csv")
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content.encode()))
+        data = archive_path.read_bytes()
+        monkeypatch.setitem(converter.ARCHIVES, name, (len(data), hashlib.sha256(data).hexdigest()))
+    dest = tmp_path / "full.csv"
+    converter.extract(tmp_path, "m_384", dest, True)
+    full = json.loads(capsys.readouterr().out)
+    line = table_data["batch_instance"].splitlines()[1]
+    subset = tmp_path / "subset.gz"
+    subset.write_bytes(gzip.compress(("2," + line + "\n").encode()))
+    converter.extract(tmp_path, "m_384", tmp_path / "cut.csv", True, instance_cut=subset)
+    cut = json.loads(capsys.readouterr().out)
+    assert full["csv_sha256"] == cut["csv_sha256"] and full["tag_calibration"] == cut["tag_calibration"]
+    assert "batch_instance" not in cut["archives"]
+    assert cut["batch_instance_cut"]["sha256"] == hashlib.sha256(subset.read_bytes()).hexdigest()
+    for damaged in ("", "2," + line.replace("m_384", "other"), "2," + line + "\n2," + line):
+        subset.write_bytes(gzip.compress(damaged.encode()))
+        with pytest.raises(ValueError):
+            converter.extract(tmp_path, "m_384", tmp_path / "bad.csv", True, instance_cut=subset)

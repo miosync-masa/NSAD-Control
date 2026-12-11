@@ -2,8 +2,10 @@
 
 import argparse
 import csv
+import gzip
 import hashlib
 import heapq
+import io
 import json
 import math
 import os
@@ -89,9 +91,25 @@ def records(directory, table):
         raise ValueError(f"missing {table}.csv")
 
 
-def machine_intervals(directory, machine):
+def cut_instances(file, machine):
+    """Validate the operator's gzip cut: original line number + 14 source columns."""
+    previous = 0
+    with gzip.GzipFile(fileobj=file) as zipped, io.TextIOWrapper(zipped, encoding="ascii", newline="") as stream:
+        for row in csv.reader(stream, strict=True):
+            if len(row) != 15 or row[8] != machine:
+                raise ValueError("unexpected equipment or width in batch instance cut")
+            line = int(row[0])
+            if line <= previous:
+                raise ValueError("non-increasing original line number in batch instance cut")
+            previous = line
+            yield row[1:]
+    if previous == 0:
+        raise ValueError("empty batch instance cut")
+
+
+def machine_intervals(directory, machine, instance_rows=None):
     instances = []
-    for row in records(directory, "batch_instance"):
+    for row in records(directory, "batch_instance") if instance_rows is None else instance_rows:
         if len(row) != 14:
             raise ValueError("invalid batch_instance width")
         if row[7] == machine:
@@ -236,7 +254,9 @@ def write_window_specs(target, spec, rows, tags, totals):
     (target / "selection.json").write_text(json.dumps(windows))
 
 
-def extract(directory, machine, output, tagged=False, window_specs=None):
+def extract(directory, machine, output, tagged=False, window_specs=None, instance_cut=None):
+    if instance_cut is not None and not tagged:
+        raise ValueError("--instance-cut requires --c5")
     if window_specs and not tagged:
         raise ValueError("P1b window selection requires --c5")
     rows = []
@@ -256,9 +276,23 @@ def extract(directory, machine, output, tagged=False, window_specs=None):
         raise ValueError(f"no records for {machine}")
     rows.sort()
     stamps = [r[0] for r in rows]
-    tags, totals, thresholds = (
-        c5(stamps, machine_intervals(directory, machine)) if tagged else ([], [], {})
-    )
+    cut_info = None
+    if instance_cut is not None:
+        with instance_cut.open("rb") as file:
+            cut_info = {
+                "sha256": hashlib.file_digest(file, "sha256").hexdigest(),
+                "bytes": os.fstat(file.fileno()).st_size,
+                "machine_id": machine,
+                "expected_parent_archive_sha256": ARCHIVES["batch_instance"][1],
+                "parent_verification": "operator-side, not independently measured here",
+            }
+            file.seek(0)
+            intervals = machine_intervals(directory, machine, cut_instances(file, machine))
+        tags, totals, thresholds = c5(stamps, intervals)
+    elif tagged:
+        tags, totals, thresholds = c5(stamps, machine_intervals(directory, machine))
+    else:
+        tags, totals, thresholds = [], [], {}
     with tempfile.NamedTemporaryFile(mode="w", dir=output.parent, newline="") as tmp:
         writer = csv.writer(tmp)
         writer.writerow(
@@ -315,6 +349,9 @@ def extract(directory, machine, output, tagged=False, window_specs=None):
         "archives": {t: ARCHIVES[t][1] for t in tables},
         "tag_calibration": thresholds,
     }
+    if cut_info is not None:
+        del spec["archives"]["batch_instance"]
+        spec["batch_instance_cut"] = cut_info
     if window_specs:
         write_window_specs(window_specs, spec, rows, tags, totals)
     print(json.dumps(spec, allow_nan=False))
@@ -333,11 +370,12 @@ def main():
     cut.add_argument(
         "--c5", action="store_true", help="join causal batch plan metadata"
     )
+    cut.add_argument("--instance-cut", type=Path, help="gzip of original line number + batch_instance columns")
     cut.add_argument("machine")
     cut.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "extract":
-        extract(args.directory, args.machine, args.output, args.c5, args.window_specs)
+        extract(args.directory, args.machine, args.output, args.c5, args.window_specs, args.instance_cut)
     else:
         args.directory.mkdir(exist_ok=True, parents=True)
         for table in args.tables:
