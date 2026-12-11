@@ -1,0 +1,72 @@
+{
+  "deployment_id": "replay-m_384-longest",
+  "route": "Standard",
+  "actual_engine_routes": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "rows_verified": 34333,
+  "terminal_verified": true,
+  "total_full_field_checks": 248832,
+  "mismatches": 0,
+  "checks_by_category": {
+    "core_execution_route": 1,
+    "phase2_execution_route": 1,
+    "p2_provenance_and_integrator_fields": 34333,
+    "preprocessor_rates": 34333,
+    "core_full_view": 34333,
+    "phase2_full_view": 34333,
+    "row_engine_events": 34333,
+    "row_tag_switch_events": 34333,
+    "row_incident_count_matches_comm_loss": 34333,
+    "terminal_envelope": 1,
+    "terminal_flush_events": 1,
+    "no_trailing_records": 1,
+    "events_jsonl_count": 1,
+    "events_jsonl_entry": 8489,
+    "session_core_operational_summary": 1,
+    "meta_core_valid_clock_consistent": 1,
+    "meta_core_fingerprint": 1,
+    "session_phase2_operational_summary": 1,
+    "meta_phase2_valid_clock_consistent": 1,
+    "meta_phase2_fingerprint": 1
+  },
+  "episode_four_axis_records_verified": 1742,
+  "events_jsonl_entries_verified": 8489,
+  "snapshot_summaries_and_fingerprints_verified": true,
+  "jointly_observable_summary": {
+    "jointly_observable_rows": 34089,
+    "core_alarm": 11083,
+    "phase2_alarm": 14867,
+    "core_normal_to_phase2_alarm": 4011,
+    "core_alarm_to_phase2_normal": 233
+  },
+  "fields_verified_beyond_pr2_mvp_projection": [
+    "origin",
+    "epoch_id",
+    "seq",
+    "source_quality",
+    "tag_source",
+    "tag_available_at",
+    "recorded_tag",
+    "counterfactual_tag",
+    "tag_supported",
+    "rows_since_supported_switch",
+    "in_transition_window",
+    "events[type=tag_switch]",
+    "events[type=incident]",
+    "/api/export/events.jsonl parity",
+    "/api/snapshot summaries + integrity fingerprints"
+  ],
+  "pr2_oracle_pin": {
+    "pr2_oracle_sha256": "90605e85846cd55b500d9ff792651fdb57c8b52cf40e7a07e86bf71ae6c5fead",
+    "verified_hash": true
+  },
+  "restored_vs_continuous": {
+    "continuous_records": 34334,
+    "restored_records": 34334,
+    "mismatches_excluding_wall_clock_and_latency": 0,
+    "first_diff": null
+  },
+  "first_examples": []
+}

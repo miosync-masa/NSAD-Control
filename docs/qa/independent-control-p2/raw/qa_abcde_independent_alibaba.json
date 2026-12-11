@@ -1,0 +1,798 @@
+{
+  "machine_id": "m_384",
+  "elapsed_sec": 376.95,
+  "qa_a_archives": {
+    "machine_usage": {
+      "bytes": 1774523160,
+      "sha256": "3e6ee87fd204bb85b9e234c5c75a5096580fdabc8f085b224033080090753a7a",
+      "matches_official_v2018": true
+    },
+    "batch_task": {
+      "bytes": 130310549,
+      "sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+      "matches_official_v2018": true
+    },
+    "machine_meta": {
+      "bytes": 92432,
+      "sha256": "b5b1b786b22cd413a3674b8f2ebfb2f02fac991c95df537f363ef2797c8f6d55",
+      "matches_official_v2018": true
+    },
+    "container_meta": {
+      "bytes": 2491220,
+      "sha256": "febd75e693d1f208a8941395e7faa7e466e50d21c256eff12a815b7e2fa2053f",
+      "matches_official_v2018": true
+    }
+  },
+  "qa_a_machine_usage": {
+    "total_machine_usage_rows_scanned": 236403927,
+    "machine_rows": 60539,
+    "raw_archive_order_inversions_before_sort": 8,
+    "duplicate_timestamps": 0,
+    "gaps_over_35s_full_trace": 58,
+    "top_non_10s_dt_counts": {
+      "20": 206,
+      "70": 22,
+      "30": 10,
+      "40": 5,
+      "170": 4,
+      "240": 2,
+      "130": 2,
+      "3270": 1,
+      "1290": 1,
+      "110": 1,
+      "6680": 1,
+      "60": 1
+    },
+    "numbered_10col_cut_sha256": "65fea097903cded13f5cd4705036707d50a164ac84099d2f79a428a4afd03df2",
+    "raw_9col_cut_sha256": "d759c698afdb7efcb1d2386ae02e6005ac50b42e98559181151401ed2fefd510",
+    "min_timestamp": 0,
+    "max_timestamp": 691190
+  },
+  "qa_a_canonical_csv_hashes": {
+    "tagless_core_csv_sha256": "d0dfe02daa45841573912a006a7ea050655b272c1587300974fd32044df07f83",
+    "expected_codex_core_csv_sha256": "d0dfe02daa45841573912a006a7ea050655b272c1587300974fd32044df07f83",
+    "tagless_matches_codex": true,
+    "tagged_c5_csv_sha256": "b6428aa52594b410ceee30f5b724d3fbda9c7e7baf0f64e7c59e9df6c4545019",
+    "expected_codex_c5_csv_sha256": "b6428aa52594b410ceee30f5b724d3fbda9c7e7baf0f64e7c59e9df6c4545019",
+    "tagged_matches_codex": true
+  },
+  "qa_a_windows": {
+    "reference": {
+      "window": [
+        0,
+        259200
+      ],
+      "input_rows": 17593,
+      "valid_rate5d_rows": 17558,
+      "unobservable_rows": 35,
+      "raw_nonfinite_rows": 0,
+      "comm_loss_gap_events": 34,
+      "dt_over_35s_transitions": 34,
+      "counter_reset_rows": 0,
+      "step_vs_chunk_bit_identical": true,
+      "unobservable_reason_breakdown": {
+        "cold_start_initial_counter_row": 1,
+        "comm_loss_gap_counter_recovery": 34
+      },
+      "quality_flag_breakdown": {}
+    },
+    "buffer": {
+      "window": [
+        259200,
+        345600
+      ],
+      "input_rows": 8613,
+      "valid_rate5d_rows": 8612,
+      "unobservable_rows": 1,
+      "raw_nonfinite_rows": 0,
+      "comm_loss_gap_events": 0,
+      "dt_over_35s_transitions": 0,
+      "counter_reset_rows": 0,
+      "step_vs_chunk_bit_identical": true,
+      "unobservable_reason_breakdown": {
+        "cold_start_initial_counter_row": 1
+      },
+      "quality_flag_breakdown": {}
+    },
+    "evaluation": {
+      "window": [
+        345600,
+        691200
+      ],
+      "input_rows": 34333,
+      "valid_rate5d_rows": 34296,
+      "unobservable_rows": 37,
+      "raw_nonfinite_rows": 12,
+      "comm_loss_gap_events": 24,
+      "dt_over_35s_transitions": 24,
+      "counter_reset_rows": 0,
+      "step_vs_chunk_bit_identical": true,
+      "unobservable_reason_breakdown": {
+        "cold_start_initial_counter_row": 1,
+        "comm_loss_gap_counter_recovery": 24,
+        "raw_sentinel_or_missing": 12
+      },
+      "quality_flag_breakdown": {
+        "disk_io_percent:out_of_range": 12
+      }
+    }
+  },
+  "qa_b_reference_structure": {
+    "b1_contiguous_structure": {
+      "total_contiguous_runs": 34,
+      "runs_ge_120_rows": 21,
+      "core_sufficient_runs": 9,
+      "hold_runs_ge_120": 12,
+      "sufficient_run_numbers_1based": [
+        3,
+        12,
+        16,
+        20,
+        23,
+        24,
+        31,
+        33,
+        34
+      ],
+      "runs_ge_120_details": [
+        {
+          "run_number_1based": 1,
+          "start_idx": 1,
+          "end_idx": 186,
+          "rows": 185,
+          "first_timestamp": 10,
+          "last_timestamp": 1890,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 3,
+          "start_idx": 201,
+          "end_idx": 875,
+          "rows": 674,
+          "first_timestamp": 6590,
+          "last_timestamp": 13350,
+          "effective_spatial_windows": 41,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 4,
+          "start_idx": 876,
+          "end_idx": 1319,
+          "rows": 443,
+          "first_timestamp": 13470,
+          "last_timestamp": 17900,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 12,
+          "start_idx": 1522,
+          "end_idx": 2221,
+          "rows": 699,
+          "first_timestamp": 44310,
+          "last_timestamp": 51310,
+          "effective_spatial_windows": 42,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 14,
+          "start_idx": 2307,
+          "end_idx": 2544,
+          "rows": 237,
+          "first_timestamp": 57320,
+          "last_timestamp": 59700,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 15,
+          "start_idx": 2545,
+          "end_idx": 2737,
+          "rows": 192,
+          "first_timestamp": 66200,
+          "last_timestamp": 68120,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 16,
+          "start_idx": 2738,
+          "end_idx": 3393,
+          "rows": 655,
+          "first_timestamp": 68300,
+          "last_timestamp": 74870,
+          "effective_spatial_windows": 39,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 17,
+          "start_idx": 3394,
+          "end_idx": 3595,
+          "rows": 201,
+          "first_timestamp": 75050,
+          "last_timestamp": 77070,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 19,
+          "start_idx": 3708,
+          "end_idx": 4009,
+          "rows": 301,
+          "first_timestamp": 81170,
+          "last_timestamp": 84190,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 20,
+          "start_idx": 4010,
+          "end_idx": 4603,
+          "rows": 593,
+          "first_timestamp": 84440,
+          "last_timestamp": 90360,
+          "effective_spatial_windows": 36,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 21,
+          "start_idx": 4604,
+          "end_idx": 4979,
+          "rows": 375,
+          "first_timestamp": 92100,
+          "last_timestamp": 95870,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 22,
+          "start_idx": 4980,
+          "end_idx": 5186,
+          "rows": 206,
+          "first_timestamp": 99350,
+          "last_timestamp": 101410,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 23,
+          "start_idx": 5187,
+          "end_idx": 6154,
+          "rows": 967,
+          "first_timestamp": 101590,
+          "last_timestamp": 111270,
+          "effective_spatial_windows": 59,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 24,
+          "start_idx": 6155,
+          "end_idx": 6745,
+          "rows": 590,
+          "first_timestamp": 111440,
+          "last_timestamp": 117340,
+          "effective_spatial_windows": 35,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 26,
+          "start_idx": 6749,
+          "end_idx": 7240,
+          "rows": 491,
+          "first_timestamp": 118500,
+          "last_timestamp": 123400,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 27,
+          "start_idx": 7241,
+          "end_idx": 7454,
+          "rows": 213,
+          "first_timestamp": 123580,
+          "last_timestamp": 125700,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 28,
+          "start_idx": 7455,
+          "end_idx": 7634,
+          "rows": 179,
+          "first_timestamp": 126900,
+          "last_timestamp": 128690,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 30,
+          "start_idx": 7643,
+          "end_idx": 7823,
+          "rows": 180,
+          "first_timestamp": 139490,
+          "last_timestamp": 141290,
+          "effective_spatial_windows": 1,
+          "required_spatial_windows": 30,
+          "reference_sufficient": false,
+          "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)"
+        },
+        {
+          "run_number_1based": 31,
+          "start_idx": 7824,
+          "end_idx": 13405,
+          "rows": 5581,
+          "first_timestamp": 160600,
+          "last_timestamp": 217010,
+          "effective_spatial_windows": 200,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 33,
+          "start_idx": 13424,
+          "end_idx": 15043,
+          "rows": 1619,
+          "first_timestamp": 217330,
+          "last_timestamp": 233570,
+          "effective_spatial_windows": 100,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        },
+        {
+          "run_number_1based": 34,
+          "start_idx": 15044,
+          "end_idx": 17593,
+          "rows": 2549,
+          "first_timestamp": 233650,
+          "last_timestamp": 259190,
+          "effective_spatial_windows": 158,
+          "required_spatial_windows": 30,
+          "reference_sufficient": true,
+          "reference_hold_reason": ""
+        }
+      ],
+      "equal_length_tie_breaker_earliest_verified": true
+    },
+    "b2_first_contiguous": {
+      "selected_run_1based": 1,
+      "rows": 185,
+      "first_timestamp": 10,
+      "last_timestamp": 1890,
+      "effective_spatial_windows": 1,
+      "required_spatial_windows": 30,
+      "reference_sufficient": false,
+      "reference_hold_reason": "SpatialMomentDiagnosis reference windows (1) below min_reference_windows (30) (HOLD)",
+      "evaluation_status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "REFERENCE_INSUFFICIENT_HOLD": 34296
+      }
+    },
+    "b3_longest_contiguous": {
+      "selected_run_1based": 31,
+      "slice_in_reference": [
+        7824,
+        13405
+      ],
+      "rows": 5581,
+      "first_timestamp": 160600,
+      "last_timestamp": 217010,
+      "first_source_id": "71787890",
+      "last_source_id": "99221558",
+      "effective_spatial_windows": 200,
+      "required_spatial_windows": 30,
+      "evaluation_status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "OBSERVED_NORMAL": 23161,
+        "OBSERVED_ALARM": 11129,
+        "OBSERVED_UNKNOWN_REGIME": 6
+      },
+      "operational_summary": {
+        "reference_sufficient": true,
+        "reference_hold_reason": "",
+        "cumulative_valid_frames": 34296,
+        "last_frame_id": 34332,
+        "last_timestamp": 691190.0,
+        "operational_status_counts": {
+          "OBSERVED_NORMAL": 23161,
+          "OBSERVED_ALARM": 11129,
+          "OBSERVED_UNKNOWN_REGIME": 6,
+          "REFERENCE_INSUFFICIENT_HOLD": 0,
+          "UNOBSERVABLE_MISSING_VALUE": 37,
+          "COMM_LOSS_GAP": 24,
+          "REJECTED_DUPLICATE_INPUT": 0,
+          "REJECTED_OUT_OF_ORDER": 0
+        },
+        "n_comm_loss_events": 24,
+        "cumulative_stage2_active_fraction": 0.459033,
+        "cumulative_equivalent_od2_fraction": 0.521548,
+        "cumulative_extra_audit_fraction": 0.018224,
+        "realtime_diagnosed_episodes": 463,
+        "realtime_emitted_notifications": 340,
+        "state_memory_bytes": 257456
+      },
+      "flush_realtime_episodes": 1,
+      "flush_retrospective_episodes": 1
+    },
+    "b4_research_vs_product_distinction": {
+      "research_pooled_valid_rows": 17558,
+      "product_single_contiguous_rows": 5581,
+      "cross_gap_concatenation_avoided_in_product": true,
+      "research_pooled_eval_status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "OBSERVED_NORMAL": 33677,
+        "OBSERVED_ALARM": 619
+      },
+      "product_longest_eval_status_counts": {
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "OBSERVED_NORMAL": 23161,
+        "OBSERVED_ALARM": 11129,
+        "OBSERVED_UNKNOWN_REGIME": 6
+      }
+    }
+  },
+  "qa_c_command_tags": {
+    "batch_join": {
+      "raw_instance_rows": 352562,
+      "usable_instance_rows": 352562,
+      "unique_instance_task_keys": 221359,
+      "matched_task_keys": 221359,
+      "unmatched_task_keys": 0,
+      "batch_task_rows_scanned": 14295731
+    },
+    "calibration": {
+      "lease_seconds": 2062,
+      "p50": 2275.0,
+      "p85": 3650.0,
+      "reference_completed_durations_count": 106175,
+      "reference_active_frames_count": 14035
+    },
+    "research_adapter_crosscheck": {
+      "nsad_research_commit": "f9dd2dad27f8f2be40e5c17197e4bf133f3f6adb",
+      "total_compared": 60539,
+      "tag_mismatches": 0,
+      "research_quantiles": {
+        "lease_seconds": 2062,
+        "p50": 2275.0,
+        "p85": 3650.0
+      }
+    },
+    "adversarial_causality_and_nonleakage": {
+      "evaluation_mutation_reference_fingerprint_invariant": true,
+      "post_reference_cut_timestamps_tested": 22,
+      "adversarial_future_variants_verified": 44,
+      "coincident_start_and_end_timestamps_included": 8,
+      "simultaneous_edge_boundary_contract_verified": true,
+      "ex_post_columns_excluded_by_construction": [
+        "batch_instance.status",
+        "batch_instance.total_seq_no",
+        "batch_instance.cpu_avg",
+        "batch_instance.cpu_max",
+        "batch_instance.mem_avg",
+        "batch_instance.mem_max",
+        "batch_task.status",
+        "batch_task.end_time"
+      ]
+    }
+  },
+  "qa_c3_and_d_direct_wheel_evaluation": {
+    "supported_tags": [
+      "tier1_std_batch|onset_0_30s",
+      "tier2_high_batch|onset_0_30s"
+    ],
+    "reference_tag_counts": {
+      "tier1_std_batch|onset_0_30s": 1888,
+      "tier2_high_batch|onset_0_30s": 3690,
+      "tier1_std_batch|steady_active": 3
+    },
+    "evaluation_tag_counts": {
+      "tier1_std_batch|onset_0_30s": 18124,
+      "tier2_high_batch|onset_0_30s": 16002,
+      "tier1_std_batch|steady_active": 194,
+      "tier2_high_batch|steady_active": 13
+    },
+    "phase2_hold_rows_by_tag": {
+      "tier1_std_batch|steady_active": 194,
+      "tier2_high_batch|steady_active": 13
+    },
+    "phase2_total_hold_rows": 207,
+    "unseen_and_thin_non_fallback_probe_passed": true,
+    "core_status_counts": {
+      "UNOBSERVABLE_MISSING_VALUE": 37,
+      "OBSERVED_NORMAL": 23161,
+      "OBSERVED_ALARM": 11129,
+      "OBSERVED_UNKNOWN_REGIME": 6
+    },
+    "phase2_status_counts": {
+      "UNOBSERVABLE_MISSING_VALUE": 37,
+      "OBSERVED_NORMAL": 19221,
+      "OBSERVED_ALARM": 14867,
+      "CONTEXT_UNSEEN_OR_THIN_HOLD": 207,
+      "OBSERVED_UNKNOWN_REGIME": 1
+    },
+    "jointly_observable_rows": 34089,
+    "joint_comparison": {
+      "core_alarm": 11083,
+      "phase2_alarm": 14867,
+      "core_normal_to_phase2_alarm": 4011,
+      "core_alarm_to_phase2_normal": 233,
+      "status_pair_breakdown": {
+        "OBSERVED_NORMAL -> OBSERVED_NORMAL": 18988,
+        "OBSERVED_ALARM -> OBSERVED_ALARM": 10850,
+        "OBSERVED_NORMAL -> OBSERVED_ALARM": 4011,
+        "OBSERVED_ALARM -> OBSERVED_NORMAL": 233,
+        "OBSERVED_NORMAL -> OBSERVED_UNKNOWN_REGIME": 1,
+        "OBSERVED_UNKNOWN_REGIME -> OBSERVED_ALARM": 6
+      }
+    },
+    "core_operational_summary": {
+      "reference_sufficient": true,
+      "reference_hold_reason": "",
+      "cumulative_valid_frames": 34296,
+      "last_frame_id": 34332,
+      "last_timestamp": 691190.0,
+      "operational_status_counts": {
+        "OBSERVED_NORMAL": 23161,
+        "OBSERVED_ALARM": 11129,
+        "OBSERVED_UNKNOWN_REGIME": 6,
+        "REFERENCE_INSUFFICIENT_HOLD": 0,
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "COMM_LOSS_GAP": 24,
+        "REJECTED_DUPLICATE_INPUT": 0,
+        "REJECTED_OUT_OF_ORDER": 0
+      },
+      "n_comm_loss_events": 24,
+      "cumulative_stage2_active_fraction": 0.459033,
+      "cumulative_equivalent_od2_fraction": 0.521548,
+      "cumulative_extra_audit_fraction": 0.018224,
+      "realtime_diagnosed_episodes": 463,
+      "realtime_emitted_notifications": 340,
+      "state_memory_bytes": 257456
+    },
+    "phase2_operational_summary": {
+      "reference_sufficient": true,
+      "reference_hold_reason": "",
+      "execution_path": "Standard",
+      "execution_reason": "requested Standard",
+      "arm_name": "M2",
+      "supported_context_tags": [
+        "tier1_std_batch|onset_0_30s",
+        "tier2_high_batch|onset_0_30s"
+      ],
+      "min_context_ref_frames": 200,
+      "total_composite_regimes": 2,
+      "cumulative_valid_frames": 34089,
+      "last_frame_id": 34332,
+      "last_timestamp": 691190.0,
+      "last_context_tag": "tier1_std_batch|onset_0_30s",
+      "last_supported_context_tag": "tier1_std_batch|onset_0_30s",
+      "last_composite_regime": 0,
+      "n_context_switches": 2811,
+      "n_context_hold_frames": 207,
+      "unseen_tag_counts": {
+        "tier1_std_batch|steady_active": 194,
+        "tier2_high_batch|steady_active": 13
+      },
+      "operational_status_counts": {
+        "OBSERVED_NORMAL": 19221,
+        "OBSERVED_ALARM": 14867,
+        "OBSERVED_UNKNOWN_REGIME": 1,
+        "REFERENCE_INSUFFICIENT_HOLD": 0,
+        "UNOBSERVABLE_MISSING_VALUE": 37,
+        "COMM_LOSS_GAP": 24,
+        "REJECTED_DUPLICATE_INPUT": 0,
+        "REJECTED_OUT_OF_ORDER": 0,
+        "CONTEXT_UNSEEN_OR_THIN_HOLD": 207
+      },
+      "n_comm_loss_events": 24,
+      "frozen_cumulative_ledger": 14186.868728337582,
+      "retrospective_queue_depth": 0,
+      "cumulative_stage2_active_fraction": 0.608173,
+      "cumulative_equivalent_od2_fraction": 0.670686,
+      "cumulative_extra_audit_fraction": 0.018393,
+      "realtime_diagnosed_episodes": 438,
+      "realtime_emitted_notifications": 310,
+      "state_memory_bytes": 349602,
+      "model_footprint_bytes": 2408629
+    },
+    "core_flush_realtime_episodes": 1,
+    "phase2_flush_realtime_episodes": 1
+  },
+  "qa_e_counterfactual_tag_swap": {
+    "selected_windows": [
+      {
+        "side": "high",
+        "window_index": 0,
+        "eval_rel_start": 2008,
+        "warmup_first_timestamp": 363180,
+        "eval_first_timestamp": 365740,
+        "eval_last_timestamp": 366330,
+        "observed_tag": "tier2_high_batch|onset_0_30s",
+        "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "cd58801735a972158cdb712f7d47e46a2a55a4ec3585712fb48bcce35799c73d",
+        "pre_fork_phase2_ckpt_sha256": "8a36303f20bd6f5bc578065dd993d1bd92f84f9ec94e8b80c779bc91768860c3",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 55,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 5
+        },
+        "phase2_ledger_delta_observed": 18.878714,
+        "phase2_ledger_delta_counterfactual": 147.180629
+      },
+      {
+        "side": "high",
+        "window_index": 1,
+        "eval_rel_start": 2980,
+        "warmup_first_timestamp": 372900,
+        "eval_first_timestamp": 375480,
+        "eval_last_timestamp": 376070,
+        "observed_tag": "tier2_high_batch|onset_0_30s",
+        "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "4b5de653af67e58aeddd925e3f69272e03ec07ae8830e1a271a4461bd7b46bfe",
+        "pre_fork_phase2_ckpt_sha256": "cc509f20374efafbc7b81f8ab797f39153806361f88d5fc8514a153608a68830",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 46,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 13
+        },
+        "phase2_ledger_delta_observed": 9.672285,
+        "phase2_ledger_delta_counterfactual": 51.399198
+      },
+      {
+        "side": "high",
+        "window_index": 2,
+        "eval_rel_start": 9166,
+        "warmup_first_timestamp": 434960,
+        "eval_first_timestamp": 437520,
+        "eval_last_timestamp": 438110,
+        "observed_tag": "tier2_high_batch|onset_0_30s",
+        "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "d42bbbb23734894c8e69ceb81a9f5674bbfc9da3211d9c9ef89ae8bc88dbea36",
+        "pre_fork_phase2_ckpt_sha256": "d16b418799be3e2c30e8a9f18cb42f38ca3afcaf9e3e116dd7f714486f1c83b9",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 1,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 1
+        },
+        "phase2_ledger_delta_observed": 10.733515,
+        "phase2_ledger_delta_counterfactual": 12.156873
+      },
+      {
+        "side": "low",
+        "window_index": 0,
+        "eval_rel_start": 6206,
+        "warmup_first_timestamp": 405220,
+        "eval_first_timestamp": 407780,
+        "eval_last_timestamp": 408370,
+        "observed_tag": "tier1_std_batch|onset_0_30s",
+        "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "9b89c68623cf9c99108dea279904035c6f0dd2c7f5b106b5aba7aba3282e0f15",
+        "pre_fork_phase2_ckpt_sha256": "0382003b8115931f83bf92af7be6b42d66b61f940dbc092fd0d6a1cb18d29272",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 1
+        },
+        "phase2_ledger_delta_observed": 12.42944,
+        "phase2_ledger_delta_counterfactual": 11.467239
+      },
+      {
+        "side": "low",
+        "window_index": 1,
+        "eval_rel_start": 7045,
+        "warmup_first_timestamp": 413670,
+        "eval_first_timestamp": 416230,
+        "eval_last_timestamp": 416820,
+        "observed_tag": "tier1_std_batch|onset_0_30s",
+        "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "535628224de6ec9340e5ccde15f16427a3cd0e39f7466637c4fafb7a8ee7c918",
+        "pre_fork_phase2_ckpt_sha256": "340f827a239e5a4dd7fea3a3d5c778b25c5c16157bda4cfe0c959a6b7621ab57",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 40,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 20
+        },
+        "phase2_ledger_delta_observed": 16.227037,
+        "phase2_ledger_delta_counterfactual": 25.890069
+      },
+      {
+        "side": "low",
+        "window_index": 2,
+        "eval_rel_start": 13740,
+        "warmup_first_timestamp": 480750,
+        "eval_first_timestamp": 483310,
+        "eval_last_timestamp": 483900,
+        "observed_tag": "tier1_std_batch|onset_0_30s",
+        "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+        "pre_fork_core_ckpt_sha256": "437c0a06ef31d7cd79f73cad87bc81fd6da4387467911455a158b45b03b4c158",
+        "pre_fork_phase2_ckpt_sha256": "2d14b4267ad494d1ae3694a702d9d85e431e577ebf152ad4bf308d8dfcbcf506",
+        "physical_input_mismatches": 0,
+        "core_output_mismatches": 0,
+        "phase2_differing_rows": 60,
+        "phase2_status_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 1
+        },
+        "phase2_ledger_delta_observed": 18.785178,
+        "phase2_ledger_delta_counterfactual": 6.950914
+      }
+    ],
+    "aggregated_transitions": {
+      "high_to_std": {
+        "compared_rows": 180,
+        "normal_to_alarm": 68,
+        "alarm_to_normal": 1,
+        "both_normal": 104,
+        "both_alarm": 7,
+        "all_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 68,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 7,
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 104,
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 1
+        }
+      },
+      "std_to_high": {
+        "compared_rows": 180,
+        "normal_to_alarm": 1,
+        "alarm_to_normal": 40,
+        "both_normal": 117,
+        "both_alarm": 22,
+        "all_pairs": {
+          "OBSERVED_NORMAL/OBSERVED_NORMAL": 117,
+          "OBSERVED_ALARM/OBSERVED_ALARM": 22,
+          "OBSERVED_NORMAL/OBSERVED_ALARM": 1,
+          "OBSERVED_ALARM/OBSERVED_NORMAL": 40
+        }
+      }
+    }
+  }
+}

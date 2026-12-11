@@ -1,0 +1,705 @@
+{
+  "product_baseline": "de811a4192c8b9db0f8009186dd2221f33f10d3f",
+  "main_base": "360c90e392100b2cf5ddd21eaf13005c3aed9304",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "raw_data_in_git": false,
+  "alibaba": {
+    "machine": "m_384",
+    "reference": [
+      0,
+      259200
+    ],
+    "evaluation": [
+      345600,
+      691200
+    ],
+    "source_acquisition": "machine_usage and batch_task verified; operator-supplied numbered m_384 batch_instance extract verified locally",
+    "official_oss_http_status": 403,
+    "historical_oss_us_and_cn_http_status": [
+      403,
+      403
+    ],
+    "R1_R6": "developer real replay measured, 1x sampled only; independent acceptance pending",
+    "independent_acceptance": "pending",
+    "core_evidence": "alibaba_core.json",
+    "core_longest_evidence": "alibaba_core_longest.json",
+    "c5_inputs": "alibaba_c5_inputs.json",
+    "tagged_evidence": "alibaba_c5_replay.json"
+  },
+  "physical_power_loss": "not_run",
+  "real_ext4": "not_run",
+  "frontend": {
+    "passed": 7,
+    "build": "passed"
+  },
+  "routes": {
+    "Standard": {
+      "synthetic_oracle": {
+        "checks": 92445,
+        "mismatches": 0
+      },
+      "synthetic_chromium": {
+        "browser": "Chrome/156.0.8078.79",
+        "scenarios": [
+          "normal",
+          "load_switch",
+          "unknown_tag_hold",
+          "structural_deviation",
+          "comm_loss",
+          "checkpoint_restart",
+          "full_tour"
+        ],
+        "errors": []
+      },
+      "fault_boundaries": 15,
+      "filesystem": "default_tmp",
+      "tmpfs_kernel_enospc": {
+        "supported": false,
+        "reason": "unshare: cannot open /proc/self/uid_map: Read-only file system"
+      },
+      "virtual_crash": {
+        "total_persistence_syscalls_traced": 322,
+        "crash_images_evaluated": 644,
+        "crash_images_booted_and_verified": 24,
+        "post_crash_checkpoint_restores_verified": 15,
+        "committed_milestones_verified": 3
+      },
+      "process_lease_cases": 7,
+      "p11_boundaries": 50,
+      "state_machine": {
+        "transitions": 130,
+        "manual_restored": 37,
+        "scripted_restored": 3,
+        "scripted_sparse_rev_restored": 1,
+        "auto_verified": 63,
+        "negative_mutations_refused": 6,
+        "healthy_revision_restarts_verified": 1,
+        "revision_fail_closed_verified": 4
+      },
+      "replay_csv_fixture": {
+        "oracle": {
+          "rows": 16,
+          "routes": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "checks": {
+            "control_execution_routes": 1,
+            "execution_route": 2,
+            "source": 16,
+            "rates": 16,
+            "core_status": 16,
+            "core_gate1": 16,
+            "core_gate2": 16,
+            "phase2_status": 16,
+            "phase2_gate1": 16,
+            "phase2_gate2": 16,
+            "raw_event_count": 17,
+            "event_comm_loss": 3,
+            "event_retrospective_span": 3,
+            "end": 1,
+            "event_episode": 4,
+            "event_decision": 4,
+            "no_trailing_records": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {}
+        },
+        "measurement": {
+          "paused_next_row": 1,
+          "resync": {
+            "received_rows": 17,
+            "complete_resync_utf8_bytes": 90030,
+            "control_rows": 2,
+            "control_bytes": 296
+          },
+          "cold_restore": {
+            "restore_seconds": 0.3855529669963289,
+            "old_boot": "06decd12d8a047c682968f07bc3d85ee",
+            "new_boot": "95a62cfe2176473395954bc4d9a1d41e",
+            "compared_rows": 17
+          },
+          "checkpoint_member_bytes": 1166820,
+          "source": {
+            "id": "replay-test",
+            "origin": "synthetic",
+            "seed": null,
+            "rows": 16,
+            "title": "QA fixture · pump",
+            "title_en": "SYNTHETIC FILE REPLAY",
+            "summary": "Reference [0, 3201] / Evaluation [3201, 3231] · seconds from start",
+            "sampling_interval": 1,
+            "operator_steps": [],
+            "annotations": [],
+            "source": {
+              "csv_sha256": "99f8574376d327f5641d5eec02ff27e31eb98bae1289f91a846c5dd192eca044",
+              "data_origin": "synthetic",
+              "dataset": "QA fixture",
+              "equipment_id": "pump",
+              "evaluation": [
+                3201,
+                3231
+              ],
+              "features": [
+                {
+                  "engine_unit": "m3/h",
+                  "kind": "instantaneous",
+                  "name": "flow",
+                  "unit": "m3/h"
+                },
+                {
+                  "engine_unit": "kPa",
+                  "kind": "instantaneous",
+                  "name": "pressure",
+                  "unit": "kPa"
+                },
+                {
+                  "engine_unit": "degC",
+                  "kind": "instantaneous",
+                  "name": "temperature",
+                  "unit": "degC"
+                },
+                {
+                  "engine_unit": "mm/s",
+                  "kind": "instantaneous",
+                  "name": "vibration",
+                  "unit": "mm/s"
+                },
+                {
+                  "engine_unit": "A",
+                  "kind": "instantaneous",
+                  "name": "motor_current",
+                  "unit": "A"
+                },
+                {
+                  "engine_unit": "kW",
+                  "kind": "counter",
+                  "name": "energy_counter",
+                  "unit": "kWh"
+                }
+              ],
+              "id": "replay-test",
+              "origin": "generated for unit tests",
+              "rate_time_unit": 3600,
+              "reference": [
+                0,
+                3201
+              ],
+              "sampling_interval": 1,
+              "schema": "local-replay-v1",
+              "stream_id": "fixture-001",
+              "tag_source": "test controller",
+              "time_origin": "seconds from start",
+              "version": "1"
+            },
+            "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+            "reference": {
+              "first_source_id": "input/1",
+              "last_source_id": "input/3200",
+              "reference_first_timestamp": 1.0,
+              "reference_input_rows": 3201,
+              "reference_last_timestamp": 3200.0,
+              "reference_rows": 3200,
+              "reference_tag_rows": {
+                "LOAD_HIGH": 900,
+                "LOAD_LOW": 900,
+                "LOAD_MID": 1400
+              }
+            }
+          },
+          "stream_digest": "8777e06c770c95e58096263ce5cbd81ae65523c0c73e143736fb6a1963582fbd",
+          "reference_digest": "9554d7e0c8f1a0200b9a388674a8e3e96bc1845ab7ab3af2dadc3316bb010723",
+          "routes": {
+            "core": "Standard",
+            "phase2": "Standard"
+          },
+          "evaluation_rows": 16,
+          "exported_rows_with_terminal": 17,
+          "record_bytes": 80845,
+          "start_seconds": 0.15755566500592977,
+          "max_rows_per_second": 183.50945084156038,
+          "max_seconds": 0.08718896997743286,
+          "seek_to_middle_seconds": 0.03896858400548808,
+          "save_seconds": 0.07350952399428934,
+          "checkpoint_id": "replay-test-r000008-20261211T145809873247Z",
+          "latency_ms": {
+            "core": {
+              "p50": 1.22905,
+              "p95": 1.701825,
+              "p99": 1.8137249999999998
+            },
+            "phase2": {
+              "p50": 0.67205,
+              "p95": 0.893775,
+              "p99": 1.096755
+            }
+          },
+          "end_rss_kib": 287408,
+          "engine_state_bytes": {
+            "core": 294240,
+            "phase2": 402428
+          },
+          "engine_status_counts": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 4,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 4,
+            "core:OBSERVED_NORMAL": 7,
+            "phase2:OBSERVED_NORMAL": 7,
+            "core:OBSERVED_ALARM": 5,
+            "phase2:OBSERVED_ALARM": 5
+          },
+          "acquisition_issue_counts": {
+            "pressure:source_missing": 1,
+            "acquisition_gap:input_gap": 1,
+            "energy_counter:counter_reset": 1
+          }
+        },
+        "browser": {
+          "origin": "synthetic",
+          "source": {
+            "csv_sha256": "99f8574376d327f5641d5eec02ff27e31eb98bae1289f91a846c5dd192eca044",
+            "data_origin": "synthetic",
+            "dataset": "QA fixture",
+            "equipment_id": "pump",
+            "evaluation": [
+              3201,
+              3231
+            ],
+            "features": [
+              {
+                "engine_unit": "m3/h",
+                "kind": "instantaneous",
+                "name": "flow",
+                "unit": "m3/h"
+              },
+              {
+                "engine_unit": "kPa",
+                "kind": "instantaneous",
+                "name": "pressure",
+                "unit": "kPa"
+              },
+              {
+                "engine_unit": "degC",
+                "kind": "instantaneous",
+                "name": "temperature",
+                "unit": "degC"
+              },
+              {
+                "engine_unit": "mm/s",
+                "kind": "instantaneous",
+                "name": "vibration",
+                "unit": "mm/s"
+              },
+              {
+                "engine_unit": "A",
+                "kind": "instantaneous",
+                "name": "motor_current",
+                "unit": "A"
+              },
+              {
+                "engine_unit": "kW",
+                "kind": "counter",
+                "name": "energy_counter",
+                "unit": "kWh"
+              }
+            ],
+            "id": "replay-test",
+            "origin": "generated for unit tests",
+            "rate_time_unit": 3600,
+            "reference": [
+              0,
+              3201
+            ],
+            "sampling_interval": 1,
+            "schema": "local-replay-v1",
+            "stream_id": "fixture-001",
+            "tag_source": "test controller",
+            "time_origin": "seconds from start",
+            "version": "1"
+          },
+          "rows": 17,
+          "errors": [],
+          "before": {
+            "Timestamp": 223351.382182,
+            "Documents": 8,
+            "Frames": 6,
+            "JSEventListeners": 289,
+            "Nodes": 1470,
+            "LayoutCount": 23,
+            "RecalcStyleCount": 28,
+            "LayoutDuration": 0.257221,
+            "RecalcStyleDuration": 0.038435,
+            "ScriptDuration": 0.285499,
+            "TaskDuration": 0.75093,
+            "JSHeapUsedSize": 7868920,
+            "JSHeapTotalSize": 11796480,
+            "DomContentLoaded": 223350.733853,
+            "NavigationStart": 223350.546934
+          },
+          "after": {
+            "Timestamp": 223352.978838,
+            "Documents": 2,
+            "Frames": 2,
+            "JSEventListeners": 285,
+            "Nodes": 1486,
+            "LayoutCount": 71,
+            "RecalcStyleCount": 81,
+            "LayoutDuration": 0.769441,
+            "RecalcStyleDuration": 0.106565,
+            "ScriptDuration": 0.472067,
+            "TaskDuration": 1.955006,
+            "JSHeapUsedSize": 9955656,
+            "JSHeapTotalSize": 16777216,
+            "DomContentLoaded": 223350.733853,
+            "NavigationStart": 223350.546934
+          },
+          "browser": "Chrome/156.0.8078.79",
+          "widths": [
+            1920,
+            1280
+          ]
+        }
+      },
+      "pytest": {
+        "full_suite_at_collection": 158,
+        "final_replay_suite": 13,
+        "existing_baseline_cases": 146,
+        "distinct_cases": 159,
+        "failures": 0
+      }
+    },
+    "Optimized": {
+      "synthetic_oracle": {
+        "checks": 92445,
+        "mismatches": 0
+      },
+      "synthetic_chromium": {
+        "browser": "Chrome/156.0.8078.79",
+        "scenarios": [
+          "normal",
+          "load_switch",
+          "unknown_tag_hold",
+          "structural_deviation",
+          "comm_loss",
+          "checkpoint_restart",
+          "full_tour"
+        ],
+        "errors": []
+      },
+      "fault_boundaries": 15,
+      "filesystem": "default_tmp",
+      "tmpfs_kernel_enospc": {
+        "supported": false,
+        "reason": "unshare: cannot open /proc/self/uid_map: Read-only file system"
+      },
+      "virtual_crash": {
+        "total_persistence_syscalls_traced": 322,
+        "crash_images_evaluated": 644,
+        "crash_images_booted_and_verified": 24,
+        "post_crash_checkpoint_restores_verified": 15,
+        "committed_milestones_verified": 3
+      },
+      "process_lease_cases": 7,
+      "p11_boundaries": 50,
+      "state_machine": {
+        "transitions": 130,
+        "manual_restored": 37,
+        "scripted_restored": 3,
+        "scripted_sparse_rev_restored": 1,
+        "auto_verified": 63,
+        "negative_mutations_refused": 6,
+        "healthy_revision_restarts_verified": 1,
+        "revision_fail_closed_verified": 4
+      },
+      "replay_csv_fixture": {
+        "oracle": {
+          "rows": 16,
+          "routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "checks": {
+            "control_execution_routes": 1,
+            "execution_route": 2,
+            "source": 16,
+            "rates": 16,
+            "core_status": 16,
+            "core_gate1": 16,
+            "core_gate2": 16,
+            "phase2_status": 16,
+            "phase2_gate1": 16,
+            "phase2_gate2": 16,
+            "raw_event_count": 17,
+            "event_comm_loss": 3,
+            "event_retrospective_span": 3,
+            "end": 1,
+            "event_episode": 4,
+            "event_decision": 4,
+            "no_trailing_records": 1
+          },
+          "mismatches": {},
+          "first_mismatch": {}
+        },
+        "measurement": {
+          "paused_next_row": 1,
+          "resync": {
+            "received_rows": 17,
+            "complete_resync_utf8_bytes": 90012,
+            "control_rows": 2,
+            "control_bytes": 296
+          },
+          "cold_restore": {
+            "restore_seconds": 0.6223925630038138,
+            "old_boot": "f96cd7382cdf4117a421185a9a24f29a",
+            "new_boot": "f72e4d0a97b6468f9f090260a4caa02b",
+            "compared_rows": 17
+          },
+          "checkpoint_member_bytes": 1166833,
+          "source": {
+            "id": "replay-test",
+            "origin": "synthetic",
+            "seed": null,
+            "rows": 16,
+            "title": "QA fixture · pump",
+            "title_en": "SYNTHETIC FILE REPLAY",
+            "summary": "Reference [0, 3201] / Evaluation [3201, 3231] · seconds from start",
+            "sampling_interval": 1,
+            "operator_steps": [],
+            "annotations": [],
+            "source": {
+              "csv_sha256": "99f8574376d327f5641d5eec02ff27e31eb98bae1289f91a846c5dd192eca044",
+              "data_origin": "synthetic",
+              "dataset": "QA fixture",
+              "equipment_id": "pump",
+              "evaluation": [
+                3201,
+                3231
+              ],
+              "features": [
+                {
+                  "engine_unit": "m3/h",
+                  "kind": "instantaneous",
+                  "name": "flow",
+                  "unit": "m3/h"
+                },
+                {
+                  "engine_unit": "kPa",
+                  "kind": "instantaneous",
+                  "name": "pressure",
+                  "unit": "kPa"
+                },
+                {
+                  "engine_unit": "degC",
+                  "kind": "instantaneous",
+                  "name": "temperature",
+                  "unit": "degC"
+                },
+                {
+                  "engine_unit": "mm/s",
+                  "kind": "instantaneous",
+                  "name": "vibration",
+                  "unit": "mm/s"
+                },
+                {
+                  "engine_unit": "A",
+                  "kind": "instantaneous",
+                  "name": "motor_current",
+                  "unit": "A"
+                },
+                {
+                  "engine_unit": "kW",
+                  "kind": "counter",
+                  "name": "energy_counter",
+                  "unit": "kWh"
+                }
+              ],
+              "id": "replay-test",
+              "origin": "generated for unit tests",
+              "rate_time_unit": 3600,
+              "reference": [
+                0,
+                3201
+              ],
+              "sampling_interval": 1,
+              "schema": "local-replay-v1",
+              "stream_id": "fixture-001",
+              "tag_source": "test controller",
+              "time_origin": "seconds from start",
+              "version": "1"
+            },
+            "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+            "reference": {
+              "first_source_id": "input/1",
+              "last_source_id": "input/3200",
+              "reference_first_timestamp": 1.0,
+              "reference_input_rows": 3201,
+              "reference_last_timestamp": 3200.0,
+              "reference_rows": 3200,
+              "reference_tag_rows": {
+                "LOAD_HIGH": 900,
+                "LOAD_LOW": 900,
+                "LOAD_MID": 1400
+              }
+            }
+          },
+          "stream_digest": "8777e06c770c95e58096263ce5cbd81ae65523c0c73e143736fb6a1963582fbd",
+          "reference_digest": "9554d7e0c8f1a0200b9a388674a8e3e96bc1845ab7ab3af2dadc3316bb010723",
+          "routes": {
+            "core": "Optimized",
+            "phase2": "Optimized"
+          },
+          "evaluation_rows": 16,
+          "exported_rows_with_terminal": 17,
+          "record_bytes": 80843,
+          "start_seconds": 0.12550788599764928,
+          "max_rows_per_second": 174.0309267689185,
+          "max_seconds": 0.09193768198019825,
+          "seek_to_middle_seconds": 0.027558030997170135,
+          "save_seconds": 0.06251744600012898,
+          "checkpoint_id": "replay-test-r000008-20261211T145857779841Z",
+          "latency_ms": {
+            "core": {
+              "p50": 1.06005,
+              "p95": 1.4453,
+              "p99": 1.6284199999999998
+            },
+            "phase2": {
+              "p50": 0.6547499999999999,
+              "p95": 0.946925,
+              "p99": 1.1147449999999999
+            }
+          },
+          "end_rss_kib": 287228,
+          "engine_state_bytes": {
+            "core": 294240,
+            "phase2": 402428
+          },
+          "engine_status_counts": {
+            "core:UNOBSERVABLE_MISSING_VALUE": 4,
+            "phase2:UNOBSERVABLE_MISSING_VALUE": 4,
+            "core:OBSERVED_NORMAL": 7,
+            "phase2:OBSERVED_NORMAL": 7,
+            "core:OBSERVED_ALARM": 5,
+            "phase2:OBSERVED_ALARM": 5
+          },
+          "acquisition_issue_counts": {
+            "pressure:source_missing": 1,
+            "acquisition_gap:input_gap": 1,
+            "energy_counter:counter_reset": 1
+          }
+        },
+        "browser": {
+          "origin": "synthetic",
+          "source": {
+            "csv_sha256": "99f8574376d327f5641d5eec02ff27e31eb98bae1289f91a846c5dd192eca044",
+            "data_origin": "synthetic",
+            "dataset": "QA fixture",
+            "equipment_id": "pump",
+            "evaluation": [
+              3201,
+              3231
+            ],
+            "features": [
+              {
+                "engine_unit": "m3/h",
+                "kind": "instantaneous",
+                "name": "flow",
+                "unit": "m3/h"
+              },
+              {
+                "engine_unit": "kPa",
+                "kind": "instantaneous",
+                "name": "pressure",
+                "unit": "kPa"
+              },
+              {
+                "engine_unit": "degC",
+                "kind": "instantaneous",
+                "name": "temperature",
+                "unit": "degC"
+              },
+              {
+                "engine_unit": "mm/s",
+                "kind": "instantaneous",
+                "name": "vibration",
+                "unit": "mm/s"
+              },
+              {
+                "engine_unit": "A",
+                "kind": "instantaneous",
+                "name": "motor_current",
+                "unit": "A"
+              },
+              {
+                "engine_unit": "kW",
+                "kind": "counter",
+                "name": "energy_counter",
+                "unit": "kWh"
+              }
+            ],
+            "id": "replay-test",
+            "origin": "generated for unit tests",
+            "rate_time_unit": 3600,
+            "reference": [
+              0,
+              3201
+            ],
+            "sampling_interval": 1,
+            "schema": "local-replay-v1",
+            "stream_id": "fixture-001",
+            "tag_source": "test controller",
+            "time_origin": "seconds from start",
+            "version": "1"
+          },
+          "rows": 17,
+          "errors": [],
+          "before": {
+            "Timestamp": 223354.194591,
+            "Documents": 8,
+            "Frames": 6,
+            "JSEventListeners": 289,
+            "Nodes": 1470,
+            "LayoutCount": 24,
+            "RecalcStyleCount": 29,
+            "LayoutDuration": 0.263707,
+            "RecalcStyleDuration": 0.03986,
+            "ScriptDuration": 0.349343,
+            "TaskDuration": 0.782591,
+            "JSHeapUsedSize": 7847912,
+            "JSHeapTotalSize": 12320768,
+            "DomContentLoaded": 223353.480121,
+            "NavigationStart": 223353.310675
+          },
+          "after": {
+            "Timestamp": 223355.768178,
+            "Documents": 2,
+            "Frames": 2,
+            "JSEventListeners": 285,
+            "Nodes": 1487,
+            "LayoutCount": 85,
+            "RecalcStyleCount": 102,
+            "LayoutDuration": 0.781076,
+            "RecalcStyleDuration": 0.125829,
+            "ScriptDuration": 0.596883,
+            "TaskDuration": 2.080405,
+            "JSHeapUsedSize": 7892760,
+            "JSHeapTotalSize": 17825792,
+            "DomContentLoaded": 223353.480121,
+            "NavigationStart": 223353.310675
+          },
+          "browser": "Chrome/156.0.8078.79",
+          "widths": [
+            1920,
+            1280
+          ]
+        }
+      },
+      "pytest": {
+        "full_suite_at_collection": 158,
+        "final_replay_suite": 13,
+        "existing_baseline_cases": 146,
+        "distinct_cases": 159,
+        "failures": 0
+      }
+    }
+  }
+}

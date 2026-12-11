@@ -28,6 +28,10 @@ scripts/setup.sh
 
 開発時（ホットリロード）：バックエンドを起動したまま `cd frontend && npm run dev` → <http://127.0.0.1:5173/>。
 
+## 記録した設備データを再生する（Control-P2 開発版）
+
+ローカルCSVの設備・時刻・特徴量・参照区間を指定し、固定wheelで正常参照を構築する。タグ付き配備は既存の管制画面から、指令のない配備はCore単独CLIから再生できる。Alibaba v2018用には設備抽出、計画負荷由来タグ、同じ波形を使った反事実比較の手順がある。実データの受入状況は検証記録を参照。[配備と再生](docs/control_p2_replay.md) · [設計](docs/control_p2_design.md) · [検証状況](docs/qa/control-p2/report.md)
+
 ## 画面構成
 
 | | パネル | 内容 |

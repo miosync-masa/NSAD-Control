@@ -1,0 +1,101 @@
+{
+  "host_cpu_model": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+  "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+  "requested_Optimized_result": {
+    "core_execution_info": {
+      "path": "Standard",
+      "reason": "unverified environment",
+      "environment": {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+        "libraries": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "numba": "0.68.1",
+          "llvmlite": "0.50.0"
+        },
+        "pools": [
+          {
+            "internal_api": "openblas",
+            "version": "0.3.31.dev",
+            "num_threads": 2,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openblas",
+            "version": "0.3.34.237.2",
+            "num_threads": 2,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openmp",
+            "version": null,
+            "num_threads": 2,
+            "architecture": null,
+            "threading_layer": null
+          }
+        ],
+        "array_api_dispatch": false
+      }
+    },
+    "phase2_execution_info": {
+      "path": "Standard",
+      "reason": "unverified environment",
+      "environment": {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+        "libraries": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "numba": "0.68.1",
+          "llvmlite": "0.50.0"
+        },
+        "pools": [
+          {
+            "internal_api": "openblas",
+            "version": "0.3.31.dev",
+            "num_threads": 2,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openblas",
+            "version": "0.3.34.237.2",
+            "num_threads": 2,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openmp",
+            "version": null,
+            "num_threads": 2,
+            "architecture": null,
+            "threading_layer": null
+          }
+        ],
+        "array_api_dispatch": false
+      }
+    },
+    "genuine_optimized_eligible": false,
+    "qa_verdict_for_optimized_on_this_host": "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED"
+  },
+  "developer_submitted_epyc_optimized_record_consistency": {
+    "submitted_optimized_keys": [
+      "by_tag",
+      "chromium",
+      "direct_oracle",
+      "measurement",
+      "tag_swap_pairs"
+    ],
+    "submitted_optimized_summary": {},
+    "submitted_standard_summary": {}
+  }
+}

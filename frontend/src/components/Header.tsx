@@ -33,9 +33,10 @@ export function Header({ record, engine, compare, status, meta, connection, live
         <span className="badge shadow">DEMO · SHADOW MODE</span>
         <span className="badge">制御出力なし · NO CONTROL OUTPUT</span>
         <span className={`badge origin ${meta?.scenario.origin ?? ""}`}>
-          {meta ? (meta.scenario.origin === "synthetic" ? "合成データ SYNTHETIC" : `実データ ${meta.scenario.origin}`) : "データなし"}
+          {meta ? (meta.scenario.origin === "synthetic" ? "合成データ SYNTHETIC" : "記録再生 REAL DATA REPLAY") : "データなし"}
         </span>
       </div>
+      {record?.counterfactual_tag && <span className="badge">COUNTERFACTUAL TAG</span>}
       <div className="big-status">
         {engines.map((e) => {
           const s = disconnected ? { ...STATUS.UNOBSERVABLE_MISSING_VALUE, ja: "接続断", en: "BACKEND LINK LOST · UNOBSERVABLE" } : rowStatus(record, e);
@@ -50,10 +51,10 @@ export function Header({ record, engine, compare, status, meta, connection, live
       </div>
       <div className="clockbox">
         <div title={meta ? [meta.scenario.summary, ...meta.scenario.operator_steps.map((s, i) => `${i + 1}. ${String(s)}`)].join("\n") : ""}>
-          <span className="k">SCENARIO</span> {meta ? `${meta.scenario.title} · ${meta.scenario.title_en}` : "—"} · seed {meta?.scenario.seed ?? "—"}
+          <span className="k">SCENARIO</span> {meta ? `${meta.scenario.title} · ${meta.scenario.title_en}` : "—"}{meta?.scenario.seed != null ? ` · seed ${meta.scenario.seed}` : ""}
         </div>
         <div><span className="k">ROW</span> {record?.row ?? "—"} / {session?.rows ?? "—"} {live ? "" : <b className="inspect">INSPECT</b>}</div>
-        <div><span className="k">FRAME</span> {record?.frame_id ?? "—"} <span className="k">T</span> {utc(record?.timestamp)}</div>
+        <div><span className="k">FRAME</span> {record?.frame_id ?? "—"} <span className="k">T</span> {meta?.scenario.source ? `${record?.timestamp ?? "—"} s` : utc(record?.timestamp)}</div>
         <div><span className="k">LINK</span> <span className={`link-${connection}`}>{connection.toUpperCase()}</span> <span className="k">EPOCH</span> {session?.epoch_id ?? "—"} <span className="k">REV</span> {session?.rev ?? "—"}</div>
       </div>
     </header>

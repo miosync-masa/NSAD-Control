@@ -74,6 +74,7 @@ from .persistence import (
     write_scope,
 )
 from .provenance import nsad_provenance
+from .replay import ReplayScenario, digest, encoded, load_replay
 from .scenarios import SCENARIOS, Scenario
 
 AUTO_CHECKPOINT_ROWS = 200
@@ -493,7 +494,8 @@ class Session:
         self.epoch_id = epoch_id
         self.trace = scenario.trace()
         self.stream_digest = trace_digest(self.trace)
-        self.reference_digest = trace_digest(syn.reference_trace())
+        self.reference_digest = (digest(encoded(scenario.bundle)) if isinstance(scenario, ReplayScenario)
+                                 else trace_digest(syn.reference_trace()))
         self.rows = len(self.trace)
         self.threshold_rows = self._timeout_rows()
 
@@ -521,9 +523,8 @@ class Session:
     # ------------------------------------------------------------ construction
     @classmethod
     def start(cls, scenario_id: str, storage: Path) -> Session:
-        scenario = SCENARIOS[scenario_id]
-        deployment = synthetic_deployment()
-        references = _fit_synthetic_references(deployment)
+        scenario = SCENARIOS.get(scenario_id) or load_replay(scenario_id)
+        deployment, references = _source_setup(scenario)
         host = ObservationHost.start(deployment, references)
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
         with write_scope(storage) as lease:
@@ -556,6 +557,8 @@ class Session:
 
     @property
     def stream_id(self) -> str:
+        if isinstance(self.scenario, ReplayScenario):
+            return self.scenario.bundle["spec"]["stream_id"]
         return f"{self.scenario.origin}:{self.scenario.id}:seed{self.scenario.seed}"
 
     def references(self) -> References:
@@ -669,6 +672,8 @@ class Session:
     # ------------------------------------------------------------------ advance
     def advance(self, count: int) -> list[dict]:
         """Process up to ``count`` further source rows, in order."""
+        if isinstance(self.scenario, ReplayScenario):
+            self.scenario.require_available()
         produced: list[dict] = []
         while count > 0 and not self.finished:
             produced.append(self._advance_one())
@@ -685,12 +690,20 @@ class Session:
             if self._last_delivered_row is not None and (first or repeat):
                 events = host.notify_comm_loss(float(self.trace.timestamps[row]), reason="receiver_timeout")
             return {"seq": row, "row": row, "kind": "lost", "origin": self.scenario.origin,
+                    **({"outage_source": "simulated"} if isinstance(self.scenario, ReplayScenario) else {}),
                     # The receiver's own clock: when the frame was due, not a measurement.
                     "expected_timestamp": float(self.trace.timestamps[row]),
                     "rows_silent": silent, "events": events}
         record = host.step(row, self.trace.values[row], self.trace.tags[row],
                            int(self.trace.frame_ids[row]), float(self.trace.timestamps[row]))
         record.update(seq=row, kind="frame", origin=self.scenario.origin)
+        if isinstance(self.scenario, ReplayScenario):
+            record.update(source_id=self.scenario.evaluation.identifiers[row],
+                          source_quality=self.scenario.evaluation.quality[row],
+                          tag_source=self.scenario.bundle["spec"]["tag_source"],
+                          tag_available_at=self.scenario.evaluation.available_at[row],
+                          recorded_tag=self.scenario.evaluation.trace.tags[row],
+                          counterfactual_tag=self.trace.tags[row] != self.scenario.evaluation.trace.tags[row])
         return record
 
     def replay(self, upto: int) -> tuple[ObservationHost, list[dict]]:
@@ -849,6 +862,8 @@ class Session:
             os.close(fd)
 
     def _save_auto(self) -> None:
+        if isinstance(self.scenario, ReplayScenario):
+            self.scenario.require_available()
         with write_scope(self.storage) as lease:
             storage = Path(lease.canonical_path)
             key = self._save_key()
@@ -866,6 +881,8 @@ class Session:
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
         """Save the whole stream state at this input position as one durable transaction."""
+        if isinstance(self.scenario, ReplayScenario):
+            self.scenario.require_available()
         if kind not in ("manual", "scripted"):
             raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
@@ -929,19 +946,22 @@ class Session:
         verify_members(directory, manifest["files"], SESSION_FILES)
         verify_seal(manifest, seal_key(storage))  # before anything is unpickled
         require_runtime_identity(manifest)
-        scenario = SCENARIOS.get(manifest["stream"].get("scenario"))
-        if scenario is None:
-            raise CheckpointRejected("the checkpoint names an unknown stream")
-        deployment = synthetic_deployment()
+        identifier = manifest["stream"]["scenario"]
+        scenario = SCENARIOS.get(identifier) or load_replay(identifier)
+        deployment = scenario.deployment if isinstance(scenario, ReplayScenario) else synthetic_deployment()
+        if (isinstance(scenario, ReplayScenario)
+                and digest(encoded(scenario.bundle)) != manifest["stream"]["reference_digest"]):
+            raise CheckpointRejected("the replay deployment has changed")
         if deployment.describe() != manifest["deployment"]:
             raise CheckpointRejected("the checkpoint was saved under a different deployment manifest")
         verify_engine_payloads(directory, manifest["files"])
         records = _read_jsonl(directory / "timeline.jsonl")
         control = _read_jsonl(directory / "control.jsonl")
         host = ObservationHost.load(deployment, directory, manifest["files"])
-        verify_identity(host, manifest, expected_identity(deployment))
+        verify_identity(host, manifest, _source_identity(scenario, deployment))
         session = cls(scenario, storage, session_id=safe_id(manifest["session_id"]), deployment=deployment,
-                      references=None, host=host, epoch_id=int(manifest["epoch_id"]))
+                      references=scenario.references if isinstance(scenario, ReplayScenario) else None,
+                      host=host, epoch_id=int(manifest["epoch_id"]))
         if session.stream_digest != manifest["stream"]["stream_digest"]:
             raise CheckpointRejected("the input stream no longer matches the checkpointed stream")
         if session.reference_digest != manifest["stream"]["reference_digest"]:
@@ -1033,7 +1053,7 @@ class Session:
                     raise CheckpointRejected("auto checkpoint belongs to another stream or deployment")
                 verify_engine_payloads(directory, manifest["files"])
                 host = ObservationHost.load(self.deployment, directory, manifest["files"])
-                verify_identity(host, manifest, expected_identity(self.deployment))
+                verify_identity(host, manifest, _source_identity(self.scenario, self.deployment))
                 verify_state(host, self.records[:base], next_row=base, trace=self.trace,
                              is_lost=self.is_lost, epoch_id=self.epoch_id)
                 if state_positions(host) != manifest["state"]:
@@ -1053,6 +1073,8 @@ class Session:
 
     def seek(self, target: int) -> dict:
         """Move the head to ``target`` by state restoration and recomputation."""
+        if isinstance(self.scenario, ReplayScenario):
+            self.scenario.require_available()
         target = max(0, min(int(target), self.rows))
         origin = self.next_row
         if target == origin and not self.finished:
@@ -1131,6 +1153,22 @@ class Session:
 
 
 _REFERENCE_CACHE: dict[str, References] = {}
+
+
+def _source_setup(scenario):
+    if isinstance(scenario, ReplayScenario):
+        if scenario.references.phase2 is None:
+            raise ValueError("this source has no command stream; use the Core replay CLI")
+        return scenario.deployment, scenario.references
+    deployment = synthetic_deployment()
+    return deployment, _fit_synthetic_references(deployment)
+
+
+def _source_identity(scenario, deployment):
+    if isinstance(scenario, ReplayScenario):
+        host = ObservationHost.start(deployment, scenario.references)
+        return {name: entry["fingerprint"]["composite_sha256"] for name, entry in host.integrity().items()}
+    return expected_identity(deployment)
 
 
 def _fit_synthetic_references(deployment: Deployment) -> References:

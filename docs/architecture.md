@@ -16,7 +16,7 @@ NSAD-Control は、凍結済み NSAD エンジン（Λ³-NSAD, `lambda3-detector
  │ runner.py   再生ペーシング（速度は壁時計の配分のみ）、単一ワーカースレッド、ロック │
  │ session.py  タイムライン（1 入力行 = 1 レコード）、シーク、チェックポイント、エポック │
  │ incidents.py 通信途絶インシデント集計（ウォーターマーク相関・層別）                │
- │ observer.py NSAD 公開 API を呼ぶ唯一のモジュール（エンジンへの書き込みなし）       │
+ │ observer.py 管制画面の NSAD 観測アダプター（エンジンへの書き込みなし）       │
  │ synthetic.py / scenarios.py  再現可能な合成プラントとデモシナリオ                  │
  │ provenance.py  wheel SHA-256 と RECORD 全ファイル再検証                            │
  └──────────────────────────────────────┬──────────────────────────────────────┘
@@ -105,3 +105,5 @@ NSAD-Control は、凍結済み NSAD エンジン（Λ³-NSAD, `lambda3-detector
 * `operational_summary()` は 1 回 ≈2.6 ms のため毎行は呼ばず 1 Hz で更新。毎行の Stage 2／監査評価数は
   公開カウンタ（`engine.cusum.cumulative_*`）の差分から得る。
 * チェックポイント保存 ≈26 ms、サイズ コア ≈0.8 MB / Phase 2 ≈0.5 MB。
+
+Control-P2の配備・実行時の入力検査・Core単独CLIは [記録再生の契約](control_p2_replay.md) を参照。

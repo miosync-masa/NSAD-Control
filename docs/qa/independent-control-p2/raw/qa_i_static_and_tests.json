@@ -1,0 +1,15 @@
+{
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "wheel_sha256_matches_pin": true,
+  "installed_wheel_files_verified": 84,
+  "frozen_boundaries_zero_diff": true,
+  "research_code_runtime_contamination": false,
+  "backend_pytest_slice1_passed": 54,
+  "backend_pytest_slice2_passed": 107,
+  "backend_pytest_total_passed": 161,
+  "frontend_vitest_passed": 7,
+  "frontend_build": "passed",
+  "pip_check": "No broken requirements found",
+  "ruff_backend_and_audit": "All checks passed",
+  "node_version": "v22.23.5"
+}

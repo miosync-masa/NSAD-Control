@@ -1,0 +1,203 @@
+{
+  "pairs": [
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "1e400270607a5f001e151b40fd52e518a6b66f5a0bbbf4b6a2973c48ec0fbf9a",
+        "phase2": "d7036368fed1528fac4162dcc1f5592bf4cf88efd44001150cbda5bef3c2ccda",
+        "rates": "70637b9b800a32f781af1029e0c8fff0491b41504074a1eefecca8f924ff0753",
+        "adapter": "b09aa3afcd0bd61e74c70ae96c9b4c25a4f695129ecd1f69a68a2ace5ce29c5a"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier2_high_batch|onset_0_30s",
+      "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+      "start_timestamp": 365740,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_NORMAL": 55,
+          "OBSERVED_ALARM": 5
+        },
+        "counterfactual": {
+          "OBSERVED_ALARM": 60
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_NORMAL/OBSERVED_ALARM": 55,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 5
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    },
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "d988c0344b2b4c5e61fa34c4a7ca5001219d5b09787dee267c9dafdd2863d938",
+        "phase2": "a67dc7c8238ba224cbe374b8d4b67a3c126c25f64abe862091a8caaa0d11b203",
+        "rates": "6e8fc50f448e168cedfd0e49fcdf80f7f8fae8cc740a69a9376ccd89971f13df",
+        "adapter": "5de48ecc2896a8eaa73dd12c4b202bdf13557a43a0d331b6d5aa225accf81385"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier2_high_batch|onset_0_30s",
+      "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+      "start_timestamp": 375480,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM": 1
+        },
+        "counterfactual": {
+          "OBSERVED_NORMAL": 46,
+          "OBSERVED_ALARM": 14
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_NORMAL/OBSERVED_NORMAL": 46,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+        "OBSERVED_NORMAL/OBSERVED_ALARM": 13
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    },
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "e208b2b85888919d8dd7202598bccedc0966300e6c1c9dce95a689e66b2e6a34",
+        "phase2": "b22604111be63d45b0374e165945070f4324e5150c0e16ce034111a54d9be7f8",
+        "rates": "cd38ae4292848df5a24b816be489a16dbb83cfff62bb289650ed1e824bb73821",
+        "adapter": "13ff7e751a2ddd2a4c7877ddcb5f094335d4743fa0e0ed3fc0c7dd4252b91f17"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier2_high_batch|onset_0_30s",
+      "counterfactual_tag": "tier1_std_batch|onset_0_30s",
+      "start_timestamp": 437520,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_NORMAL": 58,
+          "OBSERVED_ALARM": 2
+        },
+        "counterfactual": {
+          "OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM": 1
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+        "OBSERVED_ALARM/OBSERVED_NORMAL": 1,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 1
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    },
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "ae0e3e0a0f0e9699b42a009a9f197319eb5f5e813d27f91c218d17ffd5d8965f",
+        "phase2": "bb817e82bd38ed3402a89af1d09160401859fd45727657d5db1713656bdf02da",
+        "rates": "00d2995c22054ed534490d1ce5180c3d8935f4224418025a1a0568099caa80ed",
+        "adapter": "6375fb83a432f32edea435a6f6de85eb2503920b3a95887232ad3da636583db1"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier1_std_batch|onset_0_30s",
+      "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+      "start_timestamp": 407780,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM": 1
+        },
+        "counterfactual": {
+          "OBSERVED_NORMAL": 58,
+          "OBSERVED_ALARM": 2
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_NORMAL/OBSERVED_NORMAL": 58,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 1,
+        "OBSERVED_NORMAL/OBSERVED_ALARM": 1
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    },
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "81ae14d08bd4d6c66032cec9480adac13150c1da6be33f94974a74d44493f9d2",
+        "phase2": "a92b8b75862a00ff8bb59992fb796c15debf6cd3a712c36c107fe8cd2e02f5ca",
+        "rates": "c6e53d63c6937803b0ac3fca22393cb86c7737f63b2d3e97e000e623e580e58b",
+        "adapter": "5e7c5d0fbd3da4970923369f7efd67ae1ae4d287c3262890be89c36ba07da784"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier1_std_batch|onset_0_30s",
+      "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+      "start_timestamp": 416230,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_ALARM": 60
+        },
+        "counterfactual": {
+          "OBSERVED_NORMAL": 40,
+          "OBSERVED_ALARM": 20
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_ALARM/OBSERVED_NORMAL": 40,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 20
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    },
+    {
+      "warmup_rows": 256,
+      "before_fork_state": {
+        "core": "edb2a4e3ee58fade72ebad9aa9fca1e15c006eb2e8754ba09dbc096fcc0165d7",
+        "phase2": "120ab74168a385bc8a5a71744e97271171fb936da3308e743b9a5093d74c11d3",
+        "rates": "0cae49660765a2aa2667b8af14660a565b8a2446bdfce9d7c85df48eca261d74",
+        "adapter": "74450de58008a449ac46b9a576e1cbccf2fc657cfbc5efd840b91a9b8dac5328"
+      },
+      "paired_observations": 60,
+      "observed_tag": "tier1_std_batch|onset_0_30s",
+      "counterfactual_tag": "tier2_high_batch|onset_0_30s",
+      "start_timestamp": 483310,
+      "phase2_status": {
+        "observed": {
+          "OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM": 1
+        },
+        "counterfactual": {
+          "OBSERVED_NORMAL": 59,
+          "OBSERVED_ALARM": 1
+        }
+      },
+      "phase2_status_pairs": {
+        "OBSERVED_NORMAL/OBSERVED_NORMAL": 59,
+        "OBSERVED_ALARM/OBSERVED_ALARM": 1
+      },
+      "core_mismatches": 0,
+      "phase2_differing_rows": 60,
+      "paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      }
+    }
+  ]
+}

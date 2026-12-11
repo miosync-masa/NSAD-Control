@@ -1,0 +1,67 @@
+{
+  "parent_archive": {
+    "url": "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_instance.tar.gz",
+    "expected_bytes": 21204654955,
+    "actual_bytes": 21204654955,
+    "expected_sha256": "e73e5a9326669aa079ba20048ddd759383cabe1fe3e58620aa75bd034e2450c6",
+    "actual_sha256": "e73e5a9326669aa079ba20048ddd759383cabe1fe3e58620aa75bd034e2450c6",
+    "sha256_verified": true,
+    "matches_stage0_recorded_sha256": true,
+    "tar_members": [
+      "batch_instance.csv (111339337441 bytes)"
+    ],
+    "hash_elapsed_sec": 0.0,
+    "temporary_archive_deleted_after_verification": true
+  },
+  "full_table_scan": {
+    "target_machine": "m_384",
+    "total_rows": 1351255775,
+    "malformed_rows": 0,
+    "first_malformed_nr": 0,
+    "matched_rows": 352562,
+    "usable_rows": 352562,
+    "nonpositive_start_rows": 0,
+    "inverted_end_rows": 0,
+    "first_matched_nr": 1265,
+    "last_matched_nr": 1351253004,
+    "scan_elapsed_sec": 563.74,
+    "decompressor": "igzip"
+  },
+  "numbered_cut_integrity": {
+    "numbered_rows": 352562,
+    "strictly_monotonic_nr": true,
+    "bad_width_rows": 0,
+    "foreign_machine_rows": 0,
+    "first_sample_summary": [
+      "1265",
+      "ins_945883281",
+      "677015",
+      "677017",
+      "m_384"
+    ],
+    "last_sample_summary": [
+      "1351253004",
+      "ins_486497675",
+      "264437",
+      "264455",
+      "m_384"
+    ],
+    "numbered_15col_csv_bytes": 32422348,
+    "numbered_15col_csv_sha256": "654d70046618b8f2506cadb8f8bdd123c1cac7505f8d1127a3f29bed8ba8a1d2",
+    "raw_14col_csv_bytes": 28833065,
+    "raw_14col_csv_sha256": "fb36b0de4f89036395c7bb238f1a7c2288f7d069aa06327884cf2d3981f32252",
+    "recompressed_gzip_mtime0_bytes": 9478482,
+    "recompressed_gzip_mtime0_sha256": "b95eb2180eef434bd5026848d29cc1bed3de65a7e6c262414f4b282e37806b66",
+    "codex_operator_cut_gzip_bytes": 9478482,
+    "codex_operator_cut_gzip_sha256": "86c128393008dec151c4dd1ecac58d2fc1497c0c538600b364cb7e51fe8ffc83",
+    "gzip_representation_note": "Operator-supplied m_384_batch_instance.csv.gz binary is not committed to git; gzip container bytes depend on compressor header/level/mtime, whereas uncompressed payload equivalence is verified via Stage 0 raw-14-column byte identity and exact reproduction of converted m_384.csv SHA-256 (b6428aa52594b410ceee30f5b724d3fbda9c7e7baf0f64e7c59e9df6c4545019)."
+  },
+  "stage0_cohort_comparison": {
+    "available": true,
+    "stage0_cohort_path": "/home/antigravity/miosync-masa/NSAD/ALIBABA/v2018/cohort_batch_instance.csv",
+    "stage0_m384_rows": 352562,
+    "stage0_m384_raw14_sha256": "fb36b0de4f89036395c7bb238f1a7c2288f7d069aa06327884cf2d3981f32252",
+    "parent_m384_raw14_sha256": "fb36b0de4f89036395c7bb238f1a7c2288f7d069aa06327884cf2d3981f32252",
+    "exact_byte_match": true
+  }
+}

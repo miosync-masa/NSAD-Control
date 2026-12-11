@@ -1,0 +1,143 @@
+{
+  "elapsed_sec": 66.86,
+  "work_dir": "/var/lib/disk-mounts/audit-p2-work/adv_p2",
+  "filesystem_block_size": 4096,
+  "f1_identity_rejections": {
+    "total": 10,
+    "passed": 10,
+    "all_passed": true,
+    "probes": [
+      {
+        "id": "F1-01",
+        "case": "raw_archive_sha256_or_size_mismatch",
+        "passed": true,
+        "detail": "ValueError: /var/lib/disk-mounts/audit-p2-work/adv_p2/f1/fake_archives/machine_meta.tar.gz: archive size or SHA-256 differs from v2018"
+      },
+      {
+        "id": "F1-02",
+        "case": "converted_csv_tamper_pre_and_post_install_and_pre_unpickle_gate",
+        "passed": true
+      },
+      {
+        "id": "F1-03",
+        "case": "equipment_id_and_stream_id_change_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-04",
+        "case": "feature_order_and_unit_change_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-05a",
+        "case": "tag_source_or_rule_change_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-05b",
+        "case": "future_tag_available_at_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-06",
+        "case": "reference_interval_or_policy_change_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-07",
+        "case": "static_ref_corruption_swap_and_pickle_bomb_blocked_before_unpickle",
+        "passed": true
+      },
+      {
+        "id": "F1-08",
+        "case": "cross_deployment_checkpoint_mix_rejected",
+        "passed": true
+      },
+      {
+        "id": "F1-09",
+        "case": "mid_session_source_stamp_and_missing_catalogue_restore_refusal_plus_clean_recovery",
+        "passed": true
+      }
+    ]
+  },
+  "f2_and_f4_deployment_transactions": {
+    "total": 9,
+    "passed": 9,
+    "all_passed": true,
+    "probes": [
+      {
+        "id": "F2-01",
+        "case": "eio_during_model_write",
+        "passed": true
+      },
+      {
+        "id": "F2-02",
+        "case": "injected_enospc_aborts_cleanly",
+        "passed": true
+      },
+      {
+        "id": "F2-03",
+        "case": "real_kernel_tmpfs_enospc_via_unshare",
+        "passed": true,
+        "detail": {
+          "errno": 28,
+          "enospc_code": 28,
+          "entries": [],
+          "load_ok": false,
+          "msg": "[Errno 28] No space left on device"
+        }
+      },
+      {
+        "id": "F2-04",
+        "case": "pre_rename_staging_dir_fsync_failure",
+        "passed": true
+      },
+      {
+        "id": "F2-05",
+        "case": "post_rename_catalogue_fsync_failure_invisible_and_retryable",
+        "passed": true
+      },
+      {
+        "id": "F2-06",
+        "case": "sigkill_after_rename_before_ready_conflict_and_damage_rejected_exact_retry_ok",
+        "passed": true
+      },
+      {
+        "id": "F2-07",
+        "case": "concurrent_two_process_prepare_flock_serialization",
+        "passed": true,
+        "detail": [
+          {
+            "outcome": "rejected",
+            "error": "ValueError: catalogue ID already installed"
+          },
+          {
+            "outcome": "installed",
+            "id": "replay-tx"
+          }
+        ]
+      },
+      {
+        "id": "F2-08",
+        "case": "deployment_dir_and_member_symlink_substitution_rejected",
+        "passed": true
+      },
+      {
+        "id": "F2-09",
+        "case": "post_link_target_dir_fsync_failure_reports_error_and_post_crash_retry_recovers",
+        "passed": true
+      }
+    ],
+    "boundary_observations": [
+      {
+        "id": "OBS-F2-POST-LINK-FSYNC",
+        "prepare_returned_error": true,
+        "payload_files_already_fsynced_before_link": true,
+        "vfs_visible_before_reboot_without_target_dir_resync": true,
+        "live_retry_behavior_before_reboot": "ValueError: catalogue ID already installed",
+        "visible_after_simulated_volatile_dentry_loss": 0,
+        "post_reboot_retry_recovers_cleanly": true
+      }
+    ]
+  }
+}

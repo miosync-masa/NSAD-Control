@@ -71,7 +71,7 @@ export function Phase2({ records, meta, focus, switches, onRow }: Props) {
           title={`row 0–${focus} の観測可能行のうち OBSERVED_ALARM の行数（遷移窓内 ${alarms.transitionRows} 行 / 定常 ${alarms.steadyRows} 行中）`} />
       </div>
       <table className="compare">
-        <thead><tr><th>同一入力 row {focus}</th><th>CORE (K=3)</th><th>PHASE 2</th></tr></thead>
+        <thead><tr><th>同一入力 row {focus}</th><th>CORE (K={meta?.boundaries.core.regimes ?? "—"})</th><th>PHASE 2</th></tr></thead>
         <tbody>
           {rows.map(([label, a, b]) => (
             <tr key={label} className={a !== b ? "differs" : ""}><td>{label}</td><td>{a}</td><td>{b}</td></tr>

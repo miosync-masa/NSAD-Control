@@ -1,0 +1,364 @@
+{
+  "machine": "m_384",
+  "period": [
+    0,
+    259200
+  ],
+  "reference_rows": 17593,
+  "valid_rows": 17558,
+  "invalid_rows": 35,
+  "gaps_over_35s": 34,
+  "first_invalid_after_selected_run": {
+    "timestamp": 5160,
+    "prev_timestamp": 1890,
+    "next_valid_timestamp": 5170
+  },
+  "research_preprocessing": {
+    "raw5d_finite": 17593,
+    "rate5d_finite": 17558,
+    "finite_row_mask_disagreements": 0,
+    "finite_row_max_abs_difference": 0.0
+  },
+  "runs": [
+    {
+      "run": 1,
+      "start_s": 10,
+      "end_s": 1890,
+      "rows": 185,
+      "short_candidates": 10,
+      "long_candidates": 10,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 2,
+      "start_s": 5170,
+      "end_s": 5290,
+      "rows": 13,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 3,
+      "start_s": 6590,
+      "end_s": 13350,
+      "rows": 674,
+      "short_candidates": 41,
+      "long_candidates": 41,
+      "fitted_windows": 41,
+      "reference_sufficient": true
+    },
+    {
+      "run": 4,
+      "start_s": 13470,
+      "end_s": 17900,
+      "rows": 443,
+      "short_candidates": 26,
+      "long_candidates": 26,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 5,
+      "start_s": 24590,
+      "end_s": 25550,
+      "rows": 97,
+      "short_candidates": 5,
+      "long_candidates": 5,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 6,
+      "start_s": 25860,
+      "end_s": 25980,
+      "rows": 13,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 7,
+      "start_s": 26120,
+      "end_s": 26210,
+      "rows": 10,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 8,
+      "start_s": 26350,
+      "end_s": 26390,
+      "rows": 5,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 9,
+      "start_s": 26470,
+      "end_s": 26570,
+      "rows": 11,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 10,
+      "start_s": 26650,
+      "end_s": 26990,
+      "rows": 35,
+      "short_candidates": 1,
+      "long_candidates": 1,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 11,
+      "start_s": 27070,
+      "end_s": 27290,
+      "rows": 23,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 12,
+      "start_s": 44310,
+      "end_s": 51310,
+      "rows": 699,
+      "short_candidates": 42,
+      "long_candidates": 42,
+      "fitted_windows": 42,
+      "reference_sufficient": true
+    },
+    {
+      "run": 13,
+      "start_s": 53110,
+      "end_s": 53940,
+      "rows": 84,
+      "short_candidates": 4,
+      "long_candidates": 4,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 14,
+      "start_s": 57320,
+      "end_s": 59700,
+      "rows": 237,
+      "short_candidates": 13,
+      "long_candidates": 13,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 15,
+      "start_s": 66200,
+      "end_s": 68120,
+      "rows": 192,
+      "short_candidates": 11,
+      "long_candidates": 11,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 16,
+      "start_s": 68300,
+      "end_s": 74870,
+      "rows": 655,
+      "short_candidates": 39,
+      "long_candidates": 39,
+      "fitted_windows": 39,
+      "reference_sufficient": true
+    },
+    {
+      "run": 17,
+      "start_s": 75050,
+      "end_s": 77070,
+      "rows": 201,
+      "short_candidates": 11,
+      "long_candidates": 11,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 18,
+      "start_s": 78960,
+      "end_s": 80080,
+      "rows": 111,
+      "short_candidates": 5,
+      "long_candidates": 5,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 19,
+      "start_s": 81170,
+      "end_s": 84190,
+      "rows": 301,
+      "short_candidates": 17,
+      "long_candidates": 17,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 20,
+      "start_s": 84440,
+      "end_s": 90360,
+      "rows": 593,
+      "short_candidates": 36,
+      "long_candidates": 36,
+      "fitted_windows": 36,
+      "reference_sufficient": true
+    },
+    {
+      "run": 21,
+      "start_s": 92100,
+      "end_s": 95870,
+      "rows": 375,
+      "short_candidates": 22,
+      "long_candidates": 22,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 22,
+      "start_s": 99350,
+      "end_s": 101410,
+      "rows": 206,
+      "short_candidates": 11,
+      "long_candidates": 11,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 23,
+      "start_s": 101590,
+      "end_s": 111270,
+      "rows": 967,
+      "short_candidates": 59,
+      "long_candidates": 59,
+      "fitted_windows": 59,
+      "reference_sufficient": true
+    },
+    {
+      "run": 24,
+      "start_s": 111440,
+      "end_s": 117340,
+      "rows": 590,
+      "short_candidates": 35,
+      "long_candidates": 35,
+      "fitted_windows": 35,
+      "reference_sufficient": true
+    },
+    {
+      "run": 25,
+      "start_s": 118090,
+      "end_s": 118100,
+      "rows": 2,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 26,
+      "start_s": 118500,
+      "end_s": 123400,
+      "rows": 491,
+      "short_candidates": 29,
+      "long_candidates": 29,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 27,
+      "start_s": 123580,
+      "end_s": 125700,
+      "rows": 213,
+      "short_candidates": 12,
+      "long_candidates": 12,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 28,
+      "start_s": 126900,
+      "end_s": 128690,
+      "rows": 179,
+      "short_candidates": 10,
+      "long_candidates": 10,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 29,
+      "start_s": 133800,
+      "end_s": 133860,
+      "rows": 7,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 30,
+      "start_s": 139490,
+      "end_s": 141290,
+      "rows": 180,
+      "short_candidates": 10,
+      "long_candidates": 10,
+      "fitted_windows": 1,
+      "reference_sufficient": false
+    },
+    {
+      "run": 31,
+      "start_s": 160600,
+      "end_s": 217010,
+      "rows": 5581,
+      "short_candidates": 200,
+      "long_candidates": 200,
+      "fitted_windows": 200,
+      "reference_sufficient": true
+    },
+    {
+      "run": 32,
+      "start_s": 217090,
+      "end_s": 217250,
+      "rows": 17,
+      "short_candidates": 0,
+      "long_candidates": 0,
+      "fitted_windows": null,
+      "reference_sufficient": null
+    },
+    {
+      "run": 33,
+      "start_s": 217330,
+      "end_s": 233570,
+      "rows": 1619,
+      "short_candidates": 100,
+      "long_candidates": 100,
+      "fitted_windows": 100,
+      "reference_sufficient": true
+    },
+    {
+      "run": 34,
+      "start_s": 233650,
+      "end_s": 259190,
+      "rows": 2549,
+      "short_candidates": 158,
+      "long_candidates": 158,
+      "fitted_windows": 158,
+      "reference_sufficient": true
+    }
+  ]
+}
