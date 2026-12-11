@@ -12,6 +12,7 @@ import asyncio
 import os
 import time
 import uuid
+import weakref
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -22,8 +23,17 @@ from typing import Any
 import numpy as np
 
 from . import __version__
-from .checkpoints import ensure_seal_key, remove_stale_staging
+from .checkpoints import ensure_seal_key, reconcile_storage_durability, remove_stale_staging
 from .observer import ENGINES
+from .persistence import (
+    PersistenceAbortedError,
+    PersistenceIndeterminateError,
+    RevisionStateError,
+    StorageLease,
+    StorageOwnershipError,
+    ensure_durable_dir,
+    write_scope,
+)
 from .provenance import nsad_provenance, require_verified_provenance
 from .scenarios import DEFAULT_SCENARIO, SCENARIOS
 from .session import RevisionCounter, Session, list_checkpoints, utc_now
@@ -42,15 +52,63 @@ class Runner:
     def __init__(self, storage: Path) -> None:
         self.storage = storage
         self.session: Session | None = None
-        # Start-up reads the storage root first.  Directory creation, temporary
-        # cleanup and seal-key preparation/replacement run only after the revision
-        # record is confirmed trustworthy; in stop mode storage is strictly read-only.
-        self.revisions = RevisionCounter(storage)
         self.seal_key_replaced: str | None = None
-        if self.revisions.healthy and self.revisions.cleanup_temporaries():
-            storage.mkdir(parents=True, exist_ok=True)
-            remove_stale_staging(storage / "checkpoints")
-            _, self.seal_key_replaced = ensure_seal_key(storage)
+        startup_sync_failed = False
+        # Control-P1 (I-9 / I-14): acquire the zero-file directory-inode flock
+        # BEFORE inspecting revision.json or performing startup maintenance so
+        # there is zero TOCTOU between health checks and writes, and zero disk
+        # mutation when another process owns storage or when stop mode triggers.
+        try:
+            self.lease = StorageLease.acquire_owner(storage, create_if_missing=True)
+        except PersistenceAbortedError as exc:
+            startup_sync_failed = True
+            self.lease = StorageLease(
+                storage=storage,
+                owned=False,
+                status="INVALID_STORAGE_ROOT",
+                canonical_path=os.path.realpath(storage),
+                reason=f"保存領域 {storage} のオープンに失敗したため安全停止しました（{type(exc).__name__}: {exc}）。",
+            )
+
+        if not self.lease.owned:
+            self.revisions = RevisionCounter(storage)
+            self.revisions.latch_error(
+                StorageOwnershipError(
+                    self.lease.status,
+                    self.lease.reason or f"保存領域 {storage} の排他所有権を取得できなかったため停止しました。",
+                )
+            )
+            if self.lease.status == "INVALID_STORAGE_ROOT":
+                startup_sync_failed = True
+        else:
+            storage = self.storage = Path(self.lease.canonical_path)
+            self.revisions = RevisionCounter(storage)
+            if self.revisions.healthy:
+                try:
+                    with write_scope(storage, lease=self.lease):
+                        if self.revisions.cleanup_temporaries():
+                            reconcile_storage_durability(storage)
+                            _, self.seal_key_replaced = ensure_seal_key(storage)
+                        else:
+                            self.lease.release_for_readonly_stop(self.revisions.describe().get("reason"))
+                except PersistenceIndeterminateError as exc:
+                    self.revisions.latch_error(exc)
+                    self.lease.mark_indeterminate(exc.reason)
+                    startup_sync_failed = True
+                except (PersistenceAbortedError, RevisionStateError, OSError) as exc:
+                    err = exc if isinstance(exc, RevisionStateError) else RevisionStateError(
+                        "STORAGE_IO_ERROR",
+                        f"起動時の保存領域永続化準備に失敗したため安全停止しました（{type(exc).__name__}: {exc}）。",
+                    )
+                    self.revisions.latch_error(err)
+                    self.lease.release_for_readonly_stop(err.reason)
+                    startup_sync_failed = True
+            else:
+                # Permanently read-only stop mode: never writes to storage; release
+                # the directory FD while keeping the fail-closed error latched.
+                self.lease.release_for_readonly_stop(self.revisions.describe().get("reason"))
+
+        self._finalizer = weakref.finalize(self, self.lease.release)
         self.lock = asyncio.Lock()
         self.changed = asyncio.Condition()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="nsad-engine")
@@ -67,7 +125,7 @@ class Runner:
         self._rate_window: deque[tuple[float, int]] = deque(maxlen=64)
         self._summary_time = 0.0
         self._task: asyncio.Task | None = None
-        self.checkpoints = list_checkpoints(storage)
+        self.checkpoints = [] if startup_sync_failed else list_checkpoints(storage)
         self._checkpoint_events = 0
         #: Session view published at the end of every locked mutation, so that a
         #: reader never sees a position in the middle of a command.
@@ -75,7 +133,17 @@ class Runner:
 
     # ------------------------------------------------------------------ helpers
     async def run_sync(self, fn: Callable, *args: Any) -> Any:
-        return await asyncio.get_running_loop().run_in_executor(self.executor, fn, *args)
+        def run_owned() -> Any:
+            with write_scope(self.storage, lease=self.lease):
+                result = fn(*args)
+                self.lease.verify_still_valid(self.storage)
+                return result
+
+        try:
+            return await asyncio.get_running_loop().run_in_executor(self.executor, run_owned)
+        except StorageOwnershipError as exc:
+            self.revisions.latch_error(exc)
+            raise
 
     async def touch(self) -> None:
         self.version += 1
@@ -116,9 +184,46 @@ class Runner:
         self._rate_window.clear()
 
     # ----------------------------------------------------------------- commands
+    def require_writable(self) -> None:
+        """Verify active directory-inode lease, persistence health, and revision trust."""
+        if self.lease.owned or not self.lease.persistence_healthy:
+            try:
+                self.lease.verify_still_valid(self.storage)
+            except RevisionStateError as exc:
+                self.revisions.latch_error(exc)
+                raise
+        self.revisions.require_healthy()
+        try:
+            self.lease.verify_still_valid(self.storage)
+        except RevisionStateError as exc:
+            self.revisions.latch_error(exc)
+            raise
+
+    def _sync_lease_health(self) -> None:
+        if self.lease.owned and self.lease.persistence_healthy and not self.lock.locked():
+            try:
+                self.lease.verify_still_valid(self.storage)
+            except StorageOwnershipError as exc:
+                self.revisions.latch_error(exc)
+        if not self.lease.persistence_healthy and self.revisions._error is None:
+            self.revisions.latch_error(
+                PersistenceIndeterminateError(
+                    self.lease.reason
+                    or "永続化コミット結果が不確定（PERSISTENCE_INDETERMINATE）となったため操作を受け付けません。"
+                )
+            )
+
     def _install(self, session: Session) -> None:
         """Make ``session`` the active one.  Called with the lock held, after acceptance."""
-        session.bind_revisions(self.revisions)
+        try:
+            with write_scope(self.storage, lease=self.lease):
+                session.bind_revisions(self.revisions)
+                ensure_durable_dir(session.session_dir, boundary=self.storage)
+                if (session.session_dir / "auto").is_dir():
+                    remove_stale_staging(session.session_dir / "auto")
+        except RevisionStateError as exc:
+            self.revisions.latch_error(exc)
+            raise
         self.playing = False
         self.session = session
         self._clear_measurements()
@@ -127,7 +232,7 @@ class Runner:
         if scenario_id not in SCENARIOS:
             raise KeyError(scenario_id)
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             # Refused before anything changes: the running session stays as it is.
             await self.run_sync(require_verified_provenance)
             session = await self.run_sync(Session.start, scenario_id, self.storage)
@@ -141,7 +246,7 @@ class Runner:
 
     async def restore(self, checkpoint_id: str) -> dict:
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             # Acceptance (provenance, members, positions) runs before the swap; a
             # refusal raises here and leaves the running session untouched.
             await self.run_sync(require_verified_provenance)
@@ -177,7 +282,7 @@ class Runner:
         if speed is not None:
             self._check_speed(speed)
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             if speed is not None:
                 self.speed = float(speed)
@@ -191,7 +296,7 @@ class Runner:
 
     async def pause(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             self.playing = False
             session.log_control("playback", action="pause")
@@ -210,7 +315,7 @@ class Runner:
                         expected_rev: int | None = None) -> dict:
         self._check_speed(speed)
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             self.speed = float(speed)
             session.log_control("playback", action="speed", speed=self.speed)
@@ -222,12 +327,14 @@ class Runner:
 
     async def seek(self, row: int, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             self.playing = False
             try:
                 result = await self.run_sync(session.seek, row)
-            except BaseException:
+            except BaseException as exc:
+                if isinstance(exc, RevisionStateError):
+                    self.revisions.latch_error(exc)
                 # Whatever was processed stays visible: the published state follows the timeline.
                 self._refresh_checkpoints()
                 self._publish()
@@ -243,7 +350,7 @@ class Runner:
     async def set_comm_loss(self, active: bool, expected: str | None = None,
                             expected_rev: int | None = None) -> dict:
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             session.set_comm_loss(bool(active))
             self._publish()
@@ -253,10 +360,13 @@ class Runner:
 
     async def save_checkpoint(self, expected: str | None = None, expected_rev: int | None = None) -> dict:
         async with self.lock:
-            self.revisions.require_healthy()
+            self.require_writable()
             session = self._target(expected, expected_rev)
             try:
                 manifest = await self.run_sync(session.save_checkpoint, "manual")
+            except RevisionStateError as exc:
+                self.revisions.latch_error(exc)
+                raise
             finally:
                 self._refresh_checkpoints()
                 self._publish()
@@ -276,7 +386,22 @@ class Runner:
             except asyncio.CancelledError:
                 pass
             self._task = None
+        self.close()
+
+    def close(self) -> None:
+        """Stop the worker executor and release the OS directory-inode lease."""
+        self.playing = False
         self.executor.shutdown(wait=True)
+        self.lease.release()
+
+    def release_for_exec(self) -> None:
+        """Quiesce background work and release the storage lease right before ``os.execv``."""
+        self.playing = False
+        if self._task is not None:
+            self._task.cancel()
+            self._task = None
+        self.executor.shutdown(wait=True)
+        self.lease.release()
 
     async def _pump(self) -> None:
         credit = 0.0
@@ -310,19 +435,24 @@ class Runner:
             async with self.lock:
                 if self.session is not session or not self.playing:
                     continue
-                if not self.revisions.healthy:
+                try:
+                    self.require_writable()
+                except RevisionStateError as exc:
                     self.playing = False
-                    session.log_control("playback_stopped", reason=str(self.revisions.error))
+                    session.log_control("playback_stopped", reason=str(exc))
                     self._publish()
                     halted_unhealthy = True
                 else:
                     try:
                         produced = await self.run_sync(session.advance, count)
                     except Exception as exc:  # noqa: BLE001 - never let the pump die silently
+                        if isinstance(exc, RevisionStateError):
+                            self.revisions.latch_error(exc)
                         self.playing = False
                         session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
                         self._refresh_checkpoints()
                         self._publish()
+                        await self.touch()
                         continue
                     for record in produced:
                         if record["kind"] == "frame":
@@ -387,12 +517,14 @@ class Runner:
 
     def status(self) -> dict:
         """The last published, internally consistent view (never a half-applied command)."""
+        self._sync_lease_health()
         published = self._published or {"playback": {"playing": False, "speed": self.speed}, "session": None,
                                          "summaries": None, "checkpoints": list(self.checkpoints),
                                          "memory": None}
         return {
             "server": self.server_info(),
             "revision_state": self.revisions.describe(),
+            "storage_state": self.lease.describe(),
             "playback": {**published["playback"], "effective_rows_per_second": self._effective_rate(),
                          "speeds": list(SPEEDS), "speed_max": SPEED_MAX},
             "session": published["session"],
@@ -402,9 +534,11 @@ class Runner:
         }
 
     def system(self) -> dict:
+        self._sync_lease_health()
         return {
             "server": self.server_info(),
             "revision_state": self.revisions.describe(),
+            "storage_state": self.lease.describe(),
             "nsad": nsad_provenance(),
             "scenarios": [scenario.describe() for scenario in SCENARIOS.values()],
             "default_scenario": DEFAULT_SCENARIO,

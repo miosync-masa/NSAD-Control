@@ -191,3 +191,43 @@ I-3 を「発番記録 `state/revision.json` を信頼できる場合だけ復�
 ## D-27 起動はまず読み取り専用で発番記録を判定し、停止時は保存領域の作成・削除・移動を一切行わない（`556b346` の独立再監査 PR #11 への対応）
 `556b346` の独立再監査（PR #11）で、発番記録不信時の再発番停止・全 9 操作の 409 拒否・停止画面表示・健全時の手動／台本別プロセス復元がすべて合格した一方、`state/revision.json` の欠損と既存の封印鍵 `state/checkpoint-seal.key` の破損（16 バイト）を同時に模擬すると、`Runner.__init__` が停止状態判定後も無条件に `ensure_seal_key` を呼んでいたため、起動時に破損鍵が `.damaged-*` へ退避され新しい 32 バイト鍵が作成された。
 起動順序を**「まず読み取りだけを行い、発番記録が信頼できる（`revisions.healthy == True`）と判定した後にだけ、保存領域ディレクトリの作成・一時ファイル／ステージングの掃除・封印鍵の準備／破損鍵置換を実行する」**構成に改める。停止状態（`revisions.healthy == False`）では診断 API と停止画面の提供のみを行い、保存領域内でのファイル・ディレクトリの作成・削除・移動を一切行わない（起動前後の保存領域全体の差分ゼロ）。
+
+## D-28 永続化トランザクションの厳密化と 3 値コミット分類（Control-P1：CP1-A）
+MVP ではディレクトリ `fsync` の `OSError` を `suppress` しており、新規作成された祖先ディレクトリも `fsync` していなかった。さらに、`rename` 前に失敗した「未完了（`ABORTED`）」と、`rename` 成立後に親ディレクトリ `fsync` が失敗した「結果不確定（`INDETERMINATE`）」を区別していなかった。Control-P1（[`docs/control_p1_design.md`](control_p1_design.md)）では以下を強制する。
+* **ディレクトリ `fsync` 抑制の廃止と祖先ディレクトリ永続化**：`fsync_dir_strict` でディレクトリ `OSError` を一切無視せず、`ensure_durable_dir` で新規作成したすべての階層とその親を順に `fsync` する。
+* **ファイル全量書込検証と `rename` 前 `fsync` の徹底**：すべての制御ファイル・チェックポイントメンバーについて短い書込を検出し、ファイル `fsync` およびステージングディレクトリ `fsync` を `rename` / `replace` / `link` より前に完了させる。これにより電源断後は「未公開」か「全メンバー＋HMAC 封印＋発番整合が揃った確定状態」の二択に収束する。
+* **3 値分類（`COMMITTED` / `ABORTED` / `INDETERMINATE`）**：`rename` 前の失敗は `PersistenceAbortedError`（既存保存・リビジョン・稼働セッションは無傷；手動保存・発番 I/O 失敗は HTTP 503、付随保存は D-22 どおり制御ログ記録のうえ継続）。`rename` 成立後の親ディレクトリ `fsync` 失敗は `PersistenceIndeterminateError` として確定成功（HTTP 200）を返さず、当該チェックポイントを現プロセスの公開一覧から隔離し、ランナーを `PERSISTENCE_INDETERMINATE` 停止状態（以後の変更操作すべて HTTP 409）へラッチする。
+* **状態更新順序と既存保存の保護**：`RevisionCounter.next` は親ディレクトリ `fsync` 完了後にのみメモリ値を更新し、後方 `seek` はセッション状態を巻き戻す前に新リビジョンを永続化する。`_save_auto` は新ステージング永続化前に既存の確定 `auto/<row>` を削除せず、`ensure_seal_key` は新一時鍵の `fsync` 完了前に破損鍵を動かさず、`Session.restore` は受理確定前に `sessions/<id>` を作成しない（I-10〜I-13）。
+
+## D-29 保存領域ディレクトリ inode `flock` によるゼロファイル単一書き込み所有権（Control-P1：CP1-B）
+複数バックエンドの並行起動および起動時検査からメンテナンスまでの TOCTOU を排除しつつ、D-27 の「停止状態での保存領域差分ゼロ」を維持するため、保存領域内に `.lock` ファイルを作らず、**保存領域ルートディレクトリ自身の FD（`O_RDONLY | O_DIRECTORY | O_CLOEXEC`）に対するカーネル `flock(LOCK_EX | LOCK_NB)`**（`StorageLease`）で排他所有権を管理する。
+* ロックファイルが存在しないため、`unlink`＋再作成による排他分裂（split-brain）が起こらず、停止状態・ロック競合敗退時ともに保存領域への変更（ディレクトリ `mtime_ns` を含む）が完全ゼロになる。
+* カーネル inode にロックが結合されるため、シンボリックリンク・相対パス・末尾スラッシュ等の別名パスからの二重起動も同一ロックで即座に `EWOULDBLOCK`（`STORAGE_LOCKED`、全変更 POST 409）となる。また各書き込み前に `fstat(lock_fd)` と `stat(storage)` の `(st_dev, st_ino)` 一致を検査し、外部によるルートディレクトリ差し替えを `OWNERSHIP_LOST`（409）として検知する。
+* 健全性検査（`RevisionCounter`）はリース取得後に実行され、不信停止（`revisions.healthy == False`）と確定したプロセスは恒久読み取り専用停止にラッチしたうえでリースを解放する。`SIGKILL` 時はカーネル FD クローズにより即時解放され、`POST /api/system/restart`（`os.execv`）時は `execv` 直前の明示解放と `O_CLOEXEC` で引き継ぐ（I-9・I-14・I-15）。
+
+## D-30 信頼境界と電源断耐久性検証の範囲明示（Control-P1：CP1-B / CP1-D）
+POSIX 勧告ロック（`flock`）は協調的な複数 `NSAD-Control` プロセス間の単一書き込み所有権を保証するが、ロックを取得せず直接ファイルを操作する同一 UID の非協調プロセスを事前阻止することは主張しない（`(st_dev, st_ino)` 置換検知・発番再検査・HMAC 封印・再演算ビット照合で事後 Fail Closed とする）。また `SIGKILL` 試験を電源断耐久性の証明とは扱わず、未 `fsync` のファイルデータおよびディレクトリエントリを揮発消失させる電源断クラッシュシミュレーションと実カーネル `tmpfs` 容量上限（`ENOSPC`）・実 `ext4` 上での検証を実施したうえで、物理 SSD/NVMe のハードウェア PLP／キャッシュ設定要件を [`docs/control_p1_design.md`](control_p1_design.md) に明記する。
+
+## D-31 祖先再同期バリア・自動保存退避版の非破壊復元・新所有者の起動時耐久性再確定（`66ab195` の独立受入監査 PR #15 への対応）
+`66ab195` の独立受入監査（PR #15）において、Standard／実 Optimized 双方の数値非回帰・排他制御・実カーネル `ENOSPC`・MVP 非回帰がすべて通過した一方、永続化回復境界の組み合わせで 3 件の Major（`CP1-M01`〜`CP1-M03`）が検出されたため、トランザクション・復旧プロトコルを以下のとおり強化する。
+* **祖先ディレクトリ再同期バリア（`CP1-M01` / I-10）**：`ensure_durable_dir(target, boundary)` が既存ディレクトリに対する早期 return を行っていたため、`mkdir` 直後の親ディレクトリ `fsync` に一度失敗した後の再試行で親ディレクトリが `fsync` されないまま 200 が返っていた。`mkdir` 時に親ディレクトリを未同期集合へ登録して `fsync` 成功時にのみ解除するとともに、`target` が既に VFS 上に存在する場合でも毎回 `boundary` から `target` までの全祖先チェーンをトップダウンで `fsync` する。
+* **自動保存退避版 `.prev-*` の非破壊復旧（`CP1-M02` / I-13・I-15）**：`allow_replace=True` の自動保存入れ替えで `auto/<row>` を `.{row}.prev-*` へ退避した直後に `SIGKILL` されると、次回手動保存の復元時に `remove_stale_staging` が `.staging-*` と一緒に `.{row}.prev-*` まで削除していた。`.{row}.prev-*` は決して無条件削除せず、正規名 `<row>` が不在またはメンバーハッシュ不完全で `.{row}.prev-*` が完全性を満たす場合は正規名 `<row>` へ原子的に復元改名して `fsync` する。正規名 `<row>` が完全性を満たしかつ親ディレクトリ `fsync` が確定した後にのみ旧 `.{row}.prev-*` を除去する。
+* **新所有者起動時の全階層 `fsync` 再確定（`CP1-M03` / I-10・I-14・I-15）**：`rename` 後の親ディレクトリ `fsync` 失敗で隔離された保存が、前プロセスの `SIGKILL` 後に継続稼働中の OS VFS 上で新プロセスから `fsync` 無しに一覧公開・復元されていた。健全な新所有者 `Runner` は `list_checkpoints` の構築およびリクエスト受付より前に `reconcile_storage_durability(storage)` を実行し、`storage`・`state/`・各チェックポイントの全通常ファイルとディレクトリ・`checkpoints/`・`sessions/*/auto/` をすべて `fsync` 再確定する（起動時 `fsync` が失敗した場合は `STORAGE_IO_ERROR` でフェイルクローズ停止し、未同期の一覧を公開しない）。
+
+## D-32 保存領域ルート親エントリの別プロセス再同期と確定公開台帳による非所有読取隔離（`1d57e76` の独立差分再受入監査 PR #16 への対応）
+`1d57e76` の独立差分再受入監査（PR #16）において、前回 PR #15 の Major 3 件（`CP1-M01`〜`CP1-M03`）・障害注入 13/13・プロセス間排他 7/7・数値比較各 92,445 件・状態機械各 130 遷移・実 Chromium 各 7 シナリオ・バックエンド各 123 件がすべて通過した一方、I-10 に関し以下の残存 Major 2 件（`CP1-R01`・`CP1-R02`）が検出されたため、以下のとおり解消する。
+* **保存領域ルート親ディレクトリ `storage.parent` のプロセス間再同期（`CP1-R01` / I-10・I-15）**：新規 `storage` の `os.mkdir` 直後に `fsync(storage.parent)` が失敗して前プロセスが `SIGKILL` 終了すると、VFS 上に空の `storage/` が残るため、次プロセスの `_open_and_verify_storage_dir` が作成経路を通らず、`ensure_durable_dir(..., boundary=storage)` の再同期チェーンも `storage` 自身から始まって `storage.parent` を `fsync` していなかった。`ensure_durable_dir` の `boundary` チェーン先頭に `boundary.parent`（`storage.parent`）を含めるとともに、新所有者の起動時 `reconcile_storage_durability(storage)` で `sync_storage_ancestors(storage)` により `storage.parent`（および同一マウント上の読み取り可能な上位祖先）を必ず `fsync` する。親同期の失敗が継続する間は `STORAGE_IO_ERROR`（HTTP 409）で停止し未確定保存を公開しない。
+* **確定公開台帳 `state/published-checkpoints.json` による非所有読取プロセスの未確定保存隔離（`CP1-R02` / I-10）**：所有者が `os.rename(staging, checkpoints/<id>)` を実行してから `fsync_dir_strict(checkpoints/)` が完了するまでの間（または失敗時）、`STORAGE_LOCKED` で起動した競合バックエンドが VFS 上のエントリから直接一覧を構築していたため、未確定保存が `GET /api/checkpoints` および `GET /api/session` に掲載されていた。所有者は `fsync_dir_strict(checkpoints/)` 成功**後**にのみ `state/published-checkpoints.json` を原子的置換＋`fsync_dir_strict(state/)` で更新し、`list_checkpoints(storage)` および `Session.restore` は当該確定公開台帳に記録された ID のみを公開・受理対象とする。これにより、保存領域を一切変更しない `STORAGE_LOCKED` や停止状態プロセスも耐久化確認済みの保存物のみを掲載する。
+
+
+## D-33 保存領域の実体と確定後の公開（PR #17）
+
+* 所有リースで確認した実体パスに書き込みと同期を統一する。設定パスも各変更前に照合し、別名の差し替えを `OWNERSHIP_LOST` として検知する。公開用の手動・台本保存はトランザクションに明示し、パス文字列の比較から保存種別を推定する処理を廃止する。
+* 確定台帳の置換と `fsync(state/)` が成功した後、読取用スナップショットを原子的に切り替える。台帳の更新途中や失敗後に別プロセスが起動しても、確定していた保存だけを参照できる。スナップショットは再構築可能な公開ビューとし、保存の耐久性は台帳と保存本体に置く。
+* 新所有者は発番の健全性を確認してから実体の親エントリを含む再同期を行う。旧版の保存領域またはスナップショットを失った領域でも、台帳と保存本体の再確定が完了してから一覧を構築する。発番不信・競合プロセスの保存領域差分ゼロを維持する。
+
+
+## D-34 長い操作中の保存領域移動での安全停止（PR #19）
+
+* ワーカーの操作は開始時のリースを継承する。ネストした自動保存、台本保存、発番はパス単独でリースを取得し直さず、元のリースでルートの inode を確認する。失効を `OWNERSHIP_LOST` として HTTP 409 で返す。独立した新規起動と単独 CLI のリース取得は従来どおりとする。
+* 保存の途中でルートを失った場合、確定名への改名や台帳公開、移動後のパスを使った掃除を止める。エンジンシリアライズの既存ディレクトリは FD で固定する。電源断モデルでは FD 経由のパスも同じステージングを指すものとして追跡する。

@@ -1,0 +1,180 @@
+{
+ "pass": true,
+ "checks": {
+  "real": {
+   "manual_200_listed_restored": true,
+   "scripted_listed_on_completion_restored": true,
+   "auto_used_as_seek_base_not_public": true,
+   "other_process_restores_both": true,
+   "canonical_is_real": true
+  },
+  "alias_same_parent": {
+   "manual_200_listed_restored": true,
+   "scripted_listed_on_completion_restored": true,
+   "auto_used_as_seek_base_not_public": true,
+   "other_process_restores_both": true,
+   "canonical_is_real": true
+  },
+  "alias_other_parent": {
+   "manual_200_listed_restored": true,
+   "scripted_listed_on_completion_restored": true,
+   "auto_used_as_seek_base_not_public": true,
+   "other_process_restores_both": true,
+   "canonical_is_real": true
+  }
+ },
+ "same_as_real_path": {
+  "real": true,
+  "alias_same_parent": true,
+  "alias_other_parent": true
+ },
+ "results": {
+  "real": {
+   "manual": {
+    "save_http": 200,
+    "kind": "manual",
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "scripted": {
+    "seek_http": 200,
+    "count": 1,
+    "row": null,
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "auto": {
+    "seek_http": 200,
+    "method": "checkpoint_restore_and_recompute",
+    "restored_row": 200,
+    "public_kinds": [
+     "manual",
+     "scripted"
+    ]
+   },
+   "records_digest_at_230": "b76076e88322d2a870e76502f449192dd0f41587dca72e40ad240e16e9591c59",
+   "ids": {
+    "manual": "checkpoint_restart-r000150-20261211T081842036093Z",
+    "scripted": "checkpoint_restart-r000360-20261211T081843243625Z"
+   },
+   "canonical_path_is_real": true,
+   "next_process": {
+    "manual_restore_http": 200,
+    "scripted_restore_http": 200,
+    "lists": {
+     "rest": [
+      "checkpoint_restart-r000150-20261211T081842036093Z",
+      "checkpoint_restart-r000360-20261211T081843243625Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000150-20261211T081842036093Z",
+      "checkpoint_restart-r000360-20261211T081843243625Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    }
+   }
+  },
+  "alias_same_parent": {
+   "manual": {
+    "save_http": 200,
+    "kind": "manual",
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "scripted": {
+    "seek_http": 200,
+    "count": 1,
+    "row": null,
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "auto": {
+    "seek_http": 200,
+    "method": "checkpoint_restore_and_recompute",
+    "restored_row": 200,
+    "public_kinds": [
+     "manual",
+     "scripted"
+    ]
+   },
+   "records_digest_at_230": "b76076e88322d2a870e76502f449192dd0f41587dca72e40ad240e16e9591c59",
+   "ids": {
+    "manual": "checkpoint_restart-r000150-20261211T081853699642Z",
+    "scripted": "checkpoint_restart-r000360-20261211T081854792890Z"
+   },
+   "canonical_path_is_real": true,
+   "next_process": {
+    "manual_restore_http": 200,
+    "scripted_restore_http": 200,
+    "lists": {
+     "rest": [
+      "checkpoint_restart-r000150-20261211T081853699642Z",
+      "checkpoint_restart-r000360-20261211T081854792890Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000150-20261211T081853699642Z",
+      "checkpoint_restart-r000360-20261211T081854792890Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    }
+   }
+  },
+  "alias_other_parent": {
+   "manual": {
+    "save_http": 200,
+    "kind": "manual",
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "scripted": {
+    "seek_http": 200,
+    "count": 1,
+    "row": null,
+    "rest_listed": true,
+    "status_listed": true,
+    "restore_http": 200
+   },
+   "auto": {
+    "seek_http": 200,
+    "method": "checkpoint_restore_and_recompute",
+    "restored_row": 200,
+    "public_kinds": [
+     "manual",
+     "scripted"
+    ]
+   },
+   "records_digest_at_230": "b76076e88322d2a870e76502f449192dd0f41587dca72e40ad240e16e9591c59",
+   "ids": {
+    "manual": "checkpoint_restart-r000150-20261211T081904995308Z",
+    "scripted": "checkpoint_restart-r000360-20261211T081906206733Z"
+   },
+   "canonical_path_is_real": true,
+   "next_process": {
+    "manual_restore_http": 200,
+    "scripted_restore_http": 200,
+    "lists": {
+     "rest": [
+      "checkpoint_restart-r000150-20261211T081904995308Z",
+      "checkpoint_restart-r000360-20261211T081906206733Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000150-20261211T081904995308Z",
+      "checkpoint_restart-r000360-20261211T081906206733Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    }
+   }
+  }
+ }
+}

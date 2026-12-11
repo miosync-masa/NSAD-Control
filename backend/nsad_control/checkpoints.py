@@ -57,6 +57,7 @@ import json
 import os
 import pickle
 import shutil
+import stat
 import uuid
 from collections import Counter, deque
 from collections.abc import Iterator
@@ -66,6 +67,18 @@ from typing import Any
 import numpy as np
 
 from .observer import ENGINES, PHASE2, ObservationHost, sha256_file
+from .persistence import (
+    PersistenceAbortedError,
+    PersistenceIndeterminateError,
+    create_temp_file_durable,
+    ensure_durable_dir,
+    fsync_dir_strict,
+    fsync_file_strict,
+    latch_indeterminate_for_storage,
+    sync_storage_ancestors,
+    verify_write_lease,
+    write_scope,
+)
 from .provenance import runtime_provenance
 
 CHECKPOINT_FORMAT = "nsad_control_checkpoint_v3"
@@ -78,6 +91,10 @@ _ENGINE_FILES = {"core.ckpt", "phase2.ckpt"}
 #: Storage-local key of the checkpoint seal (created on first use, owner-only).
 SEAL_KEY_PATH = Path("state") / "checkpoint-seal.key"
 SEAL_ALGORITHM = "hmac-sha256"
+#: Storage-owned catalog, committed with the state directory fsync.
+PUBLISHED_CHECKPOINTS_PATH = Path("state") / "published-checkpoints.json"
+#: Read-only view installed only after all catalog durability barriers succeed.
+CHECKPOINT_LIST_SNAPSHOT_PATH = Path("state") / "checkpoint-list.json"
 #: Engine state formats whose history totals acceptance knows how to read.
 STATE_FORMATS = {"core": "nsad_stateful_streaming_v3", "phase2": "nsad_phase2_context_streaming_v2"}
 
@@ -92,57 +109,364 @@ class CheckpointRejected(ValueError):
 
 # ------------------------------------------------------------------ durability
 def _fsync_file(path: Path) -> None:
-    with path.open("rb") as stream:
-        os.fsync(stream.fileno())
+    verify_write_lease()
+    fsync_file_strict(path)
 
 
 def _fsync_dir(path: Path) -> None:
-    with contextlib.suppress(OSError):  # not every filesystem allows a directory fsync
-        fd = os.open(path, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+    verify_write_lease()
+    fsync_dir_strict(path)
 
 
 def is_staging_name(name: str) -> bool:
     return name.startswith(".")
 
 
-@contextlib.contextmanager
-def transaction(final: Path) -> Iterator[Path]:
-    """Yield a staging directory that becomes ``final`` only if the block completes.
+def _parse_prev_backup_target(name: str) -> str | None:
+    """Return ``<target>`` for a rotation backup directory ``.<target>.prev-<id>``, else ``None``."""
+    if not name.startswith(".") or ".prev-" not in name:
+        return None
+    target, _, suffix = name[1:].rpartition(".prev-")
+    if not target or target.startswith(".") or not suffix:
+        return None
+    return target
 
-    The staging name starts with ``.``, which no checkpoint identifier may, so an
-    interrupted save is never listed or restorable.  On any error the staging
-    directory is removed and ``final`` is left as it was.
+
+def _is_intact_checkpoint_dir(directory: Path, *, expected_name: str) -> bool:
+    """True iff ``directory`` has a valid manifest and all required members match size and SHA-256."""
+    if not directory.is_dir() or directory.is_symlink():
+        return False
+    try:
+        manifest = read_manifest(directory)
+        if not isinstance(manifest, dict):
+            return False
+        required = SESSION_FILES if manifest.get("kind") in ("manual", "scripted") else HOST_FILES
+        validate_manifest(manifest, required_files=required, name=expected_name)
+        verify_members(directory, manifest["files"], required)
+        return True
+    except (CheckpointRejected, OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _sync_dir_tree_files(directory: Path) -> None:
+    """Fsync all regular files and real subdirectories inside ``directory``, then ``directory`` itself."""
+    for child in list(directory.iterdir()):
+        if child.is_symlink():
+            continue
+        if child.is_file():
+            _fsync_file(child)
+        elif child.is_dir():
+            _sync_dir_tree_files(child)
+    _fsync_dir(directory)
+
+
+@contextlib.contextmanager
+def transaction(
+    final: Path,
+    *,
+    boundary: Path,
+    allow_replace: bool = False,
+    publish: bool = False,
+) -> Iterator[Path]:
+    """Yield a staging directory that becomes ``final`` only after durable fsync.
+
+    * All ancestor directories from ``boundary`` down to ``final.parent`` are ``fsync``ed.
+    * Every member file in ``staging`` and ``staging`` itself are ``fsync``ed
+      BEFORE ``rename`` so any crash converges to either absent or complete.
+    * When ``allow_replace=True``, existing ``final`` is rotated to ``.<name>.prev-<id>``
+      only right before ``rename(staging, final)`` and is deleted ONLY after the new
+      ``final`` and ``final.parent`` are durably ``fsync``ed.
+    * Public saves commit the catalog and then replace the read-only snapshot.
+    * Pre-``rename`` failures remove ``staging`` and raise
+      :class:`PersistenceAbortedError` (leaving any existing ``final`` intact).
+    * Post-``rename`` parent-directory ``fsync`` failures quarantine ``final``
+      from runtime publication, latch ``PERSISTENCE_INDETERMINATE``, and raise
+      :class:`PersistenceIndeterminateError` (never reporting save success).
     """
-    if final.exists():
+    ensure_durable_dir(final.parent, boundary=boundary)
+    if allow_replace:
+        reconcile_checkpoint_root(final.parent, sync_existing=False)
+    elif final.exists() or final.is_symlink():
         raise FileExistsError(f"{final.name} already exists")
     staging = final.parent / f".{final.name}.staging-{uuid.uuid4().hex[:12]}"
-    final.parent.mkdir(parents=True, exist_ok=True)
-    staging.mkdir()
+    verify_write_lease()
+    try:
+        os.mkdir(staging, 0o700)
+        _fsync_dir(staging)
+    except OSError as exc:
+        verify_write_lease()
+        shutil.rmtree(staging, ignore_errors=True)
+        raise PersistenceAbortedError(
+            f"failed to create staging directory {staging.name} ({type(exc).__name__}: {exc})",
+            err_no=exc.errno,
+            filename=str(staging),
+        ) from exc
+
+    published = False
+    backup: Path | None = None
     try:
         yield staging
-        for path in staging.iterdir():
+        entries = list(staging.iterdir())
+        if not entries:
+            raise PersistenceAbortedError(f"empty staging directory {staging.name}", filename=str(staging))
+        for path in entries:
             _fsync_file(path)
         _fsync_dir(staging)
-        staging.rename(final)
-        _fsync_dir(final.parent)
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
+
+        verify_write_lease()
+        if allow_replace and (final.exists() or final.is_symlink()):
+            backup = final.parent / f".{final.name}.prev-{uuid.uuid4().hex[:12]}"
+            try:
+                os.rename(final, backup)
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"failed to rotate existing target {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+            verify_write_lease()
+            try:
+                os.rename(staging, final)
+            except OSError as exc:
+                verify_write_lease()
+                with contextlib.suppress(OSError):
+                    os.rename(backup, final)
+                    _fsync_dir(final.parent)
+                raise PersistenceAbortedError(
+                    f"failed to publish {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+        else:
+            try:
+                os.rename(staging, final)
+            except OSError as exc:
+                raise PersistenceAbortedError(
+                    f"failed to publish {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
+
+        published = True
+        try:
+            _fsync_dir(final.parent)
+            if backup is not None:
+                verify_write_lease()
+                shutil.rmtree(backup, ignore_errors=True)
+                _fsync_dir(final.parent)
+            if publish:
+                record_published_checkpoint(boundary, final.name)
+        except OSError as exc:
+            reason = (
+                f"チェックポイント {final.name} の改名後に親ディレクトリまたは公開台帳の fsync が失敗したため、"
+                f"永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。"
+            )
+            latch_indeterminate_for_storage(boundary, reason)
+            raise PersistenceIndeterminateError(reason, path=final, cause=exc) from exc
+    except BaseException as exc:
+        if not published:
+            verify_write_lease()
+            shutil.rmtree(staging, ignore_errors=True)
+            if isinstance(exc, OSError) and not isinstance(exc, (PersistenceAbortedError, FileExistsError)):
+                raise PersistenceAbortedError(
+                    f"checkpoint transaction aborted for {final.name} ({type(exc).__name__}: {exc})",
+                    err_no=exc.errno,
+                    filename=str(final),
+                ) from exc
         raise
 
 
-def remove_stale_staging(root: Path) -> int:
-    """Remove staging directories left by an interrupted save (never valid)."""
-    removed = 0
-    if root.is_dir():
-        for path in root.iterdir():
-            if path.is_dir() and is_staging_name(path.name) and ".staging-" in path.name:
+def read_published_checkpoint_ids(storage: Path) -> frozenset[str]:
+    """Read the last checkpoint list installed after the catalog barrier (CP1-R02)."""
+    return _read_checkpoint_ids(storage / CHECKPOINT_LIST_SNAPSHOT_PATH)
+
+
+def has_checkpoint_publication_history(storage: Path) -> bool:
+    """Detect prior activity even if the recoverable snapshot is missing."""
+    return bool(read_published_checkpoint_ids(storage) or _read_checkpoint_ids(storage / PUBLISHED_CHECKPOINTS_PATH))
+
+
+def _read_checkpoint_ids(path: Path) -> frozenset[str]:
+    if path.is_symlink():
+        return frozenset()
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return frozenset()
+    if not stat.S_ISREG(st.st_mode):
+        return frozenset()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return frozenset()
+    if not isinstance(payload, dict) or set(payload) != {"published"} or not isinstance(payload["published"], list):
+        return frozenset()
+    items = payload["published"]
+    if not all(isinstance(item, str) and item and not is_staging_name(item) for item in items):
+        return frozenset()
+    return frozenset(items)
+
+
+def is_published_checkpoint(storage: Path, checkpoint_id: str) -> bool:
+    """True iff a storage owner published ``checkpoint_id`` after committing it."""
+    return checkpoint_id in read_published_checkpoint_ids(storage)
+
+
+def _replace_catalog_file(path: Path, encoded: bytes) -> None:
+    temporary = create_temp_file_durable(path.parent, f".{path.name}.", encoded, mode=0o600)
+    verify_write_lease()
+    try:
+        os.replace(temporary, path)
+    except OSError:
+        verify_write_lease()
+        with contextlib.suppress(OSError):
+            temporary.unlink(missing_ok=True)
+        raise
+
+
+def _write_published_checkpoint_ids(storage: Path, ids: set[str]) -> None:
+    catalog = storage / PUBLISHED_CHECKPOINTS_PATH
+    snapshot = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
+    ensure_durable_dir(catalog.parent, boundary=storage, mode=0o700)
+    encoded = (json.dumps({"published": sorted(ids)}, indent=1) + "\n").encode("utf-8")
+    if catalog.is_dir() and not catalog.is_symlink():
+        verify_write_lease()
+        shutil.rmtree(catalog)
+    _replace_catalog_file(catalog, encoded)
+    _fsync_dir(catalog.parent)
+
+    # A contender can see a rename before its parent is synced. It reads this
+    # separate snapshot, which only ever references already durable checkpoints.
+    # The snapshot's directory entry is recoverable from the catalog and saved
+    # checkpoints at healthy startup. There is no fallible durability step after
+    # the visibility switch.
+    _replace_catalog_file(snapshot, encoded)
+
+
+def record_published_checkpoint(storage: Path, checkpoint_id: str) -> None:
+    """Commit the catalog before exposing the new checkpoint to any reader."""
+    current = set(read_published_checkpoint_ids(storage))
+    current.add(checkpoint_id)
+    _write_published_checkpoint_ids(storage, current)
+
+
+def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int:
+    """Clean unfinished ``.staging-*``, safely recover or retire ``.prev-*`` rotation backups,
+    and optionally ``fsync`` all published checkpoints and ``root`` (CP1-M02 / CP1-M03).
+    """
+    if not root.is_dir() or root.is_symlink():
+        return 0
+    changed = 0
+    for path in list(root.iterdir()):
+        if is_staging_name(path.name) and ".staging-" in path.name:
+            verify_write_lease()
+            if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path, ignore_errors=True)
-                removed += 1
-    return removed
+            else:
+                with contextlib.suppress(OSError):
+                    path.unlink()
+            changed += 1
+
+    backups_by_target: dict[str, list[Path]] = {}
+    for path in list(root.iterdir()):
+        target_name = _parse_prev_backup_target(path.name)
+        if target_name is not None:
+            backups_by_target.setdefault(target_name, []).append(path)
+
+    for target_name, backups in sorted(backups_by_target.items()):
+        final = root / target_name
+        if _is_intact_checkpoint_dir(final, expected_name=target_name):
+            # New final is complete: confirm its durability on disk BEFORE removing old backups.
+            _sync_dir_tree_files(final)
+            _fsync_dir(root)
+            for backup in backups:
+                verify_write_lease()
+                if backup.is_dir() and not backup.is_symlink():
+                    shutil.rmtree(backup, ignore_errors=True)
+                else:
+                    with contextlib.suppress(OSError):
+                        backup.unlink()
+                changed += 1
+            _fsync_dir(root)
+        else:
+            intact_backup = next(
+                (b for b in sorted(backups) if _is_intact_checkpoint_dir(b, expected_name=target_name)),
+                None,
+            )
+            if intact_backup is not None:
+                verify_write_lease()
+                if final.exists() or final.is_symlink():
+                    if final.is_dir() and not final.is_symlink():
+                        shutil.rmtree(final, ignore_errors=True)
+                    else:
+                        final.unlink(missing_ok=True)
+                verify_write_lease()
+                os.rename(intact_backup, final)
+                _sync_dir_tree_files(final)
+                _fsync_dir(root)
+                changed += 1
+                for extra in backups:
+                    if extra != intact_backup and (extra.exists() or extra.is_symlink()):
+                        verify_write_lease()
+                        if extra.is_dir() and not extra.is_symlink():
+                            shutil.rmtree(extra, ignore_errors=True)
+                        else:
+                            with contextlib.suppress(OSError):
+                                extra.unlink()
+                        changed += 1
+                _fsync_dir(root)
+
+    if sync_existing:
+        for entry in list(root.iterdir()):
+            if entry.is_dir() and not entry.is_symlink() and not is_staging_name(entry.name):
+                _sync_dir_tree_files(entry)
+        _fsync_dir(root)
+    elif changed > 0:
+        _fsync_dir(root)
+    return changed
+
+
+def remove_stale_staging(root: Path) -> int:
+    """Remove unfinished ``.staging-*`` directories and safely reconcile any ``.prev-*`` backups."""
+    return reconcile_checkpoint_root(root, sync_existing=False)
+
+
+def reconcile_storage_durability(storage: Path) -> None:
+    """Re-establish durable publication across ``storage`` (including ``storage.parent``) before listing."""
+    sync_storage_ancestors(storage)
+    state_dir = storage / "state"
+    catalog_path = storage / PUBLISHED_CHECKPOINTS_PATH
+    snapshot_path = storage / CHECKPOINT_LIST_SNAPSHOT_PATH
+    if state_dir.is_dir() and not state_dir.is_symlink():
+        for path in (catalog_path, snapshot_path):
+            for stale_tmp in state_dir.glob(f".{path.name}.*.tmp"):
+                verify_write_lease()
+                with contextlib.suppress(OSError):
+                    stale_tmp.unlink(missing_ok=True)
+        _sync_dir_tree_files(state_dir)
+    checkpoints_dir = storage / "checkpoints"
+    has_checkpoints_dir = checkpoints_dir.is_dir() and not checkpoints_dir.is_symlink()
+    if has_checkpoints_dir:
+        reconcile_checkpoint_root(checkpoints_dir, sync_existing=True)
+    sessions_dir = storage / "sessions"
+    if sessions_dir.is_dir() and not sessions_dir.is_symlink():
+        for session_dir in list(sessions_dir.iterdir()):
+            if session_dir.is_dir() and not session_dir.is_symlink():
+                auto_dir = session_dir / "auto"
+                if auto_dir.is_dir() and not auto_dir.is_symlink():
+                    reconcile_checkpoint_root(auto_dir, sync_existing=True)
+                _fsync_dir(session_dir)
+        _fsync_dir(sessions_dir)
+    _fsync_dir(storage)
+    if has_checkpoints_dir:
+        intact_public_ids = {
+            entry.name
+            for entry in checkpoints_dir.iterdir()
+            if not is_staging_name(entry.name) and _is_intact_checkpoint_dir(entry, expected_name=entry.name)
+        }
+        _write_published_checkpoint_ids(storage, intact_public_ids)
+    elif any(path.exists() or path.is_symlink() for path in (catalog_path, snapshot_path)):
+        _write_published_checkpoint_ids(storage, set())
 
 
 # ------------------------------------------------------------------- manifest
@@ -250,10 +574,18 @@ def seal_key(storage: Path) -> bytes:
     by a new one on the restore path).
     """
     path = storage / SEAL_KEY_PATH
+    if path.is_symlink():
+        raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
     try:
+        if not path.exists():
+            raise CheckpointRejected("this storage has no seal key; its checkpoints cannot be verified")
+        if not path.is_file():
+            raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
         key = path.read_bytes()
     except FileNotFoundError:
         raise CheckpointRejected("this storage has no seal key; its checkpoints cannot be verified") from None
+    except OSError as exc:
+        raise CheckpointRejected(f"the storage seal key could not be read ({type(exc).__name__}: {exc})") from exc
     if len(key) != 32:
         raise CheckpointRejected("the storage seal key is damaged; checkpoints cannot be verified")
     return key
@@ -262,42 +594,114 @@ def seal_key(storage: Path) -> bytes:
 def ensure_seal_key(storage: Path) -> tuple[bytes, str | None]:
     """The seal key for saving: created on first use, published only once complete.
 
-    The 32 random bytes are written and fsynced under a temporary name and then
-    hard-linked to the final name, which fails if it already exists; so the final
-    name never shows a partial key, even if the process is killed while creating
-    it (independent re-check, added Major).  Unfinished temporaries are removed.
-    A key that is present but damaged (e.g. the zero-length key an interrupted
-    first save of an earlier version left behind) is moved aside under a
-    ``.damaged-*`` name and replaced; checkpoints sealed with the old key stay
-    refused.  Returns the key and, if one was moved aside, its new name.
+    Executes under OS-level single-writer ownership (``write_scope``).  A fresh
+    32-byte temporary key is written, verified and ``fsync``ed BEFORE any
+    damaged key is backed up or replaced, so an I/O fault or crash mid-write
+    never deletes an existing file or exposes a partial key at the final name.
     """
-    path = storage / SEAL_KEY_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for temporary in _key_temporaries(path):
-        temporary.unlink(missing_ok=True)
-    replaced = None
-    try:
-        return seal_key(storage), None
-    except CheckpointRejected:
-        if path.exists():
-            replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
-            os.replace(path, path.with_name(replaced))
-            _fsync_dir(path.parent)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(os.urandom(32))
-            stream.flush()
-            os.fsync(stream.fileno())
+    with write_scope(storage) as lease:
+        storage = Path(lease.canonical_path)
+        path = storage / SEAL_KEY_PATH
         try:
-            os.link(temporary, path)  # atomic, and never replaces a key another writer published
-        except FileExistsError:
-            pass
-        _fsync_dir(path.parent)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return seal_key(storage), replaced
+            existing_key = seal_key(storage)
+        except CheckpointRejected:
+            existing_key = None
+
+        if existing_key is not None:
+            stale = _key_temporaries(path)
+            if stale:
+                for temporary in stale:
+                    verify_write_lease()
+                    with contextlib.suppress(OSError):
+                        temporary.unlink(missing_ok=True)
+                _fsync_dir(path.parent)
+            return existing_key, None
+
+        ensure_durable_dir(path.parent, boundary=storage, mode=0o700)
+        for temporary in _key_temporaries(path):
+            verify_write_lease()
+            with contextlib.suppress(OSError):
+                temporary.unlink(missing_ok=True)
+
+        temporary = create_temp_file_durable(
+            path.parent,
+            f".{path.name}.",
+            lambda: os.urandom(32),
+            mode=0o600,
+            suffix=".tmp",
+        )
+        replaced: str | None = None
+        published = False
+        try:
+            verify_write_lease()
+            if path.exists() or path.is_symlink():
+                replaced = f"{path.name}.damaged-{uuid.uuid4().hex[:12]}"
+                backup_path = path.with_name(replaced)
+                if not path.is_symlink() and path.is_file():
+                    try:
+                        os.link(path, backup_path)
+                        verify_write_lease()
+                        os.replace(temporary, path)
+                    except OSError as exc:
+                        verify_write_lease()
+                        with contextlib.suppress(OSError):
+                            os.unlink(backup_path)
+                        raise PersistenceAbortedError(
+                            f"failed to replace damaged seal key ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                else:
+                    try:
+                        os.rename(path, backup_path)
+                    except OSError as exc:
+                        raise PersistenceAbortedError(
+                            f"failed to move damaged seal key aside ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                    try:
+                        verify_write_lease()
+                        os.replace(temporary, path)
+                    except OSError as exc:
+                        verify_write_lease()
+                        with contextlib.suppress(OSError):
+                            os.rename(backup_path, path)
+                        raise PersistenceAbortedError(
+                            f"failed to install replacement seal key ({type(exc).__name__}: {exc})",
+                            err_no=exc.errno,
+                            filename=str(path),
+                        ) from exc
+                published = True
+            else:
+                try:
+                    os.link(temporary, path)
+                except OSError as exc:
+                    raise PersistenceAbortedError(
+                        f"failed to publish seal key ({type(exc).__name__}: {exc})",
+                        err_no=exc.errno,
+                        filename=str(path),
+                    ) from exc
+                published = True
+                verify_write_lease()
+                with contextlib.suppress(OSError):
+                    temporary.unlink(missing_ok=True)
+
+            try:
+                _fsync_dir(path.parent)
+            except OSError as exc:
+                reason = (
+                    f"封印鍵 {path.name} の公開後に state ディレクトリ fsync が失敗したため、"
+                    f"永続化結果が不確定となりました（{type(exc).__name__}: {exc}）。"
+                )
+                latch_indeterminate_for_storage(storage, reason)
+                raise PersistenceIndeterminateError(reason, path=path, cause=exc) from exc
+        finally:
+            if not published:
+                verify_write_lease()
+                with contextlib.suppress(OSError):
+                    temporary.unlink(missing_ok=True)
+        return seal_key(storage), replaced
 
 
 def _sealed_body(manifest: dict) -> bytes:

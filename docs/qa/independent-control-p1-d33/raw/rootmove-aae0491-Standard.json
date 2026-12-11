@@ -1,0 +1,343 @@
+{
+ "idle": {
+  "mode": "idle",
+  "save_after_move": 409,
+  "status_after": {
+   "rest": [
+    "full_tour-r000030-20261211T082137407936Z"
+   ],
+   "status": [
+    "full_tour-r000030-20261211T082137407936Z"
+   ],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": true
+ },
+ "play": {
+  "mode": "play",
+  "status_after": {
+   "rest": [
+    "full_tour-r000030-20261211T082140459590Z"
+   ],
+   "status": [
+    "full_tour-r000030-20261211T082140459590Z"
+   ],
+   "storage_state": "OWNERSHIP_LOST",
+   "revision_status": "OWNERSHIP_LOST",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": false,
+  "configured_path_tree": [],
+  "writes_after_move": [],
+  "writes_to_configured_path_after_move": [],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "playback",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "playback_stopped",
+    "row": 446,
+    "reason": "保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_play/storage が外部で削除または到達不能になりました（FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_play/storage'）。",
+    "base_row": null
+   }
+  ],
+  "pass": true
+ },
+ "seek": {
+  "mode": "seek",
+  "seek_response": 200,
+  "status_after": {
+   "rest": [],
+   "status": [],
+   "storage_state": "OWNED",
+   "revision_status": "MISSING",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": true,
+  "configured_path_tree": [
+   ".",
+   "sessions",
+   "sessions/full_tour-20261211T082150341925Z",
+   "sessions/full_tour-20261211T082150341925Z/auto",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800/adapter.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800/core.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800/manifest.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800/phase2.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00000800/rates.pkl",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000/adapter.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000/core.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000/manifest.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000/phase2.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001000/rates.pkl",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200/adapter.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200/core.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200/manifest.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200/phase2.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001200/rates.pkl",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400/adapter.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400/core.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400/manifest.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400/phase2.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001400/rates.pkl",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600/adapter.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600/core.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600/manifest.json",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600/phase2.ckpt",
+   "sessions/full_tour-20261211T082150341925Z/auto/00001600/rates.pkl",
+   "state",
+   "state/checkpoint-seal.key"
+  ],
+  "writes_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00000800.staging-5cf55fd0447c/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00000800.staging-5cf55fd0447c/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00000800",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001000.staging-0a79589692a3/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001000.staging-0a79589692a3/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001000",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001200.staging-de214459afea/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001200.staging-de214459afea/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001200",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001400.staging-75be532eee30/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001400.staging-75be532eee30/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001400",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001600.staging-876880bf6476/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001600.staging-876880bf6476/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001600"
+  ],
+  "writes_to_configured_path_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00000800.staging-5cf55fd0447c/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00000800.staging-5cf55fd0447c/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00000800",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001000.staging-0a79589692a3/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001000.staging-0a79589692a3/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001000",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001200.staging-de214459afea/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001200.staging-de214459afea/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001200",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001400.staging-75be532eee30/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001400.staging-75be532eee30/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001400",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001600.staging-876880bf6476/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/.00001600.staging-876880bf6476/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek/storage/sessions/full_tour-20261211T082150341925Z/auto/00001600"
+  ],
+  "new_storage_catalog": null,
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 1700,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": false
+ },
+ "seek_scripted": {
+  "mode": "seek_scripted",
+  "seek_response": 200,
+  "status_after": {
+   "rest": [
+    "checkpoint_restart-r000360-20261211T082158233796Z"
+   ],
+   "status": [
+    "checkpoint_restart-r000360-20261211T082158233796Z"
+   ],
+   "storage_state": "OWNED",
+   "revision_status": "MISSING",
+   "revision_healthy": false
+  },
+  "save_attempt": 409,
+  "configured_path_recreated": true,
+  "configured_path_tree": [
+   ".",
+   "checkpoints",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/adapter.json",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/control.jsonl",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/core.ckpt",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/manifest.json",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/phase2.ckpt",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/rates.pkl",
+   "checkpoints/checkpoint_restart-r000360-20261211T082158233796Z/timeline.jsonl",
+   "sessions",
+   "sessions/checkpoint_restart-20261211T082157375745Z",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200/adapter.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200/core.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200/manifest.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200/phase2.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200/rates.pkl",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400/adapter.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400/core.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400/manifest.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400/phase2.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400/rates.pkl",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600/adapter.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600/core.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600/manifest.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600/phase2.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600/rates.pkl",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800/adapter.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800/core.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800/manifest.json",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800/phase2.ckpt",
+   "sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800/rates.pkl",
+   "state",
+   "state/checkpoint-seal.key",
+   "state/published-checkpoints.json"
+  ],
+  "writes_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000200.staging-e77d00af8534/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000200.staging-e77d00af8534/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/.checkpoint_restart-r000360-20261211T082158233796Z.staging-283298872dd2/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/.checkpoint_restart-r000360-20261211T082158233796Z.staging-283298872dd2/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/checkpoint_restart-r000360-20261211T082158233796Z",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/state/published-checkpoints.json",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000400.staging-c69946d49596/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000400.staging-c69946d49596/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000600.staging-f199d9d8ca60/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000600.staging-f199d9d8ca60/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000800.staging-9627470f0679/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000800.staging-9627470f0679/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800"
+  ],
+  "writes_to_configured_path_after_move": [
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000200.staging-e77d00af8534/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000200.staging-e77d00af8534/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000200",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/.checkpoint_restart-r000360-20261211T082158233796Z.staging-283298872dd2/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/.checkpoint_restart-r000360-20261211T082158233796Z.staging-283298872dd2/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/checkpoints/checkpoint_restart-r000360-20261211T082158233796Z",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/state/published-checkpoints.json",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000400.staging-c69946d49596/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000400.staging-c69946d49596/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000400",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000600.staging-f199d9d8ca60/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000600.staging-f199d9d8ca60/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000600",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000800.staging-9627470f0679/core.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/.00000800.staging-9627470f0679/phase2.ckpt",
+   "/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_seek_scripted/storage/sessions/checkpoint_restart-20261211T082157375745Z/auto/00000800"
+  ],
+  "new_storage_catalog": "{\n \"published\": [\n  \"checkpoint_restart-r000360-20261211T082158233796Z\"\n ]\n}\n",
+  "moved_tree_changed_after_move": [],
+  "control_tail": [
+   {
+    "type": "session_started",
+    "row": 0,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 30,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "checkpoint_saved",
+    "row": 360,
+    "reason": null,
+    "base_row": null
+   },
+   {
+    "type": "seek",
+    "row": 800,
+    "reason": null,
+    "base_row": null
+   }
+  ],
+  "pass": false
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "contender_revision_state": {
+  "healthy": false,
+  "status": "STORAGE_LOCKED",
+  "last_rev": null,
+  "recorded_max_rev": null,
+  "reason": "保存領域 /tmp/claude-0/s/951302699919/scratchpad/work/locked-ui/var は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。"
+ },
+ "contender_lists": {
+  "rest": [
+   "checkpoint_restart-r000150-20261211T083951208628Z",
+   "checkpoint_restart-r000250-20261211T083951735851Z"
+  ],
+  "status": [
+   "checkpoint_restart-r000150-20261211T083951208628Z",
+   "checkpoint_restart-r000250-20261211T083951735851Z"
+  ],
+  "storage_state": "STORAGE_LOCKED",
+  "revision_status": "STORAGE_LOCKED",
+  "revision_healthy": false
+ },
+ "stop_cjs_exit": 0,
+ "stop_cjs_stdout": {
+  "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/claude-0/s/951302699919/scratchpad/work/locked-ui/var は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+  "role": "alert",
+  "integrity": "保存領域 /tmp/claude-0/s/951302699919/scratchpad/work/locked-ui/var は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+  "locked": [
+   [
+    "シナリオ選択",
+    true
+   ],
+   [
+    "開始 START",
+    true
+   ],
+   [
+    "▶ 再生",
+    true
+   ],
+   [
+    "×1",
+    true
+   ],
+   [
+    "×2",
+    true
+   ],
+   [
+    "×4",
+    true
+   ],
+   [
+    "×8",
+    true
+   ],
+   [
+    "×16",
+    true
+   ],
+   [
+    "×32",
+    true
+   ],
+   [
+    "×64",
+    true
+   ],
+   [
+    "MAX",
+    true
+   ],
+   [
+    "通信途絶 模擬",
+    true
+   ],
+   [
+    "チェックポイント保存",
+    true
+   ],
+   [
+    "バックエンド再起動",
+    true
+   ]
+  ],
+  "restore": [
+   true,
+   true
+  ],
+  "outbound_posts": 0,
+  "browser": "Chrome/158.0.8127.88"
+ },
+ "stop_cjs_stderr": "",
+ "storage_diff_after_browser": [],
+ "owner_still_lists": {
+  "rest": [
+   "checkpoint_restart-r000150-20261211T083951208628Z",
+   "checkpoint_restart-r000250-20261211T083951735851Z"
+  ],
+  "status": [
+   "checkpoint_restart-r000150-20261211T083951208628Z",
+   "checkpoint_restart-r000250-20261211T083951735851Z"
+  ],
+  "storage_state": "OWNED",
+  "revision_status": "HEALTHY",
+  "revision_healthy": true
+ },
+ "pass": true
+}

@@ -1,0 +1,430 @@
+{
+  "browser": "Chrome/159.0.8154.6",
+  "route": "Standard",
+  "seven_scenarios_chromium": {
+    "scenario_count": 7,
+    "scenarios": {
+      "normal": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "zero": {
+          "ratios": [
+            "0.000",
+            "0.000",
+            "0.000"
+          ],
+          "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+          "audit": "判定 false",
+          "work": "0 / 0 フレーム",
+          "diagnosis": null,
+          "diag_headers": [
+            "AXIS",
+            "PATH A z|z|最大成分 · 符号付き",
+            "PATH B z|z|最大成分 · 符号付き",
+            "逸脱成分"
+          ],
+          "diag_cells": [],
+          "incidents": [],
+          "notification_returns": [],
+          "statuses": [
+            "観測正常",
+            "観測正常"
+          ],
+          "header": "INSPECT row 18 — 各パネルは row 18 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+          "stale": null,
+          "history_panels": 0,
+          "wave": [
+            "70.06",
+            "359.96",
+            "59.44",
+            "2.35",
+            "55.08",
+            "58.26"
+          ],
+          "transition_tally": "0 / 0"
+        }
+      },
+      "load_switch": {
+        "rows": 1201,
+        "websocket_matches_rest": true,
+        "early_inspect_transition_tally": "0 / 0",
+        "actual_alarm_frames_through_row_3": 0
+      },
+      "unknown_tag_hold": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "terminal_notification": 900
+      },
+      "structural_deviation": {
+        "rows": 1101,
+        "websocket_matches_rest": true,
+        "diagnosis": {
+          "row421": null,
+          "row428": "EP 0 · 返却 row 428 · DEVIATION",
+          "axis_cells": [
+            [
+              "0.54",
+              "location_norm: z = 0.5379196573218878",
+              1
+            ],
+            [
+              "-0.56",
+              "location_norm: z = -0.5643023831858363",
+              2
+            ],
+            [
+              "-2.64",
+              "variance_frob: z = -2.64405527062145",
+              1
+            ],
+            [
+              "0.65",
+              "variance_max: z = 0.648042257175575",
+              2
+            ],
+            [
+              "2.80",
+              "coupling_frob: z = 2.8021889257784243",
+              1
+            ],
+            [
+              "7.34",
+              "coupling_pair_peak: z = 7.342386932346689",
+              2
+            ],
+            [
+              "0.85",
+              "temporal_frob: z = 0.8471284713591468",
+              1
+            ],
+            [
+              "0.35",
+              "temporal_roughness_peak: z = 0.3517152344899707",
+              2
+            ]
+          ]
+        }
+      },
+      "comm_loss": {
+        "rows": 901,
+        "websocket_matches_rest": true,
+        "incident": {
+          "row315": [
+            "preprocessor · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+            "core · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧",
+            "phase2 · rows 303– 継続中 · row 303 返却時点 4 s · 欠落 4 (推定 · 経過時間÷周期（復旧前）) · row 315 時点で未復旧"
+          ],
+          "row345": [
+            "preprocessor · rows 303–345 · 46 s · 欠落 45 (frame ID 差分) · 復旧確認 @row 345",
+            "core · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345",
+            "phase2 · rows 303–345 · 46 s · 欠落 45 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 345"
+          ]
+        },
+        "full_identifier_at_1280": {
+          "tooltip": "完全値をコピー: synthetic:comm_loss:seed1105",
+          "copied": "synthetic:comm_loss:seed1105"
+        }
+      },
+      "checkpoint_restart": {
+        "rows": 901,
+        "websocket_matches_rest": true
+      },
+      "full_tour": {
+        "rows": 1801,
+        "websocket_matches_rest": true,
+        "disconnected": {
+          "ratios": [
+            "0.032",
+            "0.000",
+            "0.032"
+          ],
+          "judgment": "値 0 — 未評価か厳密ゼロかは公開出力で判別不可",
+          "audit": "判定 false",
+          "work": "0 / 0 フレーム",
+          "diagnosis": "EP 37 · 返却 row 1579 · CONSISTENT",
+          "diag_headers": [
+            "AXIS",
+            "PATH A z|z|最大成分 · 符号付き",
+            "PATH B z|z|最大成分 · 符号付き",
+            "逸脱成分"
+          ],
+          "diag_cells": [
+            [
+              "2.06",
+              "location_norm: z = 2.0559311230429227",
+              1
+            ],
+            [
+              "2.50",
+              "location_max: z = 2.4950870234021725",
+              2
+            ],
+            [
+              "-1.08",
+              "variance_max: z = -1.081689207958304",
+              1
+            ],
+            [
+              "-1.37",
+              "variance_max: z = -1.3741237126691523",
+              2
+            ],
+            [
+              "1.16",
+              "coupling_max: z = 1.1632764991174573",
+              1
+            ],
+            [
+              "-0.45",
+              "coupling_fisher_frob: z = -0.45141157304495844",
+              2
+            ],
+            [
+              "1.29",
+              "temporal_frob: z = 1.2944551666098958",
+              1
+            ],
+            [
+              "1.47",
+              "temporal_roughness_peak: z = 1.4720689830366311",
+              2
+            ]
+          ],
+          "incidents": [
+            "preprocessor · rows 933–970 · 41 s · 欠落 40 (frame ID 差分) · 復旧確認 @row 970",
+            "core · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970",
+            "phase2 · rows 933–970 · 41 s · 欠落 40 (推定 · NSAD dropped_frames_estimate) · 復旧確認 @row 970"
+          ],
+          "notification_returns": [
+            "row 1626",
+            "row 1625",
+            "row 1590",
+            "row 1590",
+            "row 1579",
+            "row 1570",
+            "row 1569",
+            "row 1534",
+            "row 1534",
+            "row 1534",
+            "row 1440",
+            "row 1440",
+            "row 1384",
+            "row 1384",
+            "row 1358",
+            "row 1358",
+            "row 1351",
+            "row 1350",
+            "row 1340",
+            "row 1340",
+            "row 1327",
+            "row 1327",
+            "row 1323",
+            "row 1319",
+            "row 1319",
+            "row 1305",
+            "row 1302",
+            "row 1302",
+            "row 1296",
+            "row 1295",
+            "row 1294",
+            "row 1287",
+            "row 1286",
+            "row 1284",
+            "row 1284",
+            "row 1282",
+            "row 1274",
+            "row 1271",
+            "row 1271",
+            "row 1270",
+            "row 1270",
+            "row 1267",
+            "row 1263",
+            "row 1263",
+            "row 1249",
+            "row 1240",
+            "row 1231",
+            "row 1230",
+            "row 1226",
+            "row 1226",
+            "row 1226",
+            "row 1218",
+            "row 1217",
+            "row 1214",
+            "row 1214",
+            "row 1208",
+            "row 1198",
+            "row 1193",
+            "row 1185",
+            "row 1175",
+            "row 1170",
+            "row 1170",
+            "row 1161",
+            "row 1156",
+            "row 1152",
+            "row 1142",
+            "row 1137",
+            "row 1137",
+            "row 1137",
+            "row 1132",
+            "row 1129"
+          ],
+          "statuses": [
+            "接続断"
+          ],
+          "header": null,
+          "stale": "接続断 — 表示は履歴（最終受信 row 1800 · 返却 2026-12-11 05:37:36Z）。現在の設備状態ではありません",
+          "history_panels": 7,
+          "wave": [
+            "70.80",
+            "363.28",
+            "59.69",
+            "2.49",
+            "55.75",
+            "59.17"
+          ],
+          "transition_tally": "41 / 170"
+        }
+      }
+    },
+    "stage2_retrospective_rows_verified": 6,
+    "page_errors": []
+  },
+  "storage_locked_stop_screen": {
+    "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/cp1_chromium_full_j169gnnc/var_main は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+    "role": "alert",
+    "integrity": "保存領域 /tmp/cp1_chromium_full_j169gnnc/var_main は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+    "locked": [
+      [
+        "シナリオ選択",
+        true
+      ],
+      [
+        "開始 START",
+        true
+      ],
+      [
+        "▶ 再生",
+        true
+      ],
+      [
+        "×1",
+        true
+      ],
+      [
+        "×2",
+        true
+      ],
+      [
+        "×4",
+        true
+      ],
+      [
+        "×8",
+        true
+      ],
+      [
+        "×16",
+        true
+      ],
+      [
+        "×32",
+        true
+      ],
+      [
+        "×64",
+        true
+      ],
+      [
+        "MAX",
+        true
+      ],
+      [
+        "通信途絶 模擬",
+        true
+      ],
+      [
+        "チェックポイント保存",
+        true
+      ],
+      [
+        "バックエンド再起動",
+        true
+      ]
+    ],
+    "restore": [
+      true,
+      true
+    ],
+    "outbound_posts": 0,
+    "browser": "Chrome/159.0.8154.6"
+  },
+  "missing_revision_stop_screen": {
+    "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+    "role": "alert",
+    "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+    "locked": [
+      [
+        "シナリオ選択",
+        true
+      ],
+      [
+        "開始 START",
+        true
+      ],
+      [
+        "▶ 再生",
+        true
+      ],
+      [
+        "×1",
+        true
+      ],
+      [
+        "×2",
+        true
+      ],
+      [
+        "×4",
+        true
+      ],
+      [
+        "×8",
+        true
+      ],
+      [
+        "×16",
+        true
+      ],
+      [
+        "×32",
+        true
+      ],
+      [
+        "×64",
+        true
+      ],
+      [
+        "MAX",
+        true
+      ],
+      [
+        "通信途絶 模擬",
+        true
+      ],
+      [
+        "チェックポイント保存",
+        true
+      ],
+      [
+        "バックエンド再起動",
+        true
+      ]
+    ],
+    "restore": [
+      true,
+      true
+    ],
+    "outbound_posts": 0,
+    "browser": "Chrome/159.0.8154.6"
+  }
+}

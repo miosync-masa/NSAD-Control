@@ -1,0 +1,1713 @@
+{
+ "target": {
+  "repository": "miosync-masa/NSAD-Control",
+  "pr": 18,
+  "head": "09fef8e73514dc31617866f88a9310789d600e41",
+  "branch": "fix/control-p1-durable-publication",
+  "base_pr": 14,
+  "base": "aae0491fd3c5b23b7b3a3d856ed59a705be05d7d",
+  "mvp_main": "2f2470f9cd8113cdccaec636a54439d9c13c711f",
+  "implementer": "Codex",
+  "auditor": "Claude Code (黒子)",
+  "nsad_source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "wheel_sha256_matches_pin": true,
+  "diff_base_to_head_product_files": [
+   "backend/nsad_control/checkpoints.py",
+   "backend/nsad_control/persistence.py",
+   "backend/nsad_control/runner.py",
+   "backend/nsad_control/session.py"
+  ],
+  "unchanged_from_mvp_main": [
+   "frontend/",
+   "deploy/",
+   "backend/nsad_control/observer.py",
+   "scenarios",
+   "scripts/setup.sh",
+   "scripts/build_nsad_wheel.py",
+   "scripts/install_nsad_wheel.py",
+   "lock and requirement files"
+  ],
+  "test_lines_removed_base_to_head": 0
+ },
+ "environment": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU",
+  "kernel": "Linux 6.18.44",
+  "python": "3.13.18",
+  "node": "22.23.5 (README pins 22.24.0)",
+  "chromium": "Chrome for Testing 158.0.8127.88",
+  "puppeteer": "25.19.0 (audit-only install)",
+  "filesystems": {
+   "root": "ext4 on /dev/vda (all probes unless noted)",
+   "loop": "disposable ext4 image, mkfs.ext4 -m 0, 96 MiB then 512 MiB, loop-mounted"
+  },
+  "privileges": "root; no device-mapper, so I/O faults are syscall interposition in a real backend process",
+  "routes": {
+   "Standard": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "Optimized_requested": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "note": "route_check.py output; Optimized requested on an ineligible CPU falls back to Standard"
+  }
+ },
+ "fixed_probes_unmodified": {
+  "pr15": {
+   "all_passed": true,
+   "cases": [
+    "interrupted_auto_rotation",
+    "retry_unsynced_ancestor",
+    "unsynced_publication_after_process_death"
+   ]
+  },
+  "pr16": {
+   "all_passed": true,
+   "cases": [
+    "cold_restart_after_root_parent_error",
+    "contender_during_unresolved_publication",
+    "nested_parent_creation"
+   ]
+  },
+  "pr17": {
+   "all_passed": true,
+   "cases": [
+    "alias_after_failed_root_parent",
+    "contend_at_catalog_commit",
+    "healthy_alias_immediate_restore"
+   ]
+  }
+ },
+ "R01": {
+  "root_fs": {
+   "cases": 4,
+   "passed": 4
+  },
+  "loop_ext4": {
+   "cases": 4,
+   "passed": 4
+  },
+  "cases": {
+   "alias_after_real_parent_eio": {
+    "checks": {
+     "first_process_stops": true,
+     "alias_with_continuing_eio_refuses_all_posts": true,
+     "alias_with_continuing_eio_tried_real_parent": true,
+     "cleared_start_save_restore_200": true,
+     "cleared_real_parent_synced_before_first_revision": true,
+     "lock_inode_is_real_inode": true,
+     "all_writes_inside_real_storage": true
+    },
+    "pass": true
+   },
+   "swap_idle": {
+    "checks": {
+     "save_after_idle_swap_409": true,
+     "ownership_lost_reported": true,
+     "all_posts_409_after_loss": true,
+     "no_write_to_real_after_loss": true,
+     "no_write_to_new_target": true,
+     "idle_no_write_to_real_since_swap": true,
+     "lock_released_after_loss": true,
+     "lock_inode_was_real": true,
+     "successor_owns_and_saves": true
+    },
+    "pass": true
+   },
+   "swap_during_play": {
+    "checks": {
+     "save_after_idle_swap_409": true,
+     "ownership_lost_reported": true,
+     "all_posts_409_after_loss": true,
+     "no_write_to_real_after_loss": true,
+     "no_write_to_new_target": true,
+     "idle_no_write_to_real_since_swap": true,
+     "lock_released_after_loss": true,
+     "lock_inode_was_real": true,
+     "successor_owns_and_saves": true
+    },
+    "pass": true
+   },
+   "swap_during_long_seek": {
+    "checks": {
+     "save_after_idle_swap_409": true,
+     "ownership_lost_reported": true,
+     "all_posts_409_after_loss": true,
+     "no_write_to_real_after_loss": true,
+     "no_write_to_new_target": true,
+     "idle_no_write_to_real_since_swap": true,
+     "lock_released_after_loss": true,
+     "lock_inode_was_real": true,
+     "successor_owns_and_saves": true
+    },
+    "pass": true
+   }
+  }
+ },
+ "R02": {
+  "root_fs": {
+   "boundaries": 10,
+   "passed": 10
+  },
+  "loop_ext4": {
+   "boundaries": 10,
+   "passed": 10
+  },
+  "boundaries": [
+   {
+    "boundary": "B1_before_catalog_replace",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": false,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B2_after_catalog_replace_before_state_fsync",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B3_state_fsync_eio",
+    "owner_disposition": "eio",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": 409,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B3b_state_fsync_pause_then_kill",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B4_catalog_durable_before_snapshot_replace",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B5_right_after_snapshot_replace",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": true,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": true,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B6a_before_http_response",
+    "owner_disposition": "kill",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": true,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": true,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": null,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "B6b_after_http_200",
+    "owner_disposition": "kill_after_200",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": true,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": true,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": 200,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "X1_checkpoints_parent_fsync_eio",
+    "owner_disposition": "eio",
+    "disk_catalog_has_id2": false,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": 409,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true
+   },
+   {
+    "boundary": "X2_snapshot_replace_eio",
+    "owner_disposition": "eio",
+    "disk_catalog_has_id2": true,
+    "disk_view_has_id2": false,
+    "contender_state": "STORAGE_LOCKED",
+    "contender_lists_id2": false,
+    "contender_restore_save_http": [
+     409,
+     409
+    ],
+    "contender_storage_diff": 0,
+    "save_response_http": 409,
+    "next_owner_lists_id2": true,
+    "next_owner_restore_id1_id2_save_id3_restore_id3": [
+     200,
+     200,
+     200,
+     200
+    ],
+    "checks": {
+     "contender_locked_and_zero_diff": true,
+     "contender_lists_agree": true,
+     "contender_sees_id1": true,
+     "contender_sees_id2_only_after_snapshot": true,
+     "no_http200_unless_published": true,
+     "reader_after_owner_gone_zero_diff": true,
+     "reader_after_owner_gone_keeps_last_snapshot": true,
+     "next_owner_restores_id1": true,
+     "next_owner_new_save_restores": true,
+     "next_owner_catalog_equals_snapshot": true,
+     "eio_is_409_not_200": true,
+     "eio_owner_hides_id2": true,
+     "eio_owner_no_checkpoint_saved_for_id2": true,
+     "eio_contender_after_hides_id2": true
+    },
+    "pass": true
+   }
+  ]
+ },
+ "R03": {
+  "root_fs": {
+   "pass": true,
+   "same_as_real_path": {
+    "real": true,
+    "alias_same_parent": true,
+    "alias_other_parent": true
+   },
+   "checks": {
+    "real": {
+     "manual_200_listed_restored": true,
+     "scripted_listed_on_completion_restored": true,
+     "auto_used_as_seek_base_not_public": true,
+     "other_process_restores_both": true,
+     "canonical_is_real": true
+    },
+    "alias_same_parent": {
+     "manual_200_listed_restored": true,
+     "scripted_listed_on_completion_restored": true,
+     "auto_used_as_seek_base_not_public": true,
+     "other_process_restores_both": true,
+     "canonical_is_real": true
+    },
+    "alias_other_parent": {
+     "manual_200_listed_restored": true,
+     "scripted_listed_on_completion_restored": true,
+     "auto_used_as_seek_base_not_public": true,
+     "other_process_restores_both": true,
+     "canonical_is_real": true
+    }
+   }
+  },
+  "loop_ext4_512M": {
+   "pass": true,
+   "same_as_real_path": {
+    "real": true,
+    "alias_same_parent": true,
+    "alias_other_parent": true
+   }
+  },
+  "loop_ext4_96M_full_disk_run": {
+   "same_as_real_path": {
+    "real": true,
+    "alias_same_parent": true,
+    "alias_other_parent": false
+   },
+   "note": "image ran out of space (environment): the auto checkpoint at 200 failed with real ENOSPC, was not published, the seek fell back to epoch_start_full_replay and the records digest at 230 equalled the real path. Not counted as a product failure; rerun on 512 MiB passed."
+  }
+ },
+ "view_loss": {
+  "V1_view_removed_offline": true,
+  "V2_catalog_removed_offline": true,
+  "V3_view_removed_while_owner_runs": {
+   "ids": [
+    "normal-r000060-20261211T081952736233Z",
+    "normal-r000090-20261211T081952871612Z"
+   ],
+   "observation": {
+    "restore_old_http": 400,
+    "new_save_http": 200,
+    "lists_after_new_save": {
+     "rest": [
+      "normal-r000120-20261211T081953010163Z"
+     ],
+     "status": [
+      "normal-r000120-20261211T081953010163Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "catalog_after_new_save": [
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "view_after_new_save": [
+     "normal-r000120-20261211T081953010163Z"
+    ],
+    "after_restart": {
+     "rest": [
+      "normal-r000060-20261211T081952736233Z",
+      "normal-r000090-20261211T081952871612Z",
+      "normal-r000120-20261211T081953010163Z"
+     ],
+     "status": [
+      "normal-r000060-20261211T081952736233Z",
+      "normal-r000090-20261211T081952871612Z",
+      "normal-r000120-20261211T081953010163Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "after_restart_restore": [
+     200,
+     200,
+     200
+    ]
+   },
+   "saves_survive_restart": true
+  }
+ },
+ "root_move": {
+  "candidate_09fef8e": {
+   "idle": {
+    "pass": true,
+    "configured_path_recreated": false,
+    "status_after": {
+     "rest": [
+      "full_tour-r000030-20261211T081750779719Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T081750779719Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 0
+   },
+   "play": {
+    "pass": true,
+    "configured_path_recreated": false,
+    "status_after": {
+     "rest": [
+      "full_tour-r000030-20261211T081753970233Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T081753970233Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "playback",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "playback_stopped",
+      "row": 414,
+      "reason": "保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work/rootmove/move_play/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work/rootmove/move_play/storage'）。",
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 0
+   },
+   "seek": {
+    "pass": false,
+    "configured_path_recreated": true,
+    "status_after": {
+     "rest": [],
+     "status": [],
+     "storage_state": "OWNED",
+     "revision_status": "MISSING",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 1700,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 15
+   },
+   "seek_scripted": {
+    "pass": false,
+    "configured_path_recreated": true,
+    "status_after": {
+     "rest": [
+      "checkpoint_restart-r000360-20261211T081813001029Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000360-20261211T081813001029Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "MISSING",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": "{\n \"published\": [\n  \"checkpoint_restart-r000360-20261211T081813001029Z\"\n ]\n}\n",
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 360,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 800,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 17
+   }
+  },
+  "base_aae0491": {
+   "idle": {
+    "pass": true,
+    "configured_path_recreated": false,
+    "status_after": {
+     "rest": [
+      "full_tour-r000030-20261211T082137407936Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T082137407936Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 0
+   },
+   "play": {
+    "pass": true,
+    "configured_path_recreated": false,
+    "status_after": {
+     "rest": [
+      "full_tour-r000030-20261211T082140459590Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T082140459590Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "playback",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "playback_stopped",
+      "row": 446,
+      "reason": "保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_play/storage が外部で削除または到達不能になりました（FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work/rootmove-aae0491/move_play/storage'）。",
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 0
+   },
+   "seek": {
+    "pass": false,
+    "configured_path_recreated": true,
+    "status_after": {
+     "rest": [],
+     "status": [],
+     "storage_state": "OWNED",
+     "revision_status": "MISSING",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": null,
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 1700,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 15
+   },
+   "seek_scripted": {
+    "pass": false,
+    "configured_path_recreated": true,
+    "status_after": {
+     "rest": [
+      "checkpoint_restart-r000360-20261211T082158233796Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000360-20261211T082158233796Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "MISSING",
+     "revision_healthy": false
+    },
+    "save_attempt": 409,
+    "new_storage_catalog": "{\n \"published\": [\n  \"checkpoint_restart-r000360-20261211T082158233796Z\"\n ]\n}\n",
+    "control_tail": [
+     {
+      "type": "session_started",
+      "row": 0,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 30,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "checkpoint_saved",
+      "row": 360,
+      "reason": null,
+      "base_row": null
+     },
+     {
+      "type": "seek",
+      "row": 800,
+      "reason": null,
+      "base_row": null
+     }
+    ],
+    "writes_to_configured_path_after_move": 16
+   }
+  }
+ },
+ "developer_claims": {
+  "fault_injection": {
+   "cases": 15,
+   "passed": 15,
+   "backing_filesystem": "default_tmp (= ext4 /dev/vda here)",
+   "volatile_power_loss_simulation": {
+    "total_persistence_syscalls_traced": 310,
+    "crash_images_evaluated": 620,
+    "crash_images_booted_and_verified": 23,
+    "post_crash_checkpoint_restores_verified": 15,
+    "committed_milestones_verified": 3
+   },
+   "real_kernel_tmpfs_enospc": {
+    "supported": true,
+    "ok": true,
+    "first_checkpoint": "normal-r000025-20261211T082305162560Z",
+    "enospc_status": 503
+   }
+  },
+  "concurrency": {
+   "cases": 7,
+   "passed": 7
+  }
+ },
+ "crash_model_audit": {
+  "candidate": {
+   "traced_operations": 310,
+   "milestones": [
+    {
+     "idx": 58,
+     "name": "start_rev0",
+     "ckpt": null,
+     "rev": 0
+    },
+    {
+     "idx": 214,
+     "name": "scripted_360",
+     "ckpt": "checkpoint_restart-r000360-20261211T083626859332Z",
+     "rev": 0
+    },
+    {
+     "idx": 234,
+     "name": "seek220_rev1_returned",
+     "ckpt": null,
+     "rev": 1
+    },
+    {
+     "idx": 309,
+     "name": "manual_220",
+     "ckpt": "checkpoint_restart-r000220-20261211T083627660311Z",
+     "rev": 1
+    }
+   ],
+   "developer_variants_images": 620,
+   "developer_key_unique_states": 23,
+   "strict_key_unique_states_same_images": 23,
+   "dedup_merged_distinct_states": false,
+   "variants": {
+    "base": {
+     "images": 310,
+     "unique": 5,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dev_reorder": {
+     "images": 310,
+     "unique": 18,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "writeback": {
+     "images": 310,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "torn": {
+     "images": 310,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dir_subset": {
+     "images": 355,
+     "unique": 28,
+     "unhealthy_uncommitted": 5,
+     "failures": 0
+    }
+   },
+   "pass": true
+  },
+  "candidate_unhealthy_uncommitted_states": [
+   {
+    "variant": "dir_subset",
+    "snapshot": 41,
+    "op": "write:var/state/.revision-init-4025-7452d0da7207.tmp(0B)",
+    "subset_dir": "var/state",
+    "completed": [],
+    "tree": [
+     "sessions/",
+     "sessions/checkpoint_restart-20261211T083625560687Z/",
+     "state/",
+     "state/.revision-init-4025-7452d0da7207.tmp (0B)",
+     "state/checkpoint-seal.key (32B)"
+    ],
+    "healthy": false,
+    "status": "MISSING",
+    "listed": [],
+    "restores": 0,
+    "violations": []
+   },
+   {
+    "variant": "dir_subset",
+    "snapshot": 42,
+    "op": "fsync_file:var/state/.revision-init-4025-7452d0da7207.tmp",
+    "subset_dir": "var/state",
+    "completed": [],
+    "tree": [
+     "sessions/",
+     "sessions/checkpoint_restart-20261211T083625560687Z/",
+     "state/",
+     "state/.revision-init-4025-7452d0da7207.tmp (12B)",
+     "state/checkpoint-seal.key (32B)"
+    ],
+    "healthy": false,
+    "status": "MISSING",
+    "listed": [],
+    "restores": 0,
+    "violations": []
+   },
+   {
+    "variant": "dir_subset",
+    "snapshot": 43,
+    "op": "rename:var/state/.revision-init-4025-7452d0da7207.tmp->var/state/.revision-initialized",
+    "subset_dir": "var/state",
+    "completed": [],
+    "tree": [
+     "sessions/",
+     "sessions/checkpoint_restart-20261211T083625560687Z/",
+     "state/",
+     "state/.revision-initialized (12B)",
+     "state/checkpoint-seal.key (32B)"
+    ],
+    "healthy": false,
+    "status": "MISSING",
+    "listed": [],
+    "restores": 0,
+    "violations": []
+   },
+   {
+    "variant": "dir_subset",
+    "snapshot": 44,
+    "op": "write:var/state/.revision-4025-bcee7164d66c.tmp(0B)",
+    "subset_dir": "var/state",
+    "completed": [],
+    "tree": [
+     "sessions/",
+     "sessions/checkpoint_restart-20261211T083625560687Z/",
+     "state/",
+     "state/.revision-4025-bcee7164d66c.tmp (0B)",
+     "state/.revision-initialized (12B)",
+     "state/checkpoint-seal.key (32B)"
+    ],
+    "healthy": false,
+    "status": "MISSING",
+    "listed": [],
+    "restores": 0,
+    "violations": []
+   },
+   {
+    "variant": "dir_subset",
+    "snapshot": 45,
+    "op": "fsync_file:var/state/.revision-4025-bcee7164d66c.tmp",
+    "subset_dir": "var/state",
+    "completed": [],
+    "tree": [
+     "sessions/",
+     "sessions/checkpoint_restart-20261211T083625560687Z/",
+     "state/",
+     "state/.revision-4025-bcee7164d66c.tmp (15B)",
+     "state/.revision-initialized (12B)",
+     "state/checkpoint-seal.key (32B)"
+    ],
+    "healthy": false,
+    "status": "MISSING",
+    "listed": [],
+    "restores": 0,
+    "violations": []
+   }
+  ],
+  "base_aae0491": {
+   "traced_operations": 298,
+   "developer_key_unique_states": 21,
+   "dedup_merged_distinct_states": false,
+   "variants": {
+    "base": {
+     "images": 298,
+     "unique": 5,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dev_reorder": {
+     "images": 298,
+     "unique": 16,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "writeback": {
+     "images": 298,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "torn": {
+     "images": 298,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dir_subset": {
+     "images": 315,
+     "unique": 23,
+     "unhealthy_uncommitted": 5,
+     "failures": 0
+    }
+   },
+   "pass": true
+  }
+ },
+ "real_ext4": {
+  "mount": "ext4   /dev/loop0 rw,relatime",
+  "exclusion_takeover": true,
+  "enospc": [
+   {
+    "leave_bytes": 0,
+    "free_after_fill": 40960,
+    "seek_forward": 200,
+    "manual_save": 503,
+    "backward_seek": 200,
+    "staging_leftovers": [],
+    "listed_not_acked": [],
+    "restart_missing_acked": [],
+    "restart_restores": {
+     "checkpoint_restart-r000120-20261211T082959011230Z": 200,
+     "checkpoint_restart-r000120-20261211T083000686327Z": 200
+    },
+    "restart_save": 200,
+    "pass": true
+   },
+   {
+    "leave_bytes": 16384,
+    "free_after_fill": 16384,
+    "seek_forward": 200,
+    "manual_save": 503,
+    "backward_seek": 200,
+    "staging_leftovers": [],
+    "listed_not_acked": [],
+    "restart_missing_acked": [],
+    "restart_restores": {
+     "checkpoint_restart-r000120-20261211T083009094035Z": 200,
+     "checkpoint_restart-r000120-20261211T083010764790Z": 200
+    },
+    "restart_save": 200,
+    "pass": true
+   },
+   {
+    "leave_bytes": 65536,
+    "free_after_fill": 65536,
+    "seek_forward": 200,
+    "manual_save": 503,
+    "backward_seek": 200,
+    "staging_leftovers": [],
+    "listed_not_acked": [],
+    "restart_missing_acked": [],
+    "restart_restores": {
+     "checkpoint_restart-r000120-20261211T083019428638Z": 200,
+     "checkpoint_restart-r000120-20261211T083020872598Z": 200
+    },
+    "restart_save": 200,
+    "pass": true
+   },
+   {
+    "leave_bytes": 262144,
+    "free_after_fill": 262144,
+    "seek_forward": 200,
+    "manual_save": 503,
+    "backward_seek": 200,
+    "staging_leftovers": [],
+    "listed_not_acked": [],
+    "restart_missing_acked": [],
+    "restart_restores": {
+     "checkpoint_restart-r000120-20261211T083029361971Z": 200,
+     "checkpoint_restart-r000120-20261211T083030953357Z": 200
+    },
+    "restart_save": 200,
+    "pass": true
+   },
+   {
+    "leave_bytes": 1048576,
+    "free_after_fill": 1048576,
+    "seek_forward": 200,
+    "manual_save": 503,
+    "backward_seek": 200,
+    "staging_leftovers": [],
+    "listed_not_acked": [],
+    "restart_missing_acked": [],
+    "restart_restores": {
+     "checkpoint_restart-r000120-20261211T083039577903Z": 200,
+     "checkpoint_restart-r000120-20261211T083041308047Z": 200
+    },
+    "restart_save": 200,
+    "pass": true
+   }
+  ],
+  "scripted_save_during_enospc": {
+   "seek_status": 200,
+   "seek_detail": {
+    "row": null,
+    "rev": 0
+   },
+   "control_tail": [
+    {
+     "index": 0,
+     "type": "session_started",
+     "origin": "control",
+     "row": 0,
+     "rev": 0,
+     "wall_utc": "2026-12-11T08:35:50.082Z",
+     "scenario": "checkpoint_restart"
+    },
+    {
+     "index": 1,
+     "type": "seek",
+     "origin": "control",
+     "row": 120,
+     "rev": 0,
+     "wall_utc": "2026-12-11T08:35:50.384Z",
+     "method": "forward_recompute",
+     "from": 0,
+     "to": 120,
+     "recomputed_rows": 120,
+     "restored_row": null
+    },
+    {
+     "index": 2,
+     "type": "auto_checkpoint_failed",
+     "origin": "control",
+     "row": 200,
+     "rev": 0,
+     "wall_utc": "2026-12-11T08:35:50.730Z",
+     "base_row": 200,
+     "reason": "[Errno 28] checkpoint transaction aborted for 00000200 (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var/sessions/checkpoint_restart-20261211T083550071246Z/auto/00000200'"
+    },
+    {
+     "index": 3,
+     "type": "checkpoint_save_failed",
+     "origin": "control",
+     "row": 360,
+     "rev": 0,
+     "wall_utc": "2026-12-11T08:35:51.071Z",
+     "kind": "scripted",
+     "reason": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000360-20261211T083551051986Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var/checkpoints/checkpoint_restart-r000360-20261211T083551051986Z'"
+    },
+    {
+     "index": 4,
+     "type": "seek",
+     "origin": "control",
+     "row": 380,
+     "rev": 0,
+     "wall_utc": "2026-12-11T08:35:51.110Z",
+     "method": "forward_recompute",
+     "from": 120,
+     "to": 380,
+     "recomputed_rows": 260,
+     "restored_row": null
+    }
+   ],
+   "lists": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNED",
+    "revision_status": "HEALTHY",
+    "revision_healthy": true
+   },
+   "session_flags": {
+    "storage_state": {
+     "owned": true,
+     "status": "OWNED",
+     "canonical_path": "/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var",
+     "persistence_healthy": true,
+     "reason": null
+    }
+   }
+  }
+ },
+ "mvp_non_regression": {
+  "backend_pytest": "128 passed",
+  "frontend_test": "7/7",
+  "frontend_build": "ok",
+  "ruff": "ok",
+  "pip_check": "ok",
+  "state_machine": {
+   "routes": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "counts": {
+    "transitions": 130,
+    "manual_restored": 37,
+    "scripted_restored": 3,
+    "scripted_sparse_rev_restored": 1,
+    "auto_verified": 63,
+    "negative_mutations_refused": 6,
+    "healthy_revision_restarts_verified": 1,
+    "revision_fail_closed_verified": 4
+   },
+   "failures": [],
+   "seconds": 107.89
+  },
+  "numeric_oracle": {
+   "route": "Standard",
+   "scenarios": 7,
+   "comparisons_per_side": {
+    "normal": 10824,
+    "load_switch": 14519,
+    "unknown_tag_hold": 10883,
+    "structural_deviation": 13444,
+    "comm_loss": 10339,
+    "checkpoint_restart": 10877,
+    "full_tour": 21559
+   },
+   "comparisons_total": 92445,
+   "mismatches": 0,
+   "m02_only_differences": {
+    "normal": {},
+    "load_switch": {},
+    "unknown_tag_hold": {},
+    "structural_deviation": {},
+    "comm_loss": {
+     "basis_added": 18,
+     "estimate_flag_corrected": 4
+    },
+    "checkpoint_restart": {},
+    "full_tour": {
+     "basis_added": 12,
+     "estimate_flag_corrected": 2
+    }
+   },
+   "stage2_retrospective_rows": 6,
+   "baseline": "a102b11 product bytes (PR #2 d271efc checkout)"
+  },
+  "chromium": {
+   "browser": "Chrome/158.0.8127.88",
+   "route": "Standard",
+   "scenarios": {
+    "normal": true,
+    "load_switch": true,
+    "unknown_tag_hold": true,
+    "structural_deviation": true,
+    "comm_loss": true,
+    "checkpoint_restart": true,
+    "full_tour": true
+   },
+   "errors": [],
+   "stage2_rows": 6
+  },
+  "separate_process_restore_pr11": {
+   "manual": {
+    "restore_http": 200,
+    "row": 700,
+    "revision": 2,
+    "ws_records": 700,
+    "ws_control_entries": 4,
+    "ws_reset_both_from_zero": true,
+    "stale_actions": {
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409
+    }
+   },
+   "scripted": {
+    "restore_http": 200,
+    "row": 360,
+    "revision": 3,
+    "ws_records": 360,
+    "ws_control_entries": 2,
+    "ws_reset_both_from_zero": true,
+    "stale_actions": {
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409
+    }
+   }
+  },
+  "startup_order_pr12": {
+   "healthy_control": "HEALTHY",
+   "missing_at_entry": "MISSING",
+   "missing_at_second_health_check": "MISSING"
+  },
+  "stop_screen_missing": {
+   "same_storage_tree_after_chromium": true,
+   "locked_controls": [
+    [
+     "シナリオ選択",
+     true
+    ],
+    [
+     "開始 START",
+     true
+    ],
+    [
+     "▶ 再生",
+     true
+    ],
+    [
+     "×1",
+     true
+    ],
+    [
+     "×2",
+     true
+    ],
+    [
+     "×4",
+     true
+    ],
+    [
+     "×8",
+     true
+    ],
+    [
+     "×16",
+     true
+    ],
+    [
+     "×32",
+     true
+    ],
+    [
+     "×64",
+     true
+    ],
+    [
+     "MAX",
+     true
+    ],
+    [
+     "通信途絶 模擬",
+     true
+    ],
+    [
+     "チェックポイント保存",
+     true
+    ],
+    [
+     "バックエンド再起動",
+     true
+    ]
+   ]
+  },
+  "stop_screen_storage_locked": {
+   "pass": true,
+   "storage_diff_after_browser": [],
+   "browser": {
+    "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/claude-0/s/951302699919/scratchpad/work/locked-ui/var は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+    "role": "alert",
+    "integrity": "保存領域 /tmp/claude-0/s/951302699919/scratchpad/work/locked-ui/var は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+    "locked": [
+     [
+      "シナリオ選択",
+      true
+     ],
+     [
+      "開始 START",
+      true
+     ],
+     [
+      "▶ 再生",
+      true
+     ],
+     [
+      "×1",
+      true
+     ],
+     [
+      "×2",
+      true
+     ],
+     [
+      "×4",
+      true
+     ],
+     [
+      "×8",
+      true
+     ],
+     [
+      "×16",
+      true
+     ],
+     [
+      "×32",
+      true
+     ],
+     [
+      "×64",
+      true
+     ],
+     [
+      "MAX",
+      true
+     ],
+     [
+      "通信途絶 模擬",
+      true
+     ],
+     [
+      "チェックポイント保存",
+      true
+     ],
+     [
+      "バックエンド再起動",
+      true
+     ]
+    ],
+    "restore": [
+     true,
+     true
+    ],
+    "outbound_posts": 0,
+    "browser": "Chrome/158.0.8127.88"
+   }
+  },
+  "concurrent_publication": {
+   "forward_seek": {
+    "rest_heads": [
+     330,
+     330,
+     330
+    ],
+    "rest_notifications": [
+     {
+      "core": 0,
+      "phase2": 0
+     },
+     {
+      "core": 0,
+      "phase2": 0
+     },
+     {
+      "core": 0,
+      "phase2": 0
+     }
+    ]
+   },
+   "play_batch": {
+    "rest_heads": [
+     330,
+     330,
+     330
+    ],
+    "rest_notifications": [
+     {
+      "core": 0,
+      "phase2": 0
+     },
+     {
+      "core": 0,
+      "phase2": 0
+     },
+     {
+      "core": 0,
+      "phase2": 0
+     }
+    ]
+   }
+  },
+  "real_optimized": "NOT EXECUTED: host CPU is not the eligible AMD EPYC 9V74; NSAD_GATE1_PATH=Optimized falls back to Standard"
+ },
+ "findings": [
+  {
+   "id": "D33-A01",
+   "severity": "Major",
+   "introduced_by": "pre-existing (reproduced at aae0491)",
+   "invariants": [
+    "I-14.2",
+    "I-9",
+    "I-13"
+   ],
+   "title": "storage root renamed during a long seek: the owner recreates the configured path and keeps writing",
+   "evidence": "root_move.*.seek / seek_scripted"
+  },
+  {
+   "id": "D33-A02",
+   "severity": "Minor",
+   "introduced_by": "D-33 (record_published_checkpoint reads the view)",
+   "invariants": [
+    "I-10 (outside the power-loss model)"
+   ],
+   "title": "view removed while the owner runs: next save rewrites the durable catalog with only the new id",
+   "evidence": "view_loss.V3_view_removed_while_owner_runs"
+  },
+  {
+   "id": "D33-A03",
+   "severity": "Observation",
+   "introduced_by": "pre-existing (reproduced at aae0491)",
+   "invariants": [
+    "I-15 (fail closed, no committed data)"
+   ],
+   "title": "partial directory-entry persistence during the very first start leaves an uncommitted storage MISSING",
+   "evidence": "crash_model_audit.candidate_unhealthy_uncommitted_states"
+  }
+ ],
+ "prior_findings": {
+  "PR17_CP1-R01_alias_parent_not_durable": "closed",
+  "PR17_CP1-R02_contender_sees_unconfirmed_save": "closed",
+  "PR17_CP1-R03_alias_save_not_restorable": "closed"
+ },
+ "unverified": [
+  "real Optimized route (no eligible CPU)",
+  "physical power loss / device write cache",
+  "storage stacks other than ext4 (xfs, btrfs, NFS, overlay)",
+  "device-level I/O errors (no dm)"
+ ],
+ "verdict": {
+  "overall": "条件付きGO",
+  "A_implementation_quality": "D-33 closes R01-R03; one Minor introduced (A02)",
+  "B_guarantee_range": "single-writer, durable publication, revision uniqueness, fail-closed hold within the model except root replacement during a long operation (A01)",
+  "C_real_environment": "ext4 + SIGKILL + syscall-level faults only; no physical power loss",
+  "condition": "close D33-A01 and re-run probe_rootmove.py 4/4 before Control-P1 is declared complete"
+ }
+}

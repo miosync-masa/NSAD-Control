@@ -1,0 +1,80 @@
+{
+ "seek_status": 200,
+ "seek_detail": {
+  "row": null,
+  "rev": 0
+ },
+ "control_tail": [
+  {
+   "index": 0,
+   "type": "session_started",
+   "origin": "control",
+   "row": 0,
+   "rev": 0,
+   "wall_utc": "2026-12-11T08:35:50.082Z",
+   "scenario": "checkpoint_restart"
+  },
+  {
+   "index": 1,
+   "type": "seek",
+   "origin": "control",
+   "row": 120,
+   "rev": 0,
+   "wall_utc": "2026-12-11T08:35:50.384Z",
+   "method": "forward_recompute",
+   "from": 0,
+   "to": 120,
+   "recomputed_rows": 120,
+   "restored_row": null
+  },
+  {
+   "index": 2,
+   "type": "auto_checkpoint_failed",
+   "origin": "control",
+   "row": 200,
+   "rev": 0,
+   "wall_utc": "2026-12-11T08:35:50.730Z",
+   "base_row": 200,
+   "reason": "[Errno 28] checkpoint transaction aborted for 00000200 (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var/sessions/checkpoint_restart-20261211T083550071246Z/auto/00000200'"
+  },
+  {
+   "index": 3,
+   "type": "checkpoint_save_failed",
+   "origin": "control",
+   "row": 360,
+   "rev": 0,
+   "wall_utc": "2026-12-11T08:35:51.071Z",
+   "kind": "scripted",
+   "reason": "[Errno 28] checkpoint transaction aborted for checkpoint_restart-r000360-20261211T083551051986Z (OSError: [Errno 28] No space left on device): '/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var/checkpoints/checkpoint_restart-r000360-20261211T083551051986Z'"
+  },
+  {
+   "index": 4,
+   "type": "seek",
+   "origin": "control",
+   "row": 380,
+   "rev": 0,
+   "wall_utc": "2026-12-11T08:35:51.110Z",
+   "method": "forward_recompute",
+   "from": 120,
+   "to": 380,
+   "recomputed_rows": 260,
+   "restored_row": null
+  }
+ ],
+ "lists": {
+  "rest": [],
+  "status": [],
+  "storage_state": "OWNED",
+  "revision_status": "HEALTHY",
+  "revision_healthy": true
+ },
+ "session_flags": {
+  "storage_state": {
+   "owned": true,
+   "status": "OWNED",
+   "canonical_path": "/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/scripted-enospc/var",
+   "persistence_healthy": true,
+   "reason": null
+  }
+ }
+}

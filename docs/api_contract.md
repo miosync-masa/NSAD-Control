@@ -16,27 +16,27 @@
 | Method | Path | 説明 | エラー |
 |---|---|---|---|
 | GET | `/api/health` | `server` 情報（`boot_id`, `pid`, `process_started_utc`, `restart_allowed`） | — |
-| GET | `/api/system` | `server`, `revision_state`（発番記録健全性）, `nsad`（由来検証）, `scenarios`, `default_scenario` | — |
-| GET | `/api/session` | 状態 `Status`（`revision_state` を含む、下記） | — |
+| GET | `/api/system` | `server`, `revision_state`（発番・所有権・永続化健全性）, `storage_state`（排他所有権状態）, `nsad`（由来検証）, `scenarios`, `default_scenario` | — |
+| GET | `/api/session` | 状態 `Status`（`revision_state`・`storage_state` を含む、下記） | — |
 | GET | `/api/session/meta` | セッションのメタ情報 `Meta` | 409 セッションなし |
-| POST | `/api/session/start` | `{"scenario": id}` 発番記録検査→由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 発番記録不信・由来不一致 |
+| POST | `/api/session/start` | `{"scenario": id}` 所有権・発番記録検査→由来検証→参照学習→新セッション（エポック 0） | 404 不明シナリオ / 409 非所有・発番不信・永続化不確定・由来不一致 / 503 永続化中断（`ABORTED`） |
 | POST | `/api/session/play` | `{"speed"?: number, "session_id"?: id, "rev"?: n}` | 409 |
 | POST | `/api/session/pause` | `{"session_id"?: id, "rev"?: n}`（本文省略可） | 409 |
 | POST | `/api/session/speed` | `{"speed": 1\|2\|4\|8\|16\|32\|64\|0, "session_id"?: id, "rev"?: n}`（0 = MAX） | 400 / 409 |
-| POST | `/api/session/seek` | `{"row": n, "session_id"?: id, "rev"?: n}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 |
+| POST | `/api/session/seek` | `{"row": n, "session_id"?: id, "rev"?: n}` 状態復元＋再演算。応答 `seek: {method, from, to, recomputed_rows, restored_row}` | 409 / 503 発番永続化中断（`ABORTED`、セッション無変更） |
 | POST | `/api/session/comm-loss` | `{"active": bool, "session_id"?: id, "rev"?: n}` 現在行からの受信途絶を模擬／復旧 | 409 |
 | GET | `/api/session/records?start=&end=` | タイムライン行の範囲取得 | 409 |
 | GET | `/api/session/control-log` | 制御ログ（操作・保存・復元・連続性検査） | 409 |
-| GET | `/api/checkpoints` | 保存済みチェックポイント（信頼済みローカル保存のみ） | — |
-| POST | `/api/checkpoints` | `{"session_id"?: id, "rev"?: n}` 現在位置で保存（一つのトランザクション、下記） | 400 終了済み / 409 |
-| POST | `/api/checkpoints/{id}/restore` | 発番記録検査→由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 発番記録不信・由来不一致 |
-| POST | `/api/system/restart` | プロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 / 409 発番記録不信 |
+| GET | `/api/checkpoints` | 保存済みチェックポイント（永続化確定済みの信頼済みローカル保存のみ） | — |
+| POST | `/api/checkpoints` | `{"session_id"?: id, "rev"?: n}` 現在位置で保存（一つの永続化トランザクション、下記） | 400 終了済み / 409 非所有・発番不信・結果不確定（`INDETERMINATE`） / 503 `rename` 前 I/O 中断（`ABORTED`） |
+| POST | `/api/checkpoints/{id}/restore` | 所有権・発番記録検査→由来検証→受理検査（下記）→稼働セッションと交換 | 400 受理拒否 / 409 非所有・発番不信・由来不一致 / 503 発番永続化中断 |
+| POST | `/api/system/restart` | 排他リースを明示解放してプロセスを `os.execv` で置換（`restart_allowed` 時のみ） | 403 / 409 非所有・発番記録不信・永続化不確定 |
 | GET | `/api/export/records.jsonl` | 観測ログ（1 行 1 JSON、タイムライン全行） | 409 |
 | GET | `/api/export/events.jsonl` | エンジン・前処理・制御イベント（返却行・壁時計・エポック付き） | 409 |
 
 `seek.method`: `none` / `forward_recompute` / `checkpoint_restore_and_recompute` / `epoch_start_full_replay`。
 
-### 操作対象と状態の整合（QA #2 M03 / I-3 フェイルクローズ）
+### 操作対象・単一書き込み所有権・発番記録・永続化の整合（QA #2 M03 / I-3 / Control-P1 I-9〜I-15）
 
 * 操作対象のセッションはロック内で確定する。本文の `session_id` が現在のセッションと異なれば **409**
   （差し替え直前の画面から出た操作を新しいセッションに適用しない）。`session_id` 省略時は、ロック取得時点の
@@ -44,10 +44,12 @@
 * 本文の `rev` が現在のセッションのリビジョンと異なれば **409**（再監査 M03）。同じセッションでも、後方シークや
   復元でタイムラインが書き換わった後に、古い画面から出た操作（速度変更・保存など）を現在の状態に適用しない。
   `rev` 省略時は従来どおり検査しない（既存クライアント互換）。フロントエンドは常に `session_id` と、受信済みなら `rev` を送る。
-* **発番記録ゲート（I-3 / D-26 / D-27）**：起動時はまず保存領域を読み取り専用で検査し、発番記録が信頼できる（`revision_state.healthy = true`）と判定された場合にのみステージング掃除と封印鍵の準備・破損鍵退避を実行する。使用済みの保存領域で `state/revision.json` の欠損（`MISSING`）・破損（`CORRUPTED`）・
+* **単一書き込み所有権ゲート（Control-P1 I-9 / D-29）**：起動時はまず保存領域ルートディレクトリの FD に対して OS レベルの非ブロッキング排他ロック `flock(LOCK_EX | LOCK_NB)`（`StorageLease`）を取得し、排他保持下で発番記録の検査と起動メンテナンスを実行する。別プロセスが既に所有している場合（シンボリックリンク・別名パス経由を含む）は `STORAGE_LOCKED`、稼働中にルートディレクトリ inode の差し替えが検知された場合は `OWNERSHIP_LOST` として、`storage_state` および `revision_state`（`healthy = false`）に理由を公開し、保存領域を一切変更せず全変更 POST 操作を **409** で拒否する。
+* **発番記録ゲート（I-3 / D-26 / D-27）**：排他取得後の読み取り検査で発番記録が信頼できる（`revision_state.healthy = true`）と判定された場合にのみステージング掃除と封印鍵の準備・破損鍵退避を実行する。使用済みの保存領域で `state/revision.json` の欠損（`MISSING`）・破損（`CORRUPTED`）・
   検出可能な巻き戻り（`ROLLED_BACK`）がある場合、時刻や `mtime` から番号を作らず、`revision_state.healthy = false` と復旧不能理由
   `revision_state.reason` を `GET /api/system`・`GET /api/session`・WebSocket `status` に公開し、すべての変更 POST 操作を **409** で拒否する。
   停止状態では保存領域内での作成・削除・移動を一切行わず、既存の保存物・封印鍵（破損鍵を含む）・一時ファイルをそのまま残す。
+* **永続化トランザクションと結果不確定停止（Control-P1 I-10 / D-28）**：ディレクトリ `fsync` のエラー抑制は行わず、新規作成した祖先ディレクトリ・全メンバーファイル・ステージングディレクトリ・公開先親ディレクトリのすべてを `fsync` する。公開 `rename` / `replace` より前の I/O 失敗（`ABORTED`）ではステージングを除去して既存保存と稼働セッションを無傷に保ち **503** を返す。公開 `rename` / `replace` 成立後に親ディレクトリ `fsync` が失敗した場合（`INDETERMINATE`）は保存成功（200）として通知せず、当該未確定保存を公開一覧から除外したうえで `PERSISTENCE_INDETERMINATE` 停止状態へ遷移し、当該操作および以後の全変更 POST 操作を **409** で拒否する。
 * `GET /api/session` と WebSocket の `status` は、ロック内で各操作の完了時に公開したスナップショットを返す。
   シーク等の実行途中の位置は見えない。
 
