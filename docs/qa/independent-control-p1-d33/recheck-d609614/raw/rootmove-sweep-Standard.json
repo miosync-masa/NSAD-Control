@@ -1,0 +1,610 @@
+{
+ "summary": {
+  "trials": 14,
+  "passed": 14
+ },
+ "results": [
+  {
+   "mode": "seek",
+   "delay_s": 0.2,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.2-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.2-move/storage'）。",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 0.6,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.6-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.6-move/storage'）。",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 1.0,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.0-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.0-move/storage'）。",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 1.5,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.5-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.5-move/storage'）。",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 2.5,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-2.5-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-2.5-move/storage'）。",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.05,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.05-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.15,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.15-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.25,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.25-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.35,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.35-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.5,
+   "replace": false,
+   "seek_response": 409,
+   "seek_detail": "{'detail': \"保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.5-move/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 2] No such file or directory: '/tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": false,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 0.6,
+   "replace": true,
+   "seek_response": 409,
+   "seek_detail": "{'detail': '保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.6-replace/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 116] storage path /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-0.6-replace/storage no longer",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": true,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek",
+   "delay_s": 1.5,
+   "replace": true,
+   "seek_response": 409,
+   "seek_detail": "{'detail': '保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.5-replace/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 116] storage path /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek-1.5-replace/storage no longer",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": true,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.15,
+   "replace": true,
+   "seek_response": 409,
+   "seek_detail": "{'detail': '保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.15-replace/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 116] storage path /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.15-repla",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": true,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  },
+  {
+   "mode": "seek_scripted",
+   "delay_s": 0.3,
+   "replace": true,
+   "seek_response": 409,
+   "seek_detail": "{'detail': '保存領域ルート /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.3-replace/storage の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 116] storage path /tmp/claude-0/s/951302699919/scratchpad/work2/sweep/seek_scripted-0.3-replace",
+   "status_after": {
+    "rest": [],
+    "status": [],
+    "storage_state": "OWNERSHIP_LOST",
+    "revision_status": "OWNERSHIP_LOST",
+    "revision_healthy": false
+   },
+   "save_attempt": 409,
+   "configured_path_exists": true,
+   "configured_path_tree": [],
+   "writes_to_configured_path_after_move": [],
+   "writes_to_moved_after_move": [],
+   "moved_tree_changed_after_move": [],
+   "checkpoint_saved_rows": [
+    30
+   ],
+   "control_tail": [
+    {
+     "type": "session_started",
+     "row": 0,
+     "reason": null
+    },
+    {
+     "type": "seek",
+     "row": 30,
+     "reason": null
+    },
+    {
+     "type": "checkpoint_saved",
+     "row": 30,
+     "reason": null
+    }
+   ],
+   "new_public_ids": [],
+   "seek_finished_before_move": false,
+   "pass": true
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+  "actual_seed_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "startup_steps": [
+    "HEALTHY before recheck",
+    "MISSING"
+  ],
+  "status": {
+    "healthy": false,
+    "status": "MISSING",
+    "last_rev": null,
+    "recorded_max_rev": 1,
+    "reason": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。"
+  },
+  "browser": {
+    "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+    "role": "alert",
+    "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
+    "locked": [
+      [
+        "シナリオ選択",
+        true
+      ],
+      [
+        "開始 START",
+        true
+      ],
+      [
+        "▶ 再生",
+        true
+      ],
+      [
+        "×1",
+        true
+      ],
+      [
+        "×2",
+        true
+      ],
+      [
+        "×4",
+        true
+      ],
+      [
+        "×8",
+        true
+      ],
+      [
+        "×16",
+        true
+      ],
+      [
+        "×32",
+        true
+      ],
+      [
+        "×64",
+        true
+      ],
+      [
+        "MAX",
+        true
+      ],
+      [
+        "通信途絶 模擬",
+        true
+      ],
+      [
+        "チェックポイント保存",
+        true
+      ],
+      [
+        "バックエンド再起動",
+        true
+      ]
+    ],
+    "restore": [
+      true,
+      true
+    ],
+    "outbound_posts": 0,
+    "browser": "Chrome/158.0.8127.88"
+  },
+  "same_storage_tree_after_chromium": true
+}

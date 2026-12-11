@@ -1,0 +1,11 @@
+{
+ "Standard": {
+  "core": "Standard",
+  "phase2": "Standard"
+ },
+ "Optimized_requested": {
+  "core": "Standard",
+  "phase2": "Standard"
+ },
+ "note": "route_check.py output; Optimized requested on an ineligible CPU falls back to Standard"
+}

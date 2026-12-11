@@ -1,0 +1,304 @@
+{
+ "target": {
+  "pr": 18,
+  "head": "d609614a666305d7f912461951403375fcf63312",
+  "previous_audited_head": "09fef8e73514dc31617866f88a9310789d600e41",
+  "diff_product_files": [
+   "backend/nsad_control/checkpoints.py",
+   "backend/nsad_control/persistence.py",
+   "backend/nsad_control/runner.py",
+   "backend/nsad_control/session.py"
+  ],
+  "diff_other": [
+   "backend/tests/test_cp1_persistence_faults.py (+2 tests, import line edited, 0 tests removed)",
+   "scripts/cp1_fault_injection_harness.py (+3 lines: model resolves /proc/self/fd paths)",
+   "docs"
+  ],
+  "frontend_deploy_lock_unchanged": true
+ },
+ "D33_A01": {
+  "probe_rootmove_unchanged": {
+   "root_ext4": {
+    "idle": true,
+    "play": true,
+    "seek": true,
+    "seek_scripted": true
+   },
+   "loop_ext4": {
+    "idle": true,
+    "play": true,
+    "seek": true,
+    "seek_scripted": true
+   }
+  },
+  "timing_sweep": {
+   "root_ext4": {
+    "trials": 14,
+    "strict_no_write_after_move": 14,
+    "writes_confined_to_unpublished_staging": 14,
+    "strict_failures": []
+   },
+   "loop_ext4": {
+    "trials": 14,
+    "strict_no_write_after_move": 13,
+    "writes_confined_to_unpublished_staging": 14,
+    "strict_failures": [
+     {
+      "mode": "seek_scripted",
+      "delay_s": 0.35,
+      "replace": false,
+      "seek_response": 409,
+      "writes_to_moved_after_move": [
+       "/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/sweep/seek_scripted-0.35-move/storage.moved/sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/core.ckpt",
+       "/tmp/claude-0/s/951302699919/scratchpad/mnt/e4/sweep/seek_scripted-0.35-move/storage.moved/sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/phase2.ckpt"
+      ],
+      "moved_tree_changed_after_move": [
+       "sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/adapter.json",
+       "sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/core.ckpt",
+       "sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/phase2.ckpt",
+       "sessions/checkpoint_restart-20261211T100045333358Z/auto/.00000200.staging-0e832f01f017/rates.pkl"
+      ]
+     }
+    ]
+   }
+  },
+  "in_flight_serializer": [
+   {
+    "case": "auto200",
+    "pass": true,
+    "seek_response": 409,
+    "writes_after_move": [
+     "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/auto200/storage.moved/sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/core.ckpt",
+     "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/auto200/storage.moved/sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e/phase2.ckpt"
+    ],
+    "writes_outside_staging": [],
+    "changed_outside_staging": [],
+    "staging_dirs_in_moved": [
+     "sessions/checkpoint_restart-20261211T100332402207Z/auto/.00000200.staging-7f2c1cd3384e"
+    ],
+    "recovery_staging_left": [],
+    "recovery_lists": {
+     "rest": [
+      "checkpoint_restart-r000030-20261211T100332495097Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000030-20261211T100332495097Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "recovery_restore_id30": 200,
+    "recovery_save": 200,
+    "recovery_save_restore": 200,
+    "state": "OWNERSHIP_LOST"
+   },
+   {
+    "case": "scripted360",
+    "pass": true,
+    "seek_response": 409,
+    "writes_after_move": [
+     "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/scripted360/storage.moved/checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/core.ckpt",
+     "/tmp/claude-0/s/951302699919/scratchpad/work2/inflight/scripted360/storage.moved/checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081/phase2.ckpt"
+    ],
+    "writes_outside_staging": [],
+    "changed_outside_staging": [],
+    "staging_dirs_in_moved": [
+     "checkpoints/.checkpoint_restart-r000360-20261211T100342162927Z.staging-d7e0eec50081"
+    ],
+    "recovery_staging_left": [],
+    "recovery_lists": {
+     "rest": [
+      "checkpoint_restart-r000030-20261211T100341395614Z"
+     ],
+     "status": [
+      "checkpoint_restart-r000030-20261211T100341395614Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "recovery_restore_id30": 200,
+    "recovery_save": 200,
+    "recovery_save_restore": 200,
+    "state": "OWNERSHIP_LOST"
+   }
+  ],
+  "status": "closed",
+  "residual": "detection happens at persistence boundaries: the remainder of one engine serializer call (2 renames) can complete inside the FD-pinned, dot-named staging directory of the moved original; nothing is renamed to a final name or published, the request returns 409 OWNERSHIP_LOST, and the next owner removes the staging"
+ },
+ "regression": {
+  "fixed_probes_pr15_17": {
+   "pr15": true,
+   "pr16": true,
+   "pr17": true
+  },
+  "R01": {
+   "cases": 4,
+   "passed": 4
+  },
+  "R02": {
+   "boundaries": 10,
+   "passed": 10
+  },
+  "R03": {
+   "pass": true,
+   "same_as_real_path": {
+    "real": true,
+    "alias_same_parent": true,
+    "alias_other_parent": true
+   }
+  },
+  "view_V1_V2": [
+   true,
+   true
+  ],
+  "D33_A02_still_reproduces": [
+   "normal-r000120-20261211T094032575204Z"
+  ],
+  "developer_fault": {
+   "cases": 15,
+   "passed": 15,
+   "volatile": {
+    "total_persistence_syscalls_traced": 310,
+    "crash_images_evaluated": 620,
+    "crash_images_booted_and_verified": 23,
+    "post_crash_checkpoint_restores_verified": 15,
+    "committed_milestones_verified": 3
+   },
+   "tmpfs_enospc": 503
+  },
+  "developer_model_change_counterfactual": {
+   "harness_from_09fef8e_against_d609614_all_passed": true,
+   "volatile": {
+    "total_persistence_syscalls_traced": 302,
+    "crash_images_evaluated": 604,
+    "crash_images_booted_and_verified": 23,
+    "post_crash_checkpoint_restores_verified": 15,
+    "committed_milestones_verified": 3
+   }
+  },
+  "developer_concurrency": {
+   "cases": 7,
+   "passed": 7
+  },
+  "crash_model_audit": {
+   "variants": {
+    "base": {
+     "images": 310,
+     "unique": 5,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dev_reorder": {
+     "images": 310,
+     "unique": 18,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "writeback": {
+     "images": 310,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "torn": {
+     "images": 310,
+     "unique": 0,
+     "unhealthy_uncommitted": 0,
+     "failures": 0
+    },
+    "dir_subset": {
+     "images": 355,
+     "unique": 28,
+     "unhealthy_uncommitted": 5,
+     "failures": 0
+    }
+   },
+   "dev_key_states": 23,
+   "strict_key_states": 23,
+   "pass": true
+  },
+  "real_ext4_enospc_exclusion": {
+   "exclusion": true,
+   "enospc": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "backend_pytest": "131 passed",
+  "ruff": "ok",
+  "frontend": "7/7, build ok",
+  "state_machine": {
+   "routes": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "counts": {
+    "transitions": 130,
+    "manual_restored": 37,
+    "scripted_restored": 3,
+    "scripted_sparse_rev_restored": 1,
+    "auto_verified": 63,
+    "negative_mutations_refused": 6,
+    "healthy_revision_restarts_verified": 1,
+    "revision_fail_closed_verified": 4
+   },
+   "failures": [],
+   "seconds": 99.51
+  },
+  "numeric_oracle": {
+   "comparisons": 92445,
+   "mismatches": 0,
+   "stage2_rows": 6
+  },
+  "chromium": {
+   "errors": [],
+   "scenarios": {
+    "normal": true,
+    "load_switch": true,
+    "unknown_tag_hold": true,
+    "structural_deviation": true,
+    "comm_loss": true,
+    "checkpoint_restart": true,
+    "full_tour": true
+   }
+  },
+  "separate_process_restore": {
+   "manual": 200,
+   "scripted": 200
+  },
+  "stop_missing_same_tree": true,
+  "stop_storage_locked": true,
+  "concurrent_publication": {
+   "forward_seek": [
+    330,
+    330,
+    330
+   ],
+   "play_batch": [
+    330,
+    330,
+    330
+   ]
+  },
+  "real_optimized": "NOT EXECUTED (ineligible CPU); the developer's Optimized 4/4 is not independently verified"
+ },
+ "open_items": {
+  "D33-A02": "Minor, open (reproduced unchanged)",
+  "D33-A03": "observation, open",
+  "unverified": [
+   "real Optimized",
+   "physical power loss",
+   "non-ext4 storage stacks",
+   "device-level I/O errors"
+  ]
+ },
+ "verdict": {
+  "condition_D33_A01": "met",
+  "overall": "GO (Standard, ext4 scope; real Optimized not executed)"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "suite": "Control-P1 CP1-D Persistence & Power-Loss Fault-Injection Harness",
+ "backing_filesystem": "default_tmp",
+ "elapsed_seconds": 57.55,
+ "all_passed": true,
+ "volatile_power_loss_simulation": {
+  "total_persistence_syscalls_traced": 310,
+  "crash_images_evaluated": 620,
+  "crash_images_booted_and_verified": 23,
+  "post_crash_checkpoint_restores_verified": 15,
+  "committed_milestones_verified": 3
+ },
+ "real_kernel_tmpfs_enospc": {
+  "supported": true,
+  "ok": true,
+  "first_checkpoint": "normal-r000025-20261211T094209388005Z",
+  "enospc_status": 503
+ },
+ "boundary_fault_cases": [
+  {
+   "case": "B1_short_write_aborts_cleanly_preserving_prior_save",
+   "passed": true
+  },
+  {
+   "case": "B2_file_fsync_eio_preserves_existing_auto_and_aborts_scripted_manual",
+   "passed": true
+  },
+  {
+   "case": "B3_pre_rename_directory_fsync_failure_never_suppressed",
+   "passed": true
+  },
+  {
+   "case": "B4a_rename_failure_aborts_cleanly_with_zero_staging_leak",
+   "passed": true
+  },
+  {
+   "case": "B4b_post_rename_dir_fsync_failure_is_indeterminate_and_fails_closed",
+   "passed": true
+  },
+  {
+   "case": "B5a_backward_seek_revision_abort_preserves_session_state_and_rev",
+   "passed": true
+  },
+  {
+   "case": "B5b_revision_post_replace_dir_fsync_latches_indeterminate_stop",
+   "passed": true
+  },
+  {
+   "case": "B6_seal_key_damaged_replacement_preserves_file_on_prepublish_fault",
+   "passed": true
+  },
+  {
+   "case": "B7_subprocess_sigkill_at_notification_boundary_recovers_cleanly",
+   "passed": true
+  },
+  {
+   "case": "B8_aborted_initial_rev0_rolls_back_marker_keeping_storage_fresh",
+   "passed": true
+  },
+  {
+   "case": "B9_cp1_m01_retry_after_parent_fsync_failure_resyncs_ancestor",
+   "passed": true
+  },
+  {
+   "case": "B10_cp1_m02_sigkill_mid_auto_rotation_restores_prev_backup",
+   "passed": true
+  },
+  {
+   "case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing",
+   "passed": true
+  },
+  {
+   "case": "B12_cp1_r01_cold_restart_resyncs_storage_parent_before_save_ack",
+   "passed": true
+  },
+  {
+   "case": "B13_cp1_r02_contender_never_lists_unfsynced_pending_checkpoint",
+   "passed": true
+  }
+ ]
+}
