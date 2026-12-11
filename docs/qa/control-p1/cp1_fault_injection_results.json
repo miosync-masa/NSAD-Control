@@ -1,19 +1,19 @@
 {
   "suite": "Control-P1 CP1-D Persistence & Power-Loss Fault-Injection Harness",
   "backing_filesystem": "ext4(/overlay/var-lib-disk-mounts)",
-  "elapsed_seconds": 58.568,
+  "elapsed_seconds": 74.688,
   "all_passed": true,
   "volatile_power_loss_simulation": {
-    "total_persistence_syscalls_traced": 201,
-    "crash_images_evaluated": 402,
-    "crash_images_booted_and_verified": 17,
+    "total_persistence_syscalls_traced": 246,
+    "crash_images_evaluated": 492,
+    "crash_images_booted_and_verified": 19,
     "post_crash_checkpoint_restores_verified": 8,
     "committed_milestones_verified": 3
   },
   "real_kernel_tmpfs_enospc": {
     "supported": true,
     "ok": true,
-    "first_checkpoint": "normal-r000025-20261210T154313322248Z",
+    "first_checkpoint": "normal-r000025-20261211T052101889718Z",
     "enospc_status": 503
   },
   "boundary_fault_cases": [
@@ -55,6 +55,18 @@
     },
     {
       "case": "B8_aborted_initial_rev0_rolls_back_marker_keeping_storage_fresh",
+      "passed": true
+    },
+    {
+      "case": "B9_cp1_m01_retry_after_parent_fsync_failure_resyncs_ancestor",
+      "passed": true
+    },
+    {
+      "case": "B10_cp1_m02_sigkill_mid_auto_rotation_restores_prev_backup",
+      "passed": true
+    },
+    {
+      "case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing",
       "passed": true
     }
   ]

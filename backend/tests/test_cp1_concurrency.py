@@ -6,8 +6,6 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from nsad_control.app import create_app
 from nsad_control.runner import Runner
 
@@ -27,6 +25,8 @@ def _load_harness():
 def test_in_process_second_runner_on_same_storage_fails_closed_with_zero_mutation(storage):
     """I-9 & I-14: even within one process, a second Runner on the same storage root (directly or via
     symlink) enters STORAGE_LOCKED fail-closed mode and rejects all 9 mutating POSTs with 409."""
+    from fastapi.testclient import TestClient
+
     symlink_path = storage.parent / "var_alias_link"
     os.symlink(storage, symlink_path)
 

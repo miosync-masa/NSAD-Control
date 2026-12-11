@@ -210,35 +210,53 @@ def create_temp_file_durable(
         raise
 
 
-def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int = 0o700) -> list[Path]:
-    """Ensure ``target`` exists as a real directory and ``fsync`` any newly created hierarchy.
+_UNSYNCED_PARENTS_LOCK = threading.Lock()
+_UNSYNCED_PARENTS: set[str] = set()
 
-    Tracks every directory level created from the first missing ancestor down to
-    ``target``, calling ``fsync`` on each created directory and its parent so
-    that newly created parent entries (e.g. ``storage/``, ``state/``,
-    ``checkpoints/``, ``sessions/<id>/auto/``) survive power loss.
+
+def _mark_parent_dirty(parent: Path) -> None:
+    with _UNSYNCED_PARENTS_LOCK:
+        _UNSYNCED_PARENTS.add(os.path.abspath(parent))
+
+
+def _sync_dir_and_clear(directory: Path, synced_in_call: set[str] | None = None) -> None:
+    key = os.path.abspath(directory)
+    if synced_in_call is not None and key in synced_in_call:
+        return
+    fsync_dir_strict(directory)
+    with _UNSYNCED_PARENTS_LOCK:
+        _UNSYNCED_PARENTS.discard(key)
+    if synced_in_call is not None:
+        synced_in_call.add(key)
+
+
+def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int = 0o700) -> list[Path]:
+    """Ensure ``target`` exists as a real directory and ``fsync`` its ancestor chain.
+
+    * Tracks every ``mkdir`` parent as dirty until its ``fsync`` succeeds.
+    * Never early-returns without syncing when ``target`` already exists in VFS
+      (e.g. after a failed parent ``fsync`` on a prior attempt or a ``SIGKILL``
+      in an earlier process): every ancestor from ``boundary`` (and any dirty
+      ancestor above it) down to ``target`` is ``fsync``ed before returning.
     """
     resolved_target = Path(os.path.abspath(target))
-    if resolved_target.is_symlink():
-        if not resolved_target.is_dir():
-            raise PersistenceAbortedError(
-                f"directory path {target} is a broken or non-directory symlink",
-                err_no=errno.ENOTDIR,
-                filename=str(target),
-            )
-        return []
-    if resolved_target.exists():
-        if not resolved_target.is_dir():
-            raise PersistenceAbortedError(
-                f"path {target} exists and is not a directory",
-                err_no=errno.ENOTDIR,
-                filename=str(target),
-            )
-        return []
+    resolved_boundary = Path(os.path.abspath(boundary)) if boundary is not None else None
+    if resolved_target.is_symlink() and not resolved_target.is_dir():
+        raise PersistenceAbortedError(
+            f"directory path {target} is a broken or non-directory symlink",
+            err_no=errno.ENOTDIR,
+            filename=str(target),
+        )
+    if resolved_target.exists() and not resolved_target.is_dir():
+        raise PersistenceAbortedError(
+            f"path {target} exists and is not a directory",
+            err_no=errno.ENOTDIR,
+            filename=str(target),
+        )
 
     missing: list[Path] = []
     cursor = resolved_target
-    stop_at = Path(os.path.abspath(boundary)).parent if boundary is not None else None
+    stop_at = resolved_boundary.parent if resolved_boundary is not None else None
     while not cursor.exists() and not cursor.is_symlink():
         missing.append(cursor)
         parent = cursor.parent
@@ -260,19 +278,48 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
         )
 
     created: list[Path] = []
+    synced_in_call: set[str] = set()
     try:
         for level in reversed(missing):
             try:
                 os.mkdir(level, mode)
                 created.append(level)
+                if level.parent != level:
+                    _mark_parent_dirty(level.parent)
             except FileExistsError:
                 if not level.is_dir():
                     raise
-            fsync_dir_strict(level)
+            _sync_dir_and_clear(level, synced_in_call)
             if level.parent != level:
-                fsync_dir_strict(level.parent)
+                _sync_dir_and_clear(level.parent, synced_in_call)
+
+        ancestors_up = [resolved_target, *resolved_target.parents]
+        with _UNSYNCED_PARENTS_LOCK:
+            dirty_snapshot = set(_UNSYNCED_PARENTS)
+        dirty_ancestors = [anc for anc in reversed(ancestors_up) if os.path.abspath(anc) in dirty_snapshot]
+
+        chain: list[Path] = list(dirty_ancestors)
+        if resolved_boundary is not None and (
+            resolved_target == resolved_boundary or resolved_boundary in resolved_target.parents
+        ):
+            rel_levels: list[Path] = []
+            step = resolved_target
+            while True:
+                rel_levels.append(step)
+                if step == resolved_boundary or step.parent == step:
+                    break
+                step = step.parent
+            chain.extend(reversed(rel_levels))
+        else:
+            if resolved_target.parent != resolved_target:
+                chain.append(resolved_target.parent)
+            chain.append(resolved_target)
+
+        for directory in chain:
+            if directory.exists() and directory.is_dir():
+                _sync_dir_and_clear(directory, synced_in_call)
     except OSError as exc:
-        raise _to_aborted(exc, f"durable directory creation failed for {target}", target) from exc
+        raise _to_aborted(exc, f"durable directory creation/sync failed for {target}", target) from exc
     return created
 
 
@@ -430,6 +477,8 @@ def _open_and_verify_storage_dir(
         ensure_durable_dir(storage.parent, boundary=storage.parent, mode=0o755)
         try:
             os.mkdir(storage, 0o700)
+            if storage.parent != storage:
+                _mark_parent_dirty(storage.parent)
         except FileExistsError:
             if not storage.is_dir():
                 return (
@@ -438,7 +487,7 @@ def _open_and_verify_storage_dir(
                     "INVALID_STORAGE_ROOT",
                     f"保存領域パス {storage} がディレクトリとして作成できませんでした。",
                 )
-        fsync_dir_strict(storage.parent)
+        _sync_dir_and_clear(storage.parent)
 
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
     for _ in range(3):

@@ -207,3 +207,9 @@ MVP ではディレクトリ `fsync` の `OSError` を `suppress` しており�
 
 ## D-30 信頼境界と電源断耐久性検証の範囲明示（Control-P1：CP1-B / CP1-D）
 POSIX 勧告ロック（`flock`）は協調的な複数 `NSAD-Control` プロセス間の単一書き込み所有権を保証するが、ロックを取得せず直接ファイルを操作する同一 UID の非協調プロセスを事前阻止することは主張しない（`(st_dev, st_ino)` 置換検知・発番再検査・HMAC 封印・再演算ビット照合で事後 Fail Closed とする）。また `SIGKILL` 試験を電源断耐久性の証明とは扱わず、未 `fsync` のファイルデータおよびディレクトリエントリを揮発消失させる電源断クラッシュシミュレーションと実カーネル `tmpfs` 容量上限（`ENOSPC`）・実 `ext4` 上での検証を実施したうえで、物理 SSD/NVMe のハードウェア PLP／キャッシュ設定要件を [`docs/control_p1_design.md`](control_p1_design.md) に明記する。
+
+## D-31 祖先再同期バリア・自動保存退避版の非破壊復元・新所有者の起動時耐久性再確定（`66ab195` の独立受入監査 PR #15 への対応）
+`66ab195` の独立受入監査（PR #15）において、Standard／実 Optimized 双方の数値非回帰・排他制御・実カーネル `ENOSPC`・MVP 非回帰がすべて通過した一方、永続化回復境界の組み合わせで 3 件の Major（`CP1-M01`〜`CP1-M03`）が検出されたため、トランザクション・復旧プロトコルを以下のとおり強化する。
+* **祖先ディレクトリ再同期バリア（`CP1-M01` / I-10）**：`ensure_durable_dir(target, boundary)` が既存ディレクトリに対する早期 return を行っていたため、`mkdir` 直後の親ディレクトリ `fsync` に一度失敗した後の再試行で親ディレクトリが `fsync` されないまま 200 が返っていた。`mkdir` 時に親ディレクトリを未同期集合へ登録して `fsync` 成功時にのみ解除するとともに、`target` が既に VFS 上に存在する場合でも毎回 `boundary` から `target` までの全祖先チェーンをトップダウンで `fsync` する。
+* **自動保存退避版 `.prev-*` の非破壊復旧（`CP1-M02` / I-13・I-15）**：`allow_replace=True` の自動保存入れ替えで `auto/<row>` を `.{row}.prev-*` へ退避した直後に `SIGKILL` されると、次回手動保存の復元時に `remove_stale_staging` が `.staging-*` と一緒に `.{row}.prev-*` まで削除していた。`.{row}.prev-*` は決して無条件削除せず、正規名 `<row>` が不在またはメンバーハッシュ不完全で `.{row}.prev-*` が完全性を満たす場合は正規名 `<row>` へ原子的に復元改名して `fsync` する。正規名 `<row>` が完全性を満たしかつ親ディレクトリ `fsync` が確定した後にのみ旧 `.{row}.prev-*` を除去する。
+* **新所有者起動時の全階層 `fsync` 再確定（`CP1-M03` / I-10・I-14・I-15）**：`rename` 後の親ディレクトリ `fsync` 失敗で隔離された保存が、前プロセスの `SIGKILL` 後に継続稼働中の OS VFS 上で新プロセスから `fsync` 無しに一覧公開・復元されていた。健全な新所有者 `Runner` は `list_checkpoints` の構築およびリクエスト受付より前に `reconcile_storage_durability(storage)` を実行し、`storage`・`state/`・各チェックポイントの全通常ファイルとディレクトリ・`checkpoints/`・`sessions/*/auto/` をすべて `fsync` 再確定する（起動時 `fsync` が失敗した場合は `STORAGE_IO_ERROR` でフェイルクローズ停止し、未同期の一覧を公開しない）。

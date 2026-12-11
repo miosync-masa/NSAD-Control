@@ -44,15 +44,15 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from fastapi.testclient import TestClient  # noqa: E402
-
 import nsad_control.checkpoints as ck  # noqa: E402
 import nsad_control.persistence as persistence  # noqa: E402
 from nsad_control.app import create_app  # noqa: E402
 from nsad_control.session import RevisionCounter, list_checkpoints  # noqa: E402
 
 
-def _http_client(storage: Path) -> TestClient:
+def _http_client(storage: Path):
+    from fastapi.testclient import TestClient
+
     return TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000))
 
 
@@ -60,6 +60,20 @@ def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def _wait_server_ready(base_url: str, proc: subprocess.Popen | None = None, *, timeout: float = 45.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"backend subprocess exited prematurely with code {proc.returncode}")
+        try:
+            if _http_json(base_url, "/api/health", timeout=2.0)[0] == 200:
+                return
+        except Exception:
+            pass
+        time.sleep(0.05)
+    raise TimeoutError(f"backend at {base_url} did not become ready within {timeout}s")
 
 
 def _http_json(base_url: str, path: str, payload: dict | None = None, timeout: float = 20.0) -> tuple[int, Any]:
@@ -866,16 +880,11 @@ def _run_boundary_fault_matrix(work_root: Path) -> list[dict[str, Any]]:
     )
     base1 = f"http://127.0.0.1:{port1}"
     try:
-        for _ in range(80):
-            try:
-                if _http_json(base1, "/api/health")[0] == 200:
-                    break
-            except Exception:
-                time.sleep(0.05)
+        _wait_server_ready(base1, proc1, timeout=45.0)
         assert _http_json(base1, "/api/session/start", {"scenario": "checkpoint_restart"})[0] == 200
         assert _http_json(base1, "/api/session/seek", {"row": 365})[0] == 200
         code, manual = _http_json(base1, "/api/checkpoints", {})
-        assert code == 200
+        assert code == 200 and "checkpoint_id" in manual
         # Leave an unfinished .staging-* directory alongside the two committed checkpoints, then SIGKILL immediately!
         bogus_staging = st / "checkpoints" / ".checkpoint_restart-r000365-killed.staging-deadbeefcafe"
         bogus_staging.mkdir(parents=True)
@@ -897,12 +906,7 @@ def _run_boundary_fault_matrix(work_root: Path) -> list[dict[str, Any]]:
     )
     base2 = f"http://127.0.0.1:{port2}"
     try:
-        for _ in range(80):
-            try:
-                if _http_json(base2, "/api/health")[0] == 200:
-                    break
-            except Exception:
-                time.sleep(0.05)
+        _wait_server_ready(base2, proc2, timeout=45.0)
         assert not bogus_staging.exists(), "Healthy recovery failed to clean interrupted staging directory"
         code, listed = _http_json(base2, "/api/checkpoints")
         assert code == 200 and len(listed["checkpoints"]) == 2
@@ -946,6 +950,183 @@ def _run_boundary_fault_matrix(work_root: Path) -> list[dict[str, Any]]:
     assert fresh_again.healthy is True and fresh_again.describe()["status"] == "FRESH"
     assert fresh_again.next() == 0
     results.append({"case": "B8_aborted_initial_rev0_rolls_back_marker_keeping_storage_fresh", "passed": True})
+
+    # --- Case B9 (CP1-M01): Retry after failed parent fsync re-syncs ancestor before returning 200 ---
+    st = work_root / "b9_cp1_m01_retry_unsynced_ancestor"
+    with _http_client(st) as client:
+        assert client.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 25}).status_code == 200
+        ckpts_entry = st / "checkpoints"
+        assert not ckpts_entry.exists()
+
+        real_dir_fsync_p = persistence.fsync_dir_strict
+        fail_root_once = {"done": False}
+        synced_after_failure: list[Path] = []
+
+        def inject_first_root_eio(path: Path) -> None:
+            resolved = Path(os.path.abspath(path))
+            if resolved == Path(os.path.abspath(st)) and ckpts_entry.exists() and not fail_root_once["done"]:
+                fail_root_once["done"] = True
+                raise OSError(errno.EIO, "injected one-shot parent fsync EIO after mkdir(checkpoints)")
+            real_dir_fsync_p(path)
+            if fail_root_once["done"]:
+                synced_after_failure.append(resolved)
+
+        persistence.fsync_dir_strict = inject_first_root_eio
+        ck.fsync_dir_strict = inject_first_root_eio
+        try:
+            first_try = client.post("/api/checkpoints", json={})
+            assert first_try.status_code == 503
+            assert fail_root_once["done"] is True
+            assert ckpts_entry.is_dir() and list(ckpts_entry.iterdir()) == []
+
+            retry_resp = client.post("/api/checkpoints", json={})
+            assert retry_resp.status_code == 200, retry_resp.text
+            saved_id = retry_resp.json()["checkpoint_id"]
+        finally:
+            persistence.fsync_dir_strict = real_dir_fsync_p
+            ck.fsync_dir_strict = real_dir_fsync_p
+
+        assert Path(os.path.abspath(st)) in synced_after_failure, "retry returned 200 without fsyncing parent storage!"
+        assert Path(os.path.abspath(ckpts_entry)) in synced_after_failure
+
+    with _http_client(st) as reopened:
+        assert [c["checkpoint_id"] for c in reopened.get("/api/checkpoints").json()["checkpoints"]] == [saved_id]
+        assert reopened.post(f"/api/checkpoints/{saved_id}/restore").status_code == 200
+    results.append({"case": "B9_cp1_m01_retry_after_parent_fsync_failure_resyncs_ancestor", "passed": True})
+
+    # --- Case B10 (CP1-M02): SIGKILL mid-auto-rotation restores committed .prev-* backup on recovery ---
+    st = work_root / "b10_cp1_m02_interrupted_auto_rotation"
+    m02_worker = """
+import os, signal, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+from nsad_control.app import create_app
+
+storage = Path(sys.argv[2])
+with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as c:
+    assert c.post("/api/session/start", json={"scenario": "checkpoint_restart"}).status_code == 200
+    assert c.post("/api/session/seek", json={"row": 210}).status_code == 200
+    assert c.post("/api/checkpoints", json={}).status_code == 200
+    assert c.post("/api/session/seek", json={"row": 180}).status_code == 200
+
+    real_rename = os.rename
+    def kill_after_backup_rename(src, dst, *a, **kw):
+        real_rename(src, dst, *a, **kw)
+        if Path(src).name == "00000200" and ".00000200.prev-" in Path(dst).name:
+            os.kill(os.getpid(), signal.SIGKILL)
+    os.rename = kill_after_backup_rename
+    c.post("/api/session/seek", json={"row": 210})
+"""
+    proc_m02 = subprocess.run(
+        [sys.executable, "-c", m02_worker, str(BACKEND_DIR), str(st)],
+        capture_output=True,
+        text=True,
+        timeout=90,
+        check=False,
+    )
+    assert proc_m02.returncode == -signal.SIGKILL
+    sess_dirs = list((st / "sessions").iterdir())
+    assert len(sess_dirs) == 1
+    auto_root = sess_dirs[0] / "auto"
+    assert not (auto_root / "00000200").exists()
+    assert len(list(auto_root.glob(".00000200.prev-*"))) == 1
+    assert len(list(auto_root.glob(".00000200.staging-*"))) == 1
+
+    with _http_client(st) as rec_client:
+        manual_ckpts = rec_client.get("/api/checkpoints").json()["checkpoints"]
+        assert len(manual_ckpts) == 1
+        rest = rec_client.post(f"/api/checkpoints/{manual_ckpts[0]['checkpoint_id']}/restore")
+        assert rest.status_code == 200 and rest.json()["session"]["head"] == 210
+        assert (auto_root / "00000200" / "manifest.json").is_file(), "committed auto/00000200 was lost!"
+        assert list(auto_root.glob(".00000200.prev-*")) == []
+        assert list(auto_root.glob(".00000200.staging-*")) == []
+    results.append({"case": "B10_cp1_m02_sigkill_mid_auto_rotation_restores_prev_backup", "passed": True})
+
+    # --- Case B11 (CP1-M03): Post-rename indeterminate + SIGKILLwithholds on EIO and fsyncs before listing ---
+    st = work_root / "b11_cp1_m03_indeterminate_sigkill_reconcile"
+    m03_worker = """
+import errno, os, signal, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+import nsad_control.checkpoints as ck
+from nsad_control.app import create_app
+
+storage = Path(sys.argv[2])
+with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as c:
+    assert c.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+    assert c.post("/api/session/seek", json={"row": 35}).status_code == 200
+    ckpts = storage / "checkpoints"
+    real_dir_fsync = ck.fsync_dir_strict
+
+    def fail_post_rename(path: Path) -> None:
+        if Path(os.path.abspath(path)) == Path(os.path.abspath(ckpts)) and ckpts.is_dir():
+            if any(not p.name.startswith(".") for p in ckpts.iterdir()):
+                raise OSError(errno.EIO, "injected post-rename checkpoints dir fsync EIO")
+        real_dir_fsync(path)
+
+    ck.fsync_dir_strict = fail_post_rename
+    resp = c.post("/api/checkpoints", json={})
+    assert resp.status_code == 409
+    assert c.get("/api/checkpoints").json()["checkpoints"] == []
+    os.kill(os.getpid(), signal.SIGKILL)
+"""
+    proc_m03 = subprocess.run(
+        [sys.executable, "-c", m03_worker, str(BACKEND_DIR), str(st)],
+        capture_output=True,
+        text=True,
+        timeout=90,
+        check=False,
+    )
+    assert proc_m03.returncode == -signal.SIGKILL
+
+    # Sub-case (a): if checkpoints/ fsync STILL fails on new owner startup, Runner must latch STORAGE_IO_ERROR
+    # and withhold ALL unconfirmed checkpoints (GET /api/checkpoints == [])!
+    real_dir_fsync_p = persistence.fsync_dir_strict
+    real_dir_fsync_ck = ck.fsync_dir_strict
+
+    def persistent_ckpts_eio(path: Path) -> None:
+        if Path(os.path.abspath(path)) == Path(os.path.abspath(st / "checkpoints")):
+            raise OSError(errno.EIO, "persistent startup checkpoints fsync EIO")
+        real_dir_fsync_p(path)
+
+    persistence.fsync_dir_strict = persistent_ckpts_eio
+    ck.fsync_dir_strict = persistent_ckpts_eio
+    try:
+        with _http_client(st) as failing_boot:
+            sys_info = failing_boot.get("/api/system").json()["revision_state"]
+            assert sys_info["healthy"] is False and sys_info["status"] == "STORAGE_IO_ERROR"
+            assert failing_boot.get("/api/checkpoints").json()["checkpoints"] == []
+    finally:
+        persistence.fsync_dir_strict = real_dir_fsync_p
+        ck.fsync_dir_strict = real_dir_fsync_ck
+
+    # Sub-case (b): when fsync succeeds on new owner startup, checkpoints/ and checkpoint dir are fsynced
+    # BEFORE listing, and restore succeeds with HTTP 200!
+    startup_fsynced: list[str] = []
+
+    def trace_startup_fsync(path: Path) -> None:
+        real_dir_fsync_p(path)
+        with_rel = os.path.relpath(os.path.abspath(path), os.path.abspath(st))
+        startup_fsynced.append(with_rel)
+
+    persistence.fsync_dir_strict = trace_startup_fsync
+    ck.fsync_dir_strict = trace_startup_fsync
+    try:
+        with _http_client(st) as healthy_boot:
+            listed = healthy_boot.get("/api/checkpoints").json()["checkpoints"]
+            assert len(listed) == 1
+            ckpt_id = listed[0]["checkpoint_id"]
+            assert "." in startup_fsynced
+            assert "checkpoints" in startup_fsynced
+            assert f"checkpoints/{ckpt_id}" in startup_fsynced
+            assert healthy_boot.post(f"/api/checkpoints/{ckpt_id}/restore").status_code == 200
+    finally:
+        persistence.fsync_dir_strict = real_dir_fsync_p
+        ck.fsync_dir_strict = real_dir_fsync_ck
+    results.append({"case": "B11_cp1_m03_post_rename_sigkill_reconciles_fsync_before_listing", "passed": True})
 
     return results
 

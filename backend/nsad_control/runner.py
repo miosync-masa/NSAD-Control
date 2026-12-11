@@ -9,7 +9,6 @@ skipped or processed twice because of it.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import os
 import time
 import uuid
@@ -24,7 +23,7 @@ from typing import Any
 import numpy as np
 
 from . import __version__
-from .checkpoints import ensure_seal_key, remove_stale_staging
+from .checkpoints import ensure_seal_key, reconcile_storage_durability, remove_stale_staging
 from .observer import ENGINES
 from .persistence import (
     PersistenceAbortedError,
@@ -53,6 +52,7 @@ class Runner:
         self.storage = storage
         self.session: Session | None = None
         self.seal_key_replaced: str | None = None
+        startup_sync_failed = False
         # Control-P1 (I-9 / I-14): acquire the zero-file directory-inode flock
         # BEFORE inspecting revision.json or performing startup maintenance so
         # there is zero TOCTOU between health checks and writes, and zero disk
@@ -60,6 +60,7 @@ class Runner:
         try:
             self.lease = StorageLease.acquire_owner(storage, create_if_missing=True)
         except PersistenceAbortedError as exc:
+            startup_sync_failed = True
             self.lease = StorageLease(
                 storage=storage,
                 owned=False,
@@ -76,22 +77,29 @@ class Runner:
                     self.lease.reason or f"保存領域 {storage} の排他所有権を取得できなかったため停止しました。",
                 )
             )
+            if self.lease.status == "INVALID_STORAGE_ROOT":
+                startup_sync_failed = True
         else:
             self.revisions = RevisionCounter(storage)
-            if self.revisions.healthy and self.revisions.cleanup_temporaries():
+            if self.revisions.healthy:
                 try:
-                    ensure_durable_dir(storage, boundary=storage, mode=0o700)
-                    remove_stale_staging(storage / "checkpoints")
-                    _, self.seal_key_replaced = ensure_seal_key(storage)
+                    if self.revisions.cleanup_temporaries():
+                        reconcile_storage_durability(storage)
+                        _, self.seal_key_replaced = ensure_seal_key(storage)
+                    else:
+                        self.lease.release_for_readonly_stop(self.revisions.describe().get("reason"))
                 except PersistenceIndeterminateError as exc:
                     self.revisions.latch_error(exc)
-                except (PersistenceAbortedError, RevisionStateError) as exc:
+                    self.lease.mark_indeterminate(exc.reason)
+                    startup_sync_failed = True
+                except (PersistenceAbortedError, RevisionStateError, OSError) as exc:
                     err = exc if isinstance(exc, RevisionStateError) else RevisionStateError(
                         "STORAGE_IO_ERROR",
                         f"起動時の保存領域永続化準備に失敗したため安全停止しました（{type(exc).__name__}: {exc}）。",
                     )
                     self.revisions.latch_error(err)
                     self.lease.release_for_readonly_stop(err.reason)
+                    startup_sync_failed = True
             else:
                 # Permanently read-only stop mode: never writes to storage; release
                 # the directory FD while keeping the fail-closed error latched.
@@ -114,7 +122,7 @@ class Runner:
         self._rate_window: deque[tuple[float, int]] = deque(maxlen=64)
         self._summary_time = 0.0
         self._task: asyncio.Task | None = None
-        self.checkpoints = list_checkpoints(storage)
+        self.checkpoints = [] if startup_sync_failed else list_checkpoints(storage)
         self._checkpoint_events = 0
         #: Session view published at the end of every locked mutation, so that a
         #: reader never sees a position in the middle of a command.
@@ -196,8 +204,7 @@ class Runner:
             raise
         ensure_durable_dir(session.session_dir, boundary=self.storage)
         if (session.session_dir / "auto").is_dir():
-            with contextlib.suppress(OSError):
-                remove_stale_staging(session.session_dir / "auto")
+            remove_stale_staging(session.session_dir / "auto")
         self.playing = False
         self.session = session
         self._clear_measurements()

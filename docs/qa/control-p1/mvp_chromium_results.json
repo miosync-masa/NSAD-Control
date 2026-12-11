@@ -1,5 +1,5 @@
 {
-  "browser": "Chrome/158.0.8127.36",
+  "browser": "Chrome/159.0.8154.6",
   "route": "Standard",
   "seven_scenarios_chromium": {
     "scenario_count": 7,
@@ -272,7 +272,7 @@
             "接続断"
           ],
           "header": null,
-          "stale": "接続断 — 表示は履歴（最終受信 row 1800 · 返却 2026-12-10 15:59:22Z）。現在の設備状態ではありません",
+          "stale": "接続断 — 表示は履歴（最終受信 row 1800 · 返却 2026-12-11 05:37:36Z）。現在の設備状態ではありません",
           "history_panels": 7,
           "wave": [
             "70.80",
@@ -286,13 +286,13 @@
         }
       }
     },
-    "stage2_verified_rows": 6,
-    "uncaught_browser_errors": []
+    "stage2_retrospective_rows_verified": 6,
+    "page_errors": []
   },
-  "storage_locked_stop_ui": {
-    "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/nsad_cp1_chrome_9ysbrtq4/var_stop は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+  "storage_locked_stop_screen": {
+    "banner": "復旧停止（STORAGE_LOCKED）— 保存領域 /tmp/cp1_chromium_full_j169gnnc/var_main は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
     "role": "alert",
-    "integrity": "保存領域 /tmp/nsad_cp1_chrome_9ysbrtq4/var_stop は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
+    "integrity": "保存領域 /tmp/cp1_chromium_full_j169gnnc/var_main は既に別プロセスが排他ロックを保持しているため、保存領域を変更せず安全停止しました（STORAGE_LOCKED）。",
     "locked": [
       [
         "シナリオ選択",
@@ -356,9 +356,9 @@
       true
     ],
     "outbound_posts": 0,
-    "browser": "Chrome/158.0.8127.36"
+    "browser": "Chrome/159.0.8154.6"
   },
-  "missing_revision_stop_ui": {
+  "missing_revision_stop_screen": {
     "banner": "復旧停止（MISSING）— 使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
     "role": "alert",
     "integrity": "使用済みの保存領域で発番記録 state/revision.json が欠損しているため復旧できません（未保存リビジョンとの衝突を防ぐため時刻からの発番は行いません）。既存の保存物は保護され、操作は受け付けません。",
@@ -425,6 +425,6 @@
       true
     ],
     "outbound_posts": 0,
-    "browser": "Chrome/158.0.8127.36"
+    "browser": "Chrome/159.0.8154.6"
   }
 }

@@ -4,10 +4,9 @@ from __future__ import annotations
 import errno
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
-
-import pytest
 
 import nsad_control.checkpoints as ck
 import nsad_control.persistence as persistence
@@ -49,6 +48,90 @@ def test_ensure_durable_dir_fsyncs_every_newly_created_ancestor_level(tmp_path, 
     for level in created:
         assert level in fsynced
         assert level.parent in fsynced
+
+
+def test_cp1_m01_retry_after_failed_parent_fsync_resyncs_ancestor_before_success(tmp_path, monkeypatch):
+    """CP1-M01 / I-10: if parent fsync fails after mkdir(child), a retry when child already exists
+    in VFS must still fsync the parent directory before returning."""
+    import pytest
+
+    boundary = tmp_path / "var"
+    persistence.ensure_durable_dir(boundary, boundary=boundary)
+    child = boundary / "checkpoints"
+    real_fsync_dir = persistence.fsync_dir_strict
+    failed_once = {"done": False}
+    post_fail_fsyncs: list[Path] = []
+
+    def fail_parent_once(path: Path) -> None:
+        resolved = Path(os.path.abspath(path))
+        if resolved == Path(os.path.abspath(boundary)) and child.exists() and not failed_once["done"]:
+            failed_once["done"] = True
+            raise OSError(errno.EIO, "simulated parent directory fsync EIO")
+        real_fsync_dir(path)
+        if failed_once["done"]:
+            post_fail_fsyncs.append(resolved)
+
+    monkeypatch.setattr(persistence, "fsync_dir_strict", fail_parent_once)
+    with pytest.raises(persistence.PersistenceAbortedError):
+        persistence.ensure_durable_dir(child, boundary=boundary)
+    assert child.is_dir()
+
+    # Retry when child already exists MUST fsync both boundary (parent) and child!
+    persistence.ensure_durable_dir(child, boundary=boundary)
+    assert Path(os.path.abspath(boundary)) in post_fail_fsyncs
+    assert Path(os.path.abspath(child)) in post_fail_fsyncs
+
+
+def test_cp1_m02_remove_stale_staging_restores_intact_prev_backup_when_canonical_missing(storage):
+    """CP1-M02 / I-13 / I-15: interrupted auto-checkpoint rotation leaving .00000200.prev-<id> and
+    .00000200.staging-<id> must restore the committed .prev-* backup instead of deleting it."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as client:
+        assert client.post("/api/session/start", json={"scenario": "checkpoint_restart"}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 210}).status_code == 200
+        saved = client.post("/api/checkpoints", json={}).json()
+        auto_dir = client.app.state.runner.session.session_dir / "auto"
+        target = auto_dir / "00000200"
+        manifest_bytes = (target / "manifest.json").read_bytes()
+
+        backup = auto_dir / ".00000200.prev-interrupted01"
+        staging = auto_dir / ".00000200.staging-interrupted01"
+        os.rename(target, backup)
+        staging.mkdir()
+        (staging / "partial.tmp").write_bytes(b"incomplete")
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as rec:
+        assert (target / "manifest.json").read_bytes() == manifest_bytes
+        assert not backup.exists()
+        assert not staging.exists()
+        assert rec.post(f"/api/checkpoints/{saved['checkpoint_id']}/restore").status_code == 200
+        assert (target / "manifest.json").read_bytes() == manifest_bytes
+
+
+def test_cp1_m03_startup_withholds_checkpoints_when_durability_reconciliation_fails(storage, monkeypatch):
+    """CP1-M03 / I-10 / I-14 / I-15: a new process booting over storage must fsync checkpoints/ before
+    listing; if that fsync fails, Runner fails closed (STORAGE_IO_ERROR) and lists zero checkpoints."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as client:
+        assert client.post("/api/session/start", json={"scenario": "normal"}).status_code == 200
+        assert client.post("/api/session/seek", json={"row": 20}).status_code == 200
+        assert client.post("/api/checkpoints", json={}).status_code == 200
+
+    real_fsync_dir = persistence.fsync_dir_strict
+
+    def fail_ckpts_fsync(path: Path) -> None:
+        if Path(os.path.abspath(path)) == Path(os.path.abspath(storage / "checkpoints")):
+            raise OSError(errno.EIO, "persistent startup checkpoints fsync EIO")
+        real_fsync_dir(path)
+
+    monkeypatch.setattr(persistence, "fsync_dir_strict", fail_ckpts_fsync)
+    monkeypatch.setattr(ck, "fsync_dir_strict", fail_ckpts_fsync)
+    with TestClient(create_app(storage), base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50000)) as blocked:
+        rev_state = blocked.get("/api/system").json()["revision_state"]
+        assert rev_state["healthy"] is False and rev_state["status"] == "STORAGE_IO_ERROR"
+        assert blocked.get("/api/checkpoints").json()["checkpoints"] == []
 
 
 def test_directory_fsync_failure_is_never_suppressed(storage, monkeypatch):
@@ -130,11 +213,13 @@ def test_full_cp1_fault_injection_and_volatile_power_loss_harness():
     assert report["all_passed"] is True
     assert report["volatile_power_loss_simulation"]["crash_images_evaluated"] >= 40
     assert report["volatile_power_loss_simulation"]["crash_images_booted_and_verified"] >= 10
-    assert len(report["boundary_fault_cases"]) == 10
+    assert len(report["boundary_fault_cases"]) == 13
 
 
 def test_short_write_raises_persistence_aborted_error(tmp_path, monkeypatch):
     """Short write (os.write returning 0) is immediately detected as PersistenceAbortedError."""
+    import pytest
+
     monkeypatch.setattr("os.write", lambda _fd, _buf: 0)
     with pytest.raises(persistence.PersistenceAbortedError, match="short write"):
         persistence.create_temp_file_durable(tmp_path, ".probe-", b"0123456789")
@@ -143,6 +228,8 @@ def test_short_write_raises_persistence_aborted_error(tmp_path, monkeypatch):
 
 def test_revision_counter_does_not_advance_memory_on_persist_failure(storage, monkeypatch):
     """I-11: RevisionCounter.value must remain unchanged when _persist fails before os.replace."""
+    import pytest
+
     counter = RevisionCounter(storage)
     assert counter.next() == 0
     monkeypatch.setattr(

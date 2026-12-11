@@ -114,6 +114,44 @@ def is_staging_name(name: str) -> bool:
     return name.startswith(".")
 
 
+def _parse_prev_backup_target(name: str) -> str | None:
+    """Return ``<target>`` for a rotation backup directory ``.<target>.prev-<id>``, else ``None``."""
+    if not name.startswith(".") or ".prev-" not in name:
+        return None
+    target, _, suffix = name[1:].rpartition(".prev-")
+    if not target or target.startswith(".") or not suffix:
+        return None
+    return target
+
+
+def _is_intact_checkpoint_dir(directory: Path, *, expected_name: str) -> bool:
+    """True iff ``directory`` has a valid manifest and all required members match size and SHA-256."""
+    if not directory.is_dir() or directory.is_symlink():
+        return False
+    try:
+        manifest = read_manifest(directory)
+        if not isinstance(manifest, dict):
+            return False
+        required = SESSION_FILES if manifest.get("kind") in ("manual", "scripted") else HOST_FILES
+        validate_manifest(manifest, required_files=required, name=expected_name)
+        verify_members(directory, manifest["files"], required)
+        return True
+    except (CheckpointRejected, OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _sync_dir_tree_files(directory: Path) -> None:
+    """Fsync all regular files and real subdirectories inside ``directory``, then ``directory`` itself."""
+    for child in list(directory.iterdir()):
+        if child.is_symlink():
+            continue
+        if child.is_file():
+            _fsync_file(child)
+        elif child.is_dir():
+            _sync_dir_tree_files(child)
+    _fsync_dir(directory)
+
+
 @contextlib.contextmanager
 def transaction(
     final: Path,
@@ -123,18 +161,23 @@ def transaction(
 ) -> Iterator[Path]:
     """Yield a staging directory that becomes ``final`` only after durable fsync.
 
-    * All ancestor directories created up to ``boundary`` are ``fsync``ed.
+    * All ancestor directories from ``boundary`` down to ``final.parent`` are ``fsync``ed.
     * Every member file in ``staging`` and ``staging`` itself are ``fsync``ed
       BEFORE ``rename`` so any crash converges to either absent or complete.
+    * When ``allow_replace=True``, existing ``final`` is rotated to ``.<name>.prev-<id>``
+      only right before ``rename(staging, final)`` and is deleted ONLY after the new
+      ``final`` and ``final.parent`` are durably ``fsync``ed.
     * Pre-``rename`` failures remove ``staging`` and raise
       :class:`PersistenceAbortedError` (leaving any existing ``final`` intact).
     * Post-``rename`` parent-directory ``fsync`` failures quarantine ``final``
       from runtime publication, latch ``PERSISTENCE_INDETERMINATE``, and raise
       :class:`PersistenceIndeterminateError` (never reporting save success).
     """
-    if not allow_replace and (final.exists() or final.is_symlink()):
-        raise FileExistsError(f"{final.name} already exists")
     ensure_durable_dir(final.parent, boundary=boundary)
+    if allow_replace:
+        reconcile_checkpoint_root(final.parent, sync_existing=False)
+    elif final.exists() or final.is_symlink():
+        raise FileExistsError(f"{final.name} already exists")
     staging = final.parent / f".{final.name}.staging-{uuid.uuid4().hex[:12]}"
     try:
         os.mkdir(staging, 0o700)
@@ -173,6 +216,7 @@ def transaction(
             except OSError as exc:
                 with contextlib.suppress(OSError):
                     os.rename(backup, final)
+                    _fsync_dir(final.parent)
                 raise PersistenceAbortedError(
                     f"failed to publish {final.name} ({type(exc).__name__}: {exc})",
                     err_no=exc.errno,
@@ -215,21 +259,101 @@ def transaction(
         raise
 
 
-def remove_stale_staging(root: Path) -> int:
-    """Remove unfinished ``.staging-*`` and ``.prev-*`` directories and fsync ``root``."""
-    removed = 0
-    if root.is_dir() and not root.is_symlink():
-        for path in list(root.iterdir()):
-            if is_staging_name(path.name) and (".staging-" in path.name or ".prev-" in path.name):
-                if path.is_dir() and not path.is_symlink():
-                    shutil.rmtree(path, ignore_errors=True)
+def reconcile_checkpoint_root(root: Path, *, sync_existing: bool = False) -> int:
+    """Clean unfinished ``.staging-*``, safely recover or retire ``.prev-*`` rotation backups,
+    and optionally ``fsync`` all published checkpoints and ``root`` (CP1-M02 / CP1-M03).
+    """
+    if not root.is_dir() or root.is_symlink():
+        return 0
+    changed = 0
+    for path in list(root.iterdir()):
+        if is_staging_name(path.name) and ".staging-" in path.name:
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                with contextlib.suppress(OSError):
+                    path.unlink()
+            changed += 1
+
+    backups_by_target: dict[str, list[Path]] = {}
+    for path in list(root.iterdir()):
+        target_name = _parse_prev_backup_target(path.name)
+        if target_name is not None:
+            backups_by_target.setdefault(target_name, []).append(path)
+
+    for target_name, backups in sorted(backups_by_target.items()):
+        final = root / target_name
+        if _is_intact_checkpoint_dir(final, expected_name=target_name):
+            # New final is complete: confirm its durability on disk BEFORE removing old backups.
+            _sync_dir_tree_files(final)
+            _fsync_dir(root)
+            for backup in backups:
+                if backup.is_dir() and not backup.is_symlink():
+                    shutil.rmtree(backup, ignore_errors=True)
                 else:
                     with contextlib.suppress(OSError):
-                        path.unlink()
-                removed += 1
-        if removed > 0:
+                        backup.unlink()
+                changed += 1
             _fsync_dir(root)
-    return removed
+        else:
+            intact_backup = next(
+                (b for b in sorted(backups) if _is_intact_checkpoint_dir(b, expected_name=target_name)),
+                None,
+            )
+            if intact_backup is not None:
+                if final.exists() or final.is_symlink():
+                    if final.is_dir() and not final.is_symlink():
+                        shutil.rmtree(final, ignore_errors=True)
+                    else:
+                        final.unlink(missing_ok=True)
+                os.rename(intact_backup, final)
+                _sync_dir_tree_files(final)
+                _fsync_dir(root)
+                changed += 1
+                for extra in backups:
+                    if extra != intact_backup and (extra.exists() or extra.is_symlink()):
+                        if extra.is_dir() and not extra.is_symlink():
+                            shutil.rmtree(extra, ignore_errors=True)
+                        else:
+                            with contextlib.suppress(OSError):
+                                extra.unlink()
+                        changed += 1
+                _fsync_dir(root)
+
+    if sync_existing:
+        for entry in list(root.iterdir()):
+            if entry.is_dir() and not entry.is_symlink() and not is_staging_name(entry.name):
+                _sync_dir_tree_files(entry)
+        _fsync_dir(root)
+    elif changed > 0:
+        _fsync_dir(root)
+    return changed
+
+
+def remove_stale_staging(root: Path) -> int:
+    """Remove unfinished ``.staging-*`` directories and safely reconcile any ``.prev-*`` backups."""
+    return reconcile_checkpoint_root(root, sync_existing=False)
+
+
+def reconcile_storage_durability(storage: Path) -> None:
+    """Re-establish durable publication across ``storage`` before a new owner lists checkpoints."""
+    ensure_durable_dir(storage, boundary=storage, mode=0o700)
+    state_dir = storage / "state"
+    if state_dir.is_dir() and not state_dir.is_symlink():
+        _sync_dir_tree_files(state_dir)
+    checkpoints_dir = storage / "checkpoints"
+    if checkpoints_dir.is_dir() and not checkpoints_dir.is_symlink():
+        reconcile_checkpoint_root(checkpoints_dir, sync_existing=True)
+    sessions_dir = storage / "sessions"
+    if sessions_dir.is_dir() and not sessions_dir.is_symlink():
+        for session_dir in list(sessions_dir.iterdir()):
+            if session_dir.is_dir() and not session_dir.is_symlink():
+                auto_dir = session_dir / "auto"
+                if auto_dir.is_dir() and not auto_dir.is_symlink():
+                    reconcile_checkpoint_root(auto_dir, sync_existing=True)
+                _fsync_dir(session_dir)
+        _fsync_dir(sessions_dir)
+    _fsync_dir(storage)
 
 
 # ------------------------------------------------------------------- manifest
