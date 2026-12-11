@@ -150,10 +150,12 @@ stateDiagram-v2
         Ready --> Staging : begin tx (verify (st_dev, st_ino), ensure_durable_dir)
         Staging --> Ready : pre-rename I/O fault -> ABORTED\n(cleanup staging, prior saves & rev untouched)
         Staging --> RenamedVFS : files fsynced + staging dir fsynced -> atomic rename/replace
-        RenamedVFS --> Ready : parent dir fsync OK -> COMMITTED\n(update memory rev / publish checkpoint)
+        RenamedVFS --> Ready : parent dir fsync OK -> COMMITTED\n(revision / seal / auto)
+        RenamedVFS --> CatalogDurable : public save parent and catalog fsync OK
+        CatalogDurable --> Ready : atomic checkpoint-list replacement -> publish
     }
 
-    ActiveOwner --> StopIndeterminate : post-rename parent dir fsync error -> INDETERMINATE\n(PERSISTENCE_INDETERMINATE, unconfirmed save hidden, all POST -> 409)
+    ActiveOwner --> StopIndeterminate : post-rename durability or publication error -> INDETERMINATE\n(PERSISTENCE_INDETERMINATE, unconfirmed save hidden, all POST -> 409)
     ActiveOwner --> StopOwnershipLost : storage dir (st_dev, st_ino) replaced externally\n(OWNERSHIP_LOST, all POST -> 409)
     ActiveOwner --> Released : stop() / close() / execv handoff / SIGKILL (kernel FD close)
 ```
@@ -171,12 +173,13 @@ stateDiagram-v2
 #### I-9（Single Writer — 単一書き込み所有権）
 任意の時点において、同一保存領域（シンボリックリンク・相対パス・末尾スラッシュ等を解決した同一カーネルディレクトリ inode `(st_dev, st_ino)`）に対し書き込み所有リース（ディレクトリ FD 上の `flock(LOCK_EX)`）を保持するプロセスは**最大 1 つ**である。
 - 起動時健全性検査・起動メンテナンス（一時ファイル／ステージング掃除・封印鍵準備）・発番・保存・復元はすべて当該排他リースの保持下で実行される（検査から書き込みまでの TOCTOU を排除）。
+- 設定パスと同期対象の実体パスは、所有リースのディレクトリ FD と同一の inode を指す。別名で起動した場合も、実体の親を同期し、各変更前に設定パスと実体の両方を照合する。
 - 排他取得に失敗したプロセス（`STORAGE_LOCKED`）は保存領域内のいかなるファイル・ディレクトリも作成・変更・削除しない。
 
 #### I-10（Durable Publication — 永続化確定後の公開）
 いかなる永続化対象（手動保存・台本保存・自動保存・発番記録・封印鍵）も、① `storage.parent`（保存領域ルートの親エントリ）および `boundary`（保存領域ルート）から対象ディレクトリまでの全祖先ディレクトリの `fsync`（前回中断や前プロセス急死でディレクトリが既に VFS に存在する場合の再試行・引き継ぎを含む）、② 全メンバーファイルの全量書込検証とファイル `fsync`、③ ステージングディレクトリの `fsync`、④ 原子的な `rename` / `replace` / `link`、⑤ 公開先親ディレクトリの `fsync`、および（公開チェックポイントの場合は）⑥ 確定公開台帳 `state/published-checkpoints.json` の原子的更新と `state/` ディレクトリ `fsync` の**すべてが成功した後**でなければ、いかなるプロセス（所有者および `STORAGE_LOCKED` 等の非所有読取プロセスを含む）からも確定状態として外部へ公開してはならない。
 - ④ の成立前に失敗したトランザクションは **未完了（`ABORTED`）** とし、ステージングを除去して確定公開しない。`storage.parent` を含む祖先ディレクトリの `fsync` が失敗した後の同一プロセス再試行または別プロセス引き継ぎでも、当該祖先の `fsync` が確認されるまで発番・保存成功（HTTP 200）を返さない。
-- ④ の成立後に ⑤（親ディレクトリ `fsync`）または ⑥（確定公開台帳更新）が失敗したトランザクションは **結果不確定（`INDETERMINATE`）** として明示的に区別し、HTTP 200（保存成功）や `checkpoint_saved` ログを返さず、所有者・非所有プロセスのいずれの公開チェックポイント一覧（`GET /api/checkpoints`・`status.checkpoints`）にも掲載しない。プロセス終了後に新たな所有者が引き継いだ場合も、`storage.parent`・公開親・該当保存すべての `fsync` 再確定と確定公開台帳の更新が完了する前には一覧公開・復元許可を行わない。
+- ④ の成立後に ⑤（親ディレクトリ `fsync`）または ⑥（確定公開台帳更新）が失敗したトランザクションは **結果不確定（`INDETERMINATE`）** として明示的に区別し、HTTP 200（保存成功）や `checkpoint_saved` ログを返さず、所有者・非所有プロセスのいずれの公開チェックポイント一覧（`GET /api/checkpoints`・`status.checkpoints`）にも掲載しない。台帳と `state/` の同期後、所有者が `state/checkpoint-list.json` を原子的に切り替える。全プロセスの一覧と復元受理は、同期済み台帳に基づくこの公開スナップショットを参照する。スナップショット切替前に停止した場合は前回の公開状態が維持される。
 
 #### I-11（Revision Uniqueness — クラッシュ・並行起動をまたぐ発番の一意性）
 発行されたリビジョン番号 $r$ は、プロセス急死（`SIGKILL`）・未 `fsync` 書き込みの揮発消失を伴う電源断クラッシュ・再起動・複数プロセス並行起動をまたいでも再使用されない。
@@ -205,6 +208,6 @@ stateDiagram-v2
 
 #### I-15（Recovery Consistency — 復旧後の全体整合）
 任意の障害注入点・`SIGKILL`・電源断クラッシュ・所有権引き継ぎ（`os.execv` 再起動を含む）の後に新たに排他所有権を取得して健全起動したプロセスにおいて：
-1. 公開一覧構築およびリクエスト受付より前に、未完了ステージング（`.staging-*`）および一時ファイルの除去、中断された自動保存退避版（`.prev-*`）の正規名への非破壊復元、ならびに `storage.parent`（および同一マウント上位祖先）・`storage`・`state/`・`checkpoints/`・`sessions/*/auto/` 全階層の `fsync` 再確定と `state/published-checkpoints.json` の更新が完了し、耐久性が確認された保存物のみが公開される。
+1. 公開一覧構築およびリクエスト受付より前に、未完了ステージング（`.staging-*`）および一時ファイルの除去、中断された自動保存退避版（`.prev-*`）の正規名への非破壊復元、ならびに `storage.parent`（および同一マウント上位祖先）・`storage`・`state/`・`checkpoints/`・`sessions/*/auto/` 全階層の `fsync` 再確定と `state/published-checkpoints.json` の確定後、`state/checkpoint-list.json` を再構築する。旧版の保存領域やスナップショットの消失も同じ手順で復旧する。
 2. 確定済みチェックポイントからの復元後、`host` 内部状態・`records` タイムライン・`control_log`・公開スナップショット（`GET /api/session` / WebSocket `status`）は I-1〜I-8 をすべて満たして一致する。
 3. 旧プロセスまたは旧リビジョンを参照する WebSocket クライアントは `keep_until = 0, control_keep_until = 0` で全件再同期され、旧リビジョン指定の変更操作はすべて HTTP 409 で拒否される。

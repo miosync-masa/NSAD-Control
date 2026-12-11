@@ -80,6 +80,7 @@ class Runner:
             if self.lease.status == "INVALID_STORAGE_ROOT":
                 startup_sync_failed = True
         else:
+            storage = self.storage = Path(self.lease.canonical_path)
             self.revisions = RevisionCounter(storage)
             if self.revisions.healthy:
                 try:

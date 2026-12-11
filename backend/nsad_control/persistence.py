@@ -83,33 +83,6 @@ class PersistenceIndeterminateError(RevisionStateError):
         self.cause = cause
 
 
-# Runtime registry of checkpoint/target paths whose post-rename directory fsync
-# failed in this OS process.  Excluded from live publication so an unconfirmed
-# directory entry is never advertised as a durable checkpoint.
-_INDETERMINATE_LOCK = threading.Lock()
-_INDETERMINATE_PATHS: set[tuple[int, int] | str] = set()
-
-
-def mark_indeterminate_path(path: Path) -> None:
-    with _INDETERMINATE_LOCK:
-        _INDETERMINATE_PATHS.add(os.path.realpath(path))
-        with contextlib.suppress(OSError):
-            st = os.lstat(path)
-            _INDETERMINATE_PATHS.add((st.st_dev, st.st_ino))
-
-
-def is_indeterminate_path(path: Path) -> bool:
-    with _INDETERMINATE_LOCK:
-        if not _INDETERMINATE_PATHS:
-            return False
-        if os.path.realpath(path) in _INDETERMINATE_PATHS:
-            return True
-        with contextlib.suppress(OSError):
-            st = os.lstat(path)
-            return (st.st_dev, st.st_ino) in _INDETERMINATE_PATHS
-        return False
-
-
 # --------------------------------------------------------- low-level fsync I/O
 def _to_aborted(exc: OSError, context: str, target: Path) -> PersistenceAbortedError:
     if isinstance(exc, PersistenceAbortedError):
@@ -285,6 +258,7 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
                 created.append(level)
                 if level.parent != level:
                     _mark_parent_dirty(level.parent)
+                    synced_in_call.discard(os.path.abspath(level.parent))
             except FileExistsError:
                 if not level.is_dir():
                     raise
@@ -325,11 +299,11 @@ def ensure_durable_dir(target: Path, *, boundary: Path | None = None, mode: int 
 
 
 def sync_storage_ancestors(storage: Path) -> None:
-    """Ensure ``storage`` exists and ``fsync`` ``storage.parent`` plus writable same-mount ancestors top-down."""
-    resolved = Path(os.path.abspath(storage))
-    ensure_durable_dir(resolved, boundary=resolved, mode=0o700)
+    """Sync the leased directory, its real parent and writable same-mount ancestors."""
     try:
-        storage_dev = os.lstat(resolved).st_dev
+        resolved = storage.resolve(strict=True)
+        ensure_durable_dir(resolved, boundary=resolved, mode=0o700)
+        storage_dev = resolved.stat().st_dev
         parent = resolved.parent
         upper: list[Path] = []
         cursor = parent.parent if parent != resolved else resolved
@@ -400,25 +374,20 @@ class StorageLease:
                 self.status,
                 self.reason or f"保存領域 {self.storage} の書き込み所有権を保持していないため操作を受け付けません。",
             )
-        check_path = expected_storage or self.storage
+        paths = dict.fromkeys((self.storage, Path(self.canonical_path), expected_storage or self.storage))
         try:
             fd_st = os.fstat(self.fd)
-            path_st = os.stat(check_path)
+            if (fd_st.st_dev, fd_st.st_ino) != self.dev_ino:
+                raise OSError(errno.ESTALE, "storage lease descriptor changed")
+            for path in paths:
+                path_st = path.stat()
+                if not stat.S_ISDIR(path_st.st_mode) or (path_st.st_dev, path_st.st_ino) != self.dev_ino:
+                    raise OSError(errno.ESTALE, f"storage path {path} no longer names the leased directory")
         except OSError as exc:
             self._latch_lost(
-                f"保存領域ルート {check_path} が外部で削除または到達不能になりました（{type(exc).__name__}: {exc}）。"
+                f"保存領域ルート {self.storage} の書き込み所有権を喪失しました（OWNERSHIP_LOST: {exc}）。"
             )
             raise StorageOwnershipError(self.status, self.reason or "storage root lost") from exc
-        if (
-            not stat.S_ISDIR(path_st.st_mode)
-            or (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino)
-            or (fd_st.st_dev, fd_st.st_ino) != self.dev_ino
-        ):
-            self._latch_lost(
-                f"保存領域ルート {check_path} のディレクトリ inode が外部で置換されたため"
-                "書き込み所有権を喪失しました（OWNERSHIP_LOST）。"
-            )
-            raise StorageOwnershipError(self.status, self.reason or "storage root replaced")
 
     def mark_indeterminate(self, reason: str) -> None:
         """Latch fail-closed stop mode after a post-rename directory fsync failure."""
@@ -596,12 +565,18 @@ def _acquire_lease(storage: Path, *, create_if_missing: bool, long_lived: bool) 
             try:
                 fd_st = os.fstat(fd)
                 path_st = os.stat(storage)
+                canonical = os.path.realpath(storage)
+                canonical_st = os.stat(canonical)
             except OSError:
                 with contextlib.suppress(OSError):
                     fcntl.flock(fd, fcntl.LOCK_UN)
                 os.close(fd)
                 continue
-            if (fd_st.st_dev, fd_st.st_ino) != (path_st.st_dev, path_st.st_ino):
+            locked_inode = (fd_st.st_dev, fd_st.st_ino)
+            if (
+                locked_inode != (path_st.st_dev, path_st.st_ino)
+                or locked_inode != (canonical_st.st_dev, canonical_st.st_ino)
+            ):
                 with contextlib.suppress(OSError):
                     fcntl.flock(fd, fcntl.LOCK_UN)
                 os.close(fd)
@@ -611,9 +586,9 @@ def _acquire_lease(storage: Path, *, create_if_missing: bool, long_lived: bool) 
                 storage=storage,
                 owned=True,
                 status="OWNED",
-                canonical_path=os.path.realpath(storage),
+                canonical_path=canonical,
                 fd=fd,
-                dev_ino=(fd_st.st_dev, fd_st.st_ino),
+                dev_ino=locked_inode,
                 scoped_depth=0 if long_lived else 1,
                 long_lived=long_lived,
             )
