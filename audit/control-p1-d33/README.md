@@ -36,6 +36,20 @@ $PY probe_rootmove.py "$out/w-root" "$out/rootmove-Standard.json"
 | `probe_view.py` | ビューまたは台帳の停止中の削除（合否あり）。実行中のビュー削除（観察）。 | V1・V2 合格 |
 | `probe_rootmove.py` | 保存領域の根の改名（待機中・再生中・長いシーク中・台本保存をまたぐシーク中）。 | 監査時点の PR #18 と `aae0491` は seek 系2件が不合格（D33-A01） |
 
+## D33-A01 修正の再確認（`d609614`）
+
+```bash
+$PY probe_rootmove.py "$out/w-root" "$out/rootmove-Standard.json"
+$PY probe_rootmove_sweep.py "$out/w-sweep" "$out/rootmove-sweep-Standard.json"
+$PY probe_rootmove_inflight.py "$out/w-inflight" "$out/rootmove-inflight-Standard.json"
+```
+
+| プローブ | 内容 |
+|---|---|
+| `probe_rootmove.py` | 修正前と同じ無変更の4モード。 |
+| `probe_rootmove_sweep.py` | 長いシークと、台本保存をまたぐシークで、移動の時点を変えて試す（移動のみ、または移動直後に空ディレクトリで置換）。合否は厳密で、移動後はどこへの書込みも認めない。 |
+| `probe_rootmove_inflight.py` | エンジンのシリアライザが `core.ckpt` を置換する直前で停止させ、その間に移動する。移動後の書込みがドット名のステージング内に限られること、未公開であること、次の所有者がステージングを除去することを確かめる。 |
+
 ## 電源断モデル
 
 ```bash

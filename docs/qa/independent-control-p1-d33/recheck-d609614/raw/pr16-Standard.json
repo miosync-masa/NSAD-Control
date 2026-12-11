@@ -1,0 +1,292 @@
+{
+  "route": "Standard",
+  "cases": {
+    "nested_parent_creation": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "save_http": 200,
+      "mkdir_and_fsync_before_save_ack": [
+        [
+          "mkdir",
+          "outer"
+        ],
+        [
+          "fsync",
+          "outer"
+        ],
+        [
+          "fsync",
+          "."
+        ],
+        [
+          "mkdir",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "."
+        ],
+        [
+          "fsync",
+          "outer"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage/state"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage/sessions"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/sessions"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage/sessions/normal-20261211T093600315261Z"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/sessions/normal-20261211T093600315261Z"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/sessions"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/sessions"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/sessions/normal-20261211T093600315261Z"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage/checkpoints"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/checkpoints"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/checkpoints"
+        ],
+        [
+          "mkdir",
+          "outer/parent/storage/checkpoints/.normal-r000000-20261211T093600357714Z.staging-b80387dbb955"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/checkpoints/.normal-r000000-20261211T093600357714Z.staging-b80387dbb955"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/checkpoints/.normal-r000000-20261211T093600357714Z.staging-b80387dbb955"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/checkpoints"
+        ],
+        [
+          "fsync",
+          "outer/parent"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ],
+        [
+          "fsync",
+          "outer/parent/storage/state"
+        ]
+      ],
+      "fsync_created_entry_parent_after_mkdir": true,
+      "pass": true
+    },
+    "cold_restart_after_root_parent_error": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "prior_process_exit": -9,
+      "prior_revision_state": "INVALID_STORAGE_ROOT",
+      "save_http": 200,
+      "directory_fsyncs_before_save_ack": [
+        ".",
+        "storage",
+        ".",
+        "storage",
+        "storage",
+        "storage/state",
+        "storage",
+        ".",
+        "storage/state",
+        "storage/sessions",
+        "storage",
+        "storage/sessions/normal-20261211T093602323706Z",
+        "storage/sessions",
+        ".",
+        ".",
+        "storage",
+        "storage/state",
+        "storage/state",
+        ".",
+        "storage",
+        "storage/sessions",
+        "storage/sessions/normal-20261211T093602323706Z",
+        "storage/checkpoints",
+        "storage",
+        ".",
+        ".",
+        "storage",
+        "storage/checkpoints",
+        "storage/checkpoints/.normal-r000000-20261211T093602365999Z.staging-0f3ef811891f",
+        "storage/checkpoints/.normal-r000000-20261211T093602365999Z.staging-0f3ef811891f",
+        "storage/checkpoints",
+        ".",
+        "storage",
+        "storage/state",
+        "storage/state"
+      ],
+      "storage_parent_synced_by_new_process": true,
+      "explicit_single_root_entry_loss_model": false,
+      "restore_http": 200,
+      "pass": true
+    },
+    "contender_during_unresolved_publication": {
+      "owner_execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "owner_save_http": 409,
+      "owner_immediate_listed": [
+        "normal-r000000-20261211T093602915901Z"
+      ],
+      "competing_process": {
+        "pending": "normal-r000000-20261211T093602972708Z",
+        "revision_state": "STORAGE_LOCKED",
+        "listed_rest": [
+          "normal-r000000-20261211T093602915901Z"
+        ],
+        "listed_status": [
+          "normal-r000000-20261211T093602915901Z"
+        ],
+        "restore_statuses": {
+          "normal-r000000-20261211T093602915901Z": 409
+        }
+      },
+      "pending_visible_by_contender": false,
+      "pass": true
+    }
+  },
+  "all_passed": true
+}

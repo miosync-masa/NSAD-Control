@@ -1,0 +1,231 @@
+{
+  "routes": {
+    "core": "Standard",
+    "phase2": "Standard"
+  },
+  "cases": {
+    "healthy_control": {
+      "revision_state": {
+        "healthy": true,
+        "status": "HEALTHY",
+        "last_rev": 0,
+        "recorded_max_rev": 0,
+        "reason": null
+      },
+      "observed_calls": [
+        [
+          "cleanup_temporaries returned",
+          "HEALTHY"
+        ],
+        [
+          "ensure_seal_key",
+          "HEALTHY"
+        ]
+      ],
+      "mutation_responses": {},
+      "tree_changes": {
+        "checkpoints": [
+          {
+            "kind": "directory",
+            "mode": 448,
+            "inode": 2918638,
+            "mtime_ns": 1796983010099721175,
+            "bytes": null,
+            "sha256": null
+          },
+          {
+            "kind": "directory",
+            "mode": 448,
+            "inode": 2918638,
+            "mtime_ns": 1796983010108955107,
+            "bytes": null,
+            "sha256": null
+          }
+        ],
+        "checkpoints/.normal-r000020-x.staging-audit": [
+          {
+            "kind": "directory",
+            "mode": 493,
+            "inode": 3057417,
+            "mtime_ns": 1796983010099721175,
+            "bytes": null,
+            "sha256": null
+          },
+          null
+        ],
+        "checkpoints/.normal-r000020-x.staging-audit/manifest.json": [
+          {
+            "kind": "file",
+            "mode": 420,
+            "inode": 3057437,
+            "mtime_ns": 1796983010099880193,
+            "bytes": 3,
+            "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+          },
+          null
+        ],
+        "state": [
+          {
+            "kind": "directory",
+            "mode": 448,
+            "inode": 3056633,
+            "mtime_ns": 1796983010099926146,
+            "bytes": null,
+            "sha256": null
+          },
+          {
+            "kind": "directory",
+            "mode": 448,
+            "inode": 3056633,
+            "mtime_ns": 1796983010120985969,
+            "bytes": null,
+            "sha256": null
+          }
+        ],
+        "state/.checkpoint-seal.key.audit.tmp": [
+          {
+            "kind": "file",
+            "mode": 420,
+            "inode": 3057474,
+            "mtime_ns": 1796983010099964492,
+            "bytes": 7,
+            "sha256": "9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d"
+          },
+          null
+        ],
+        "state/.revision-audit.tmp": [
+          {
+            "kind": "file",
+            "mode": 420,
+            "inode": 3057442,
+            "mtime_ns": 1796983010099926146,
+            "bytes": 8,
+            "sha256": "95aebb28195b8d737effe0df18d71d39c8d8ba6569286fd3930fbc9f9767181e"
+          },
+          null
+        ],
+        "state/checkpoint-list.json": [
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056643,
+            "mtime_ns": 1796983010093946929,
+            "bytes": 65,
+            "sha256": "2223289a16c582a99b8b313965de3ef54a75d71d4afbda32db225a98344a9114"
+          },
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056634,
+            "mtime_ns": 1796983010116955108,
+            "bytes": 65,
+            "sha256": "2223289a16c582a99b8b313965de3ef54a75d71d4afbda32db225a98344a9114"
+          }
+        ],
+        "state/checkpoint-seal.key": [
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056659,
+            "mtime_ns": 1796983010099721175,
+            "bytes": 16,
+            "sha256": "2b2f897abbec9064e7a1c3b72bc27dfe1e4bd64740d824e53807af11628728eb"
+          },
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056643,
+            "mtime_ns": 1796983010120089446,
+            "bytes": 32,
+            "sha256": "c9a9ea8da2d7a004056518b85baeb1ef63cbc95e18bd1098ed5b8017a6e09739"
+          }
+        ],
+        "state/checkpoint-seal.key.damaged-338c73813e9b": [
+          null,
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056659,
+            "mtime_ns": 1796983010099721175,
+            "bytes": 16,
+            "sha256": "2b2f897abbec9064e7a1c3b72bc27dfe1e4bd64740d824e53807af11628728eb"
+          }
+        ],
+        "state/published-checkpoints.json": [
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056674,
+            "mtime_ns": 1796983010093076408,
+            "bytes": 65,
+            "sha256": "2223289a16c582a99b8b313965de3ef54a75d71d4afbda32db225a98344a9114"
+          },
+          {
+            "kind": "file",
+            "mode": 384,
+            "inode": 3056601,
+            "mtime_ns": 1796983010112955108,
+            "bytes": 65,
+            "sha256": "2223289a16c582a99b8b313965de3ef54a75d71d4afbda32db225a98344a9114"
+          }
+        ]
+      },
+      "same_finalized_checkpoints": true
+    },
+    "missing_at_entry": {
+      "revision_state": {
+        "healthy": false,
+        "status": "MISSING",
+        "last_rev": null,
+        "recorded_max_rev": 0,
+        "reason": "\u4f7f\u7528\u6e08\u307f\u306e\u4fdd\u5b58\u9818\u57df\u3067\u767a\u756a\u8a18\u9332 state/revision.json \u304c\u6b20\u640d\u3057\u3066\u3044\u308b\u305f\u3081\u5fa9\u65e7\u3067\u304d\u307e\u305b\u3093\uff08\u672a\u4fdd\u5b58\u30ea\u30d3\u30b8\u30e7\u30f3\u3068\u306e\u885d\u7a81\u3092\u9632\u3050\u305f\u3081\u6642\u523b\u304b\u3089\u306e\u767a\u756a\u306f\u884c\u3044\u307e\u305b\u3093\uff09\u3002\u65e2\u5b58\u306e\u4fdd\u5b58\u7269\u306f\u4fdd\u8b77\u3055\u308c\u3001\u64cd\u4f5c\u306f\u53d7\u3051\u4ed8\u3051\u307e\u305b\u3093\u3002"
+      },
+      "observed_calls": [],
+      "mutation_responses": {
+        "/api/session/start": 409,
+        "/api/checkpoints/normal-r000020-20261211T095650018882Z/restore": 409,
+        "/api/session/play": 409,
+        "/api/session/pause": 409,
+        "/api/session/speed": 409,
+        "/api/session/seek": 409,
+        "/api/session/comm-loss": 409,
+        "/api/checkpoints": 409,
+        "/api/system/restart": 409
+      },
+      "tree_changes": {},
+      "same_finalized_checkpoints": true
+    },
+    "missing_at_second_health_check": {
+      "revision_state": {
+        "healthy": false,
+        "status": "MISSING",
+        "last_rev": null,
+        "recorded_max_rev": 0,
+        "reason": "\u4f7f\u7528\u6e08\u307f\u306e\u4fdd\u5b58\u9818\u57df\u3067\u767a\u756a\u8a18\u9332 state/revision.json \u304c\u6b20\u640d\u3057\u3066\u3044\u308b\u305f\u3081\u5fa9\u65e7\u3067\u304d\u307e\u305b\u3093\uff08\u672a\u4fdd\u5b58\u30ea\u30d3\u30b8\u30e7\u30f3\u3068\u306e\u885d\u7a81\u3092\u9632\u3050\u305f\u3081\u6642\u523b\u304b\u3089\u306e\u767a\u756a\u306f\u884c\u3044\u307e\u305b\u3093\uff09\u3002\u65e2\u5b58\u306e\u4fdd\u5b58\u7269\u306f\u4fdd\u8b77\u3055\u308c\u3001\u64cd\u4f5c\u306f\u53d7\u3051\u4ed8\u3051\u307e\u305b\u3093\u3002"
+      },
+      "observed_calls": [
+        [
+          "fixture: counter removed",
+          "HEALTHY"
+        ],
+        [
+          "cleanup_temporaries returned",
+          "MISSING"
+        ]
+      ],
+      "mutation_responses": {
+        "/api/session/start": 409,
+        "/api/checkpoints/normal-r000020-20261211T095650018882Z/restore": 409,
+        "/api/session/play": 409,
+        "/api/session/pause": 409,
+        "/api/session/speed": 409,
+        "/api/session/seek": 409,
+        "/api/session/comm-loss": 409,
+        "/api/checkpoints": 409,
+        "/api/system/restart": 409
+      },
+      "tree_changes": {},
+      "same_finalized_checkpoints": true
+    }
+  }
+}
