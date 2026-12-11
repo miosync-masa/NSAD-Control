@@ -354,6 +354,13 @@
             1280
           ]
         }
+      },
+      "pytest": {
+        "full_suite_at_collection": 158,
+        "final_replay_suite": 13,
+        "existing_baseline_cases": 146,
+        "distinct_cases": 159,
+        "failures": 0
       }
     },
     "Optimized": {
@@ -681,6 +688,13 @@
             1280
           ]
         }
+      },
+      "pytest": {
+        "full_suite_at_collection": 158,
+        "final_replay_suite": 13,
+        "existing_baseline_cases": 146,
+        "distinct_cases": 159,
+        "failures": 0
       }
     }
   }
