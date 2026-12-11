@@ -1,0 +1,444 @@
+{
+  "target": {
+    "repository": "miosync-masa/NSAD-Control",
+    "pr": 20,
+    "branch": "fix/control-p1-1-residual-findings",
+    "head": "de811a4192c8b9db0f8009186dd2221f33f10d3f",
+    "product_commit": "e4e64bb4752ee5a524336312ff00f2ede8c18c32",
+    "base_main": "6bd3a3f52739d72f617eeafafa5f40465130935c",
+    "d33_product_baseline": "d609614a666305d7f912461951403375fcf63312",
+    "mvp_frozen_baseline": "2f2470f9cd8113cdccaec636a54439d9c13c711f",
+    "implementer": "Codex",
+    "auditor": "Antigravity (独立差分監査)",
+    "nsad_source": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "wheel_sha256_matches_pin": true,
+    "installed_wheel_files_verified": 84,
+    "diff_base_to_head_product_files": [
+      "backend/nsad_control/checkpoints.py",
+      "backend/nsad_control/runner.py",
+      "backend/nsad_control/session.py"
+    ],
+    "frozen_boundaries_zero_diff": true,
+    "existing_tests_modified_or_removed": 0,
+    "added_backend_tests": 15
+  },
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz (2 vCPU)",
+    "kernel": "Linux 6.18.65",
+    "python": "3.13.18",
+    "node": "22.23.5",
+    "chromium": "Chrome/159.0.8154.6",
+    "filesystems": {
+      "real_ext4": "/dev/vda mounted on /var/lib/disk-mounts (ext4, used for all independent audit runs)",
+      "kernel_tmpfs": "Linux mount-namespace size-bounded tmpfs via unshare -Ur -m (real kernel ENOSPC)",
+      "root_overlay": "overlayfs on /"
+    },
+    "routes": {
+      "Standard": {
+        "core": "Standard",
+        "phase2": "Standard",
+        "independently_executed": true
+      },
+      "Optimized_requested_on_this_host": {
+        "core": "Standard",
+        "phase2": "Standard",
+        "independently_executed": false,
+        "note": "Host Intel Xeon is ineligible for real Optimized; fallback to Standard is NOT counted as Optimized pass."
+      }
+    }
+  },
+  "d33_a02_closure": {
+    "unchanged_d33_probe_view_on_real_ext4": {
+      "before_6bd3a3f": {
+        "V1_view_removed_offline_pass": true,
+        "V2_catalog_removed_offline_pass": true,
+        "V3_restore_old_http": 400,
+        "V3_catalog_count_after_new_save": 1,
+        "V3_view_count_after_new_save": 1
+      },
+      "after_de811a4": {
+        "V1_view_removed_offline_pass": true,
+        "V2_catalog_removed_offline_pass": true,
+        "V3_restore_old_http": 200,
+        "V3_catalog_count_after_new_save": 3,
+        "V3_view_count_after_new_save": 3,
+        "V3_catalog_equals_view": true
+      }
+    },
+    "independent_adversarial_suite_a_on_real_ext4": {
+      "A1_delete_then_restore_then_save": {
+        "pass": true,
+        "restore_a_status": 200,
+        "save_c_status": 200,
+        "catalog_equals_view_equals_ui": true,
+        "count": 3
+      },
+      "A2_delete_then_save_first_then_restore_all": {
+        "pass": true,
+        "count": 3
+      },
+      "A3_live_view_corruption_matrix_14_cases": {
+        "pass": true,
+        "cases": 14,
+        "variants": [
+          "empty_0byte",
+          "malformed_json",
+          "stale_subset",
+          "ghost_extra_id",
+          "duplicate_ids",
+          "path_traversal_id",
+          "broken_symlink"
+        ]
+      },
+      "A4_scripted_save_across_seek_with_deleted_view": {
+        "pass": true,
+        "ids": 2
+      },
+      "A5_observation_nonsaving_seek_before_repair": {
+        "pass": true,
+        "list_immediately_after_unlink": 2,
+        "list_after_nonsaving_seek": 0,
+        "catalog_intact_count": 2,
+        "direct_restore_status": 200,
+        "list_after_direct_restore": 2
+      },
+      "A6_observation_directory_at_view_fails_closed": {
+        "pass": true,
+        "restore_status": 503,
+        "reboot_status": "STORAGE_IO_ERROR",
+        "catalog_preserved": true
+      },
+      "A7_live_catalog_loss_or_corruption_refuses_503": {
+        "pass": true
+      },
+      "A8_repair_view_eio_enospc_preserves_catalog_and_session": {
+        "pass": true
+      },
+      "A9_post_catalog_pre_view_eio_enospc_sigkill": {
+        "pass": true
+      },
+      "A10_cold_boot_catalog_authentication_and_locked_zero_diff": {
+        "pass": true
+      }
+    }
+  },
+  "d33_a03_closure": {
+    "unchanged_d33_crash_model_on_real_ext4": {
+      "before_6bd3a3f": {
+        "traced_operations": 310,
+        "total_images": 1595,
+        "unhealthy_uncommitted_total": 5,
+        "failures": 0,
+        "variants": {
+          "base": {
+            "images": 310,
+            "unique": 5,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "dev_reorder": {
+            "images": 310,
+            "unique": 18,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "writeback": {
+            "images": 310,
+            "unique": 0,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "torn": {
+            "images": 310,
+            "unique": 0,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "dir_subset": {
+            "images": 355,
+            "unique": 28,
+            "unhealthy_uncommitted": 5,
+            "failures": 0
+          }
+        }
+      },
+      "after_de811a4": {
+        "traced_operations": 322,
+        "total_images": 1653,
+        "developer_key_unique_states": 24,
+        "strict_key_unique_states_same_images": 24,
+        "dedup_merged_distinct_states": false,
+        "unhealthy_uncommitted_total": 0,
+        "failures": 0,
+        "variants": {
+          "base": {
+            "images": 322,
+            "unique": 5,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "dev_reorder": {
+            "images": 322,
+            "unique": 18,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "writeback": {
+            "images": 322,
+            "unique": 0,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "torn": {
+            "images": 322,
+            "unique": 0,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          },
+          "dir_subset": {
+            "images": 365,
+            "unique": 30,
+            "unhealthy_uncommitted": 0,
+            "failures": 0
+          }
+        }
+      }
+    },
+    "independent_adversarial_suite_b_on_real_ext4": {
+      "B1_bootstrap_3stage_eio_enospc_sigkill_sweep": {
+        "pass": true,
+        "cases": 18
+      },
+      "B2_provisional_floor_monotonicity_min_rev_5": {
+        "pass": true,
+        "issued_rev": 5
+      },
+      "B3_ambiguous_legacy_and_torn_markers_fail_closed_zero_diff": {
+        "pass": true,
+        "cases": 7
+      },
+      "B4_post_complete_missing_rev_zero_checkpoints_stops_missing": {
+        "pass": true
+      },
+      "B5_contradictory_pending_with_prior_history_stops_corrupted": {
+        "pass": true,
+        "cases": 5
+      }
+    }
+  },
+  "cross_version_compatibility_on_real_ext4": {
+    "pass": true,
+    "baseline_commit": "6bd3a3f52739d72f617eeafafa5f40465130935c",
+    "restored_scripted_360_rev": 1,
+    "restored_manual_700_rev": 2,
+    "stale_rev0_rejected_409": true,
+    "ws_resync_from_zero": {
+      "types": [
+        "hello",
+        "reset",
+        "records"
+      ],
+      "sync_event": "reset",
+      "keep_until": 0,
+      "control_keep_until": 0,
+      "records_start": 0
+    },
+    "seal_and_old_checkpoints_zero_diff": true,
+    "new_save_appended_total": 3
+  },
+  "developer_p11_probe_reexecution": {
+    "independent_standard_on_real_ext4": {
+      "pass": true,
+      "bootstrap_syscalls_total": 50,
+      "bootstrap_syscalls_passed": 50,
+      "publication_sigkill_and_contender": {
+        "execution_paths": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "checks": {
+          "locked": true,
+          "view_ab": true,
+          "restore_409": true,
+          "save_409": true,
+          "no_rival_writes": true,
+          "no_save_ack": true,
+          "abc": true,
+          "restore_abc": true
+        },
+        "pass": true
+      },
+      "bootstrap_sigkill_and_contender": {
+        "execution_paths": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "checks": {
+          "locked": true,
+          "start_409": true,
+          "save_409": true,
+          "no_rival_writes": true,
+          "no_start_ack": true,
+          "initializing": true,
+          "first_rev_0": true,
+          "next_rev_1": true
+        },
+        "pass": true
+      }
+    },
+    "developer_submitted_optimized_record_consistency_check": {
+      "independently_executed_by_auditor": false,
+      "release_probe_sha256": "4b9749c924341af3cd8f05c612c13d31900dd12f5af8a4b3de5cc5768f75f7df",
+      "crash_probe_sha256": "3a9509e87f45943f5e91928119c296891fbc926f7e3fae99dd8f2143b4c9e1e2",
+      "recorded_execution_paths_pub": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "recorded_execution_paths_boot": {
+        "core": "Optimized",
+        "phase2": "Optimized"
+      },
+      "bootstrap_syscalls": "50/50",
+      "crash_images_total": 1653,
+      "crash_unhealthy_uncommitted": 0,
+      "crash_failures": 0
+    }
+  },
+  "non_regression_on_real_ext4": {
+    "backend_pytest": "146 passed (131 existing + 15 new in test_control_p11.py)",
+    "frontend_vitest": "7/7 passed",
+    "frontend_production_build": "passed",
+    "ruff": "passed (0 errors in backend and audit/control-p1-1)",
+    "pip_check": "No broken requirements found",
+    "d33_probes": {
+      "R01_alias_and_parent": {
+        "cases": 4,
+        "passed": 4
+      },
+      "R02_publication_10_boundaries": {
+        "boundaries": 10,
+        "passed": 10
+      },
+      "R03_alias_semantics": {
+        "pass": true,
+        "same_as_real_path": {
+          "real": true,
+          "alias_same_parent": true,
+          "alias_other_parent": true
+        }
+      },
+      "D33_A01_rootmove_4_modes": {
+        "idle": true,
+        "play": true,
+        "seek": true,
+        "seek_scripted": true
+      }
+    },
+    "fixed_historical_probes_unmodified": {
+      "pr15_durability": true,
+      "pr16_commit_boundaries": true,
+      "pr17_durability_edges": true
+    },
+    "cp1_fault_injection_harness": {
+      "backing_filesystem": "ext4(/overlay/var-lib-disk-mounts)",
+      "boundary_cases_passed": "15/15",
+      "volatile_power_loss_simulation": {
+        "total_persistence_syscalls_traced": 322,
+        "crash_images_evaluated": 644,
+        "crash_images_booted_and_verified": 24,
+        "post_crash_checkpoint_restores_verified": 15,
+        "committed_milestones_verified": 3
+      },
+      "real_kernel_tmpfs_enospc": {
+        "supported": true,
+        "ok": true,
+        "first_checkpoint": "normal-r000025-20261211T142114477143Z",
+        "enospc_status": 503
+      }
+    },
+    "cp1_concurrency_harness": {
+      "cases_passed": "7/7"
+    },
+    "state_machine_scan": {
+      "counts": {
+        "transitions": 130,
+        "manual_restored": 37,
+        "scripted_restored": 3,
+        "scripted_sparse_rev_restored": 1,
+        "auto_verified": 63,
+        "negative_mutations_refused": 6,
+        "healthy_revision_restarts_verified": 1,
+        "revision_fail_closed_verified": 4
+      },
+      "failures": 0,
+      "all_passed": true
+    },
+    "numeric_oracle": {
+      "route": "Standard",
+      "scenarios": 7,
+      "comparisons_total": 92445,
+      "mismatches": 0,
+      "stage2_retrospective_rows": 6
+    },
+    "chromium_7_scenarios": {
+      "browser": "Chrome/159.0.8154.6",
+      "scenarios_ws_matches_rest": {
+        "normal": true,
+        "load_switch": true,
+        "unknown_tag_hold": true,
+        "structural_deviation": true,
+        "comm_loss": true,
+        "checkpoint_restart": true,
+        "full_tour": true
+      },
+      "errors": [],
+      "stage2_rows": 6
+    },
+    "stop_screens_chromium": {
+      "missing_zero_storage_diff": true,
+      "storage_locked_pass": true,
+      "storage_locked_storage_diff": []
+    },
+    "concurrent_publication": {
+      "forward_seek": true,
+      "play_batch": true
+    }
+  },
+  "findings": {
+    "critical": [],
+    "major": [],
+    "minor": [],
+    "observations": [
+      {
+        "id": "P11-O1",
+        "severity": "Observation",
+        "scope": "outside power-loss / cooperative fault model",
+        "summary": "稼働中に外部主体が state/checkpoint-list.json を削除した直後、保存や復元を伴わない POST /api/session/seek または POST /api/session/start を先に実行すると、Runner._refresh_checkpoints() がビューを再読込するため GET /api/checkpoints が一時的に空配列を返す。ただし耐久台帳 state/published-checkpoints.json は無傷であり、ID 指定の POST /api/checkpoints/{id}/restore（HTTP 200）、次回保存、または再起動で即座に全件再構築される（docs/api_contract.md の記載どおり）。",
+        "evidence": "d33_a02_closure.independent_adversarial_suite_a_on_real_ext4.A5_observation_nonsaving_seek_before_repair"
+      },
+      {
+        "id": "P11-O2",
+        "severity": "Observation",
+        "scope": "outside power-loss / cooperative fault model",
+        "summary": "外部主体が state/checkpoint-list.json を削除して同名ディレクトリを作成した場合、os.replace が IsADirectoryError となるため復元は HTTP 503、次回起動は STORAGE_IO_ERROR（HTTP 409）でフェイルクローズ停止し、耐久台帳 state/published-checkpoints.json の既存 ID は一切失われない。",
+        "evidence": "d33_a02_closure.independent_adversarial_suite_a_on_real_ext4.A6_observation_directory_at_view_fails_closed"
+      }
+    ]
+  },
+  "prior_findings_status": {
+    "D33-A01_root_move_during_long_seek": "closed (4/4 verified on real ext4)",
+    "D33-A02_live_view_removal_truncates_catalog": "closed (V3 + Suite A A1-A10 verified on real ext4)",
+    "D33-A03_initial_bootstrap_partial_persistence_stops_missing": "closed for Control-P1.1 format (1,653/1,653 crash images healthy/0 violations + Suite B B1-B5 on real ext4; 5 legacy ambiguous pre-P1.1 images intentionally remain fail-closed MISSING with zero disk diff)"
+  },
+  "unverified": [
+    "実 Optimized 経路の独立再実行（本監査ホスト Intel Xeon は非適格 CPU のため未実行；Standard フォールバックは合格扱いしない。開発者提出の AMD EPYC 9V74 記録の内部整合のみ確認）",
+    "物理電源断・ストレージデバイスの揮発ライトキャッシュ偽装耐性",
+    "ext4 / tmpfs 以外の本番ファイルシステム（XFS, Btrfs, NFS 等）および dm-flakey 等のブロック層 I/O 障害注入"
+  ],
+  "verdict": {
+    "overall": "GO",
+    "scope": "Standard 経路 ＋ 実 ext4（/dev/vda）＋ カーネル tmpfs（実 ENOSPC）",
+    "summary": "D33-A02（公開ビューの一方向派生 I-16）および D33-A03（3段階初回発番 I-17）の両所見が、既存の I-1〜I-15・CP1-R02 公開バリア・旧版の曖昧像に対するフェイルクローズ・版間互換性を一切損なうことなく解消されていることを、実 ext4 上の独立敵対的プローブおよび全非回帰スイートで確認した。"
+  }
+}

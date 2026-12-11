@@ -1,0 +1,105 @@
+{
+  "route": "Standard",
+  "cases": {
+    "retry_unsynced_ancestor": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "first_http": 503,
+      "retry_http": 200,
+      "ancestor_fsync_confirmed": true,
+      "fsync_trace": [
+        {
+          "target": "checkpoints",
+          "result": "ok"
+        },
+        {
+          "target": ".",
+          "result": "EIO"
+        },
+        {
+          "target": ".",
+          "result": "ok"
+        },
+        {
+          "target": "checkpoints",
+          "result": "ok"
+        },
+        {
+          "target": ".",
+          "result": "ok"
+        },
+        {
+          "target": "checkpoints",
+          "result": "ok"
+        },
+        {
+          "target": "checkpoints/.normal-r000025-20261211T141209409972Z.staging-b0c86012e99c",
+          "result": "ok"
+        },
+        {
+          "target": "checkpoints/.normal-r000025-20261211T141209409972Z.staging-b0c86012e99c",
+          "result": "ok"
+        },
+        {
+          "target": "checkpoints",
+          "result": "ok"
+        },
+        {
+          "target": ".",
+          "result": "ok"
+        }
+      ],
+      "explicit_single_entry_loss_model": false,
+      "checkpoint_count_after_reopen": 1,
+      "restore_after_reopen_http": 200,
+      "pass": true
+    },
+    "interrupted_auto_rotation": {
+      "worker_execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "recovery_execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "worker_exit": -9,
+      "committed_auto_present_at_backup_before_recovery": true,
+      "staging_count_before_recovery": 1,
+      "manual_restore_http": 200,
+      "restored_head": 210,
+      "original_auto_present_after_recovery": true,
+      "original_auto_retained_in_backup_after_recovery": false,
+      "pass": true
+    },
+    "unsynced_publication_after_process_death": {
+      "checkpoint": "normal-r000035-20261211T141231564898Z",
+      "failure_http": 409,
+      "same_process_status": "PERSISTENCE_INDETERMINATE",
+      "same_process_listed": false,
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "worker_exit": -9,
+      "listed_after_new_process": true,
+      "ancestor_or_checkpoint_fsync_before_listing": [
+        ".",
+        ".",
+        "checkpoints/normal-r000035-20261211T141231564898Z",
+        "checkpoints",
+        ".",
+        "."
+      ],
+      "restore_http": 200,
+      "recovered_execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "pass": true
+    }
+  },
+  "all_passed": true
+}

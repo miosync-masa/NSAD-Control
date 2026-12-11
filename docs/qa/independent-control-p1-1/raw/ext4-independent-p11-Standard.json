@@ -1,0 +1,104 @@
+{
+  "probe": "audit/control-p1-1/probe_p11_independent.py",
+  "filesystem_type": "ext4",
+  "baseline_worktree": "/var/lib/disk-mounts/audit-p1-1-indep/wt-main",
+  "suite_a_d33_a02": {
+    "A1_delete_then_restore_then_save": {
+      "pass": true,
+      "restore_a_status": 200,
+      "save_c_status": 200,
+      "catalog_equals_view_equals_ui": true,
+      "count": 3
+    },
+    "A2_delete_then_save_first_then_restore_all": {
+      "pass": true,
+      "count": 3
+    },
+    "A3_live_view_corruption_matrix_14_cases": {
+      "pass": true,
+      "cases": 14,
+      "variants": [
+        "empty_0byte",
+        "malformed_json",
+        "stale_subset",
+        "ghost_extra_id",
+        "duplicate_ids",
+        "path_traversal_id",
+        "broken_symlink"
+      ]
+    },
+    "A4_scripted_save_across_seek_with_deleted_view": {
+      "pass": true,
+      "ids": 2
+    },
+    "A5_observation_nonsaving_seek_before_repair": {
+      "pass": true,
+      "list_immediately_after_unlink": 2,
+      "list_after_nonsaving_seek": 0,
+      "catalog_intact_count": 2,
+      "direct_restore_status": 200,
+      "list_after_direct_restore": 2
+    },
+    "A6_observation_directory_at_view_fails_closed": {
+      "pass": true,
+      "restore_status": 503,
+      "reboot_status": "STORAGE_IO_ERROR",
+      "catalog_preserved": true
+    },
+    "A7_live_catalog_loss_or_corruption_refuses_503": {
+      "pass": true
+    },
+    "A8_repair_view_eio_enospc_preserves_catalog_and_session": {
+      "pass": true
+    },
+    "A9_post_catalog_pre_view_eio_enospc_sigkill": {
+      "pass": true
+    },
+    "A10_cold_boot_catalog_authentication_and_locked_zero_diff": {
+      "pass": true
+    }
+  },
+  "suite_b_d33_a03": {
+    "B1_bootstrap_3stage_eio_enospc_sigkill_sweep": {
+      "pass": true,
+      "cases": 18
+    },
+    "B2_provisional_floor_monotonicity_min_rev_5": {
+      "pass": true,
+      "issued_rev": 5
+    },
+    "B3_ambiguous_legacy_and_torn_markers_fail_closed_zero_diff": {
+      "pass": true,
+      "cases": 7
+    },
+    "B4_post_complete_missing_rev_zero_checkpoints_stops_missing": {
+      "pass": true
+    },
+    "B5_contradictory_pending_with_prior_history_stops_corrupted": {
+      "pass": true,
+      "cases": 5
+    }
+  },
+  "suite_c_cross_version_6bd3a3f_to_de811a4": {
+    "pass": true,
+    "baseline_commit": "6bd3a3f52739d72f617eeafafa5f40465130935c",
+    "restored_scripted_360_rev": 1,
+    "restored_manual_700_rev": 2,
+    "stale_rev0_rejected_409": true,
+    "ws_resync_from_zero": {
+      "types": [
+        "hello",
+        "reset",
+        "records"
+      ],
+      "sync_event": "reset",
+      "keep_until": 0,
+      "control_keep_until": 0,
+      "records_start": 0
+    },
+    "seal_and_old_checkpoints_zero_diff": true,
+    "new_save_appended_total": 3
+  },
+  "seconds": 625.39,
+  "pass": true
+}
