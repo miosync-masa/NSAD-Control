@@ -21,7 +21,8 @@
     ],
     "R1_R6": "Core-only replay completed; tagged and operational acceptance pending",
     "independent_acceptance": "pending",
-    "core_evidence": "alibaba_core.json"
+    "core_evidence": "alibaba_core.json",
+    "core_longest_evidence": "alibaba_core_longest.json"
   },
   "physical_power_loss": "not_run",
   "real_ext4": "not_run",

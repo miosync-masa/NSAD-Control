@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from collections import Counter
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
@@ -84,7 +85,7 @@ def raw_samples(path):
     return samples
 
 
-def verify(raw, package, stream, route):
+def verify(raw, package, stream, route, policy):
     samples = raw_samples(raw)
     ref = [r for r in samples if 0 <= r[0] < 259200]
     eval_rows = [r for r in samples if 345600 <= r[0] < 691200]
@@ -95,8 +96,9 @@ def verify(raw, package, stream, route):
         frame_ids=np.arange(len(ref)),
     )
     valid = np.isfinite(result.values).all(axis=1) & result.observable_mask
-    start = next(i for i, ok in enumerate(valid) if ok)
-    stop = next((i for i in range(start, len(ref)) if not valid[i]), len(ref))
+    runs = [list(rows) for ok, rows in groupby(range(len(valid)), key=valid.__getitem__) if ok]
+    selected = runs[0] if policy == "FIRST_CONTIGUOUS" else max(runs, key=len)
+    start, stop = selected[0], selected[-1] + 1
     direct = fit_frozen_reference(
         result.values[start:stop], feature_names=FEATURES, config=ReferenceFitConfig()
     )
@@ -156,6 +158,7 @@ def verify(raw, package, stream, route):
         raw_sha = hashlib.file_digest(f, "sha256").hexdigest()
     return {
         "route": route,
+        "reference_policy": policy,
         "independent_raw_cut_sha256": raw_sha,
         "total_rows": len(samples),
         "reference_input_rows": len(ref),
@@ -179,10 +182,11 @@ if __name__ == "__main__":
     for key in ("raw", "package", "records"):
         cli.add_argument(key, type=Path)
     cli.add_argument("route", choices=("Standard", "Optimized"))
+    cli.add_argument("--policy", choices=("FIRST_CONTIGUOUS", "LONGEST_CONTIGUOUS"), default="FIRST_CONTIGUOUS")
     args = cli.parse_args()
     with args.records.open() as stream:
         print(
             json.dumps(
-                verify(args.raw, args.package, stream, args.route), allow_nan=False
+                verify(args.raw, args.package, stream, args.route, args.policy), allow_nan=False
             )
         )

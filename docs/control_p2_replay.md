@@ -23,7 +23,7 @@ cuts=/data/alibaba/cuts
 .venv/bin/python -m nsad_control
 ```
 
-既に検証対象の原本がある場合はverifyから実行する。Core単独ならmachine_usageだけを取得し、extractの `--c5 --window-specs ...` を省く。Coreの配備IDは `replay-m_384-core`、C5付きは `replay-m_384` となる。抽出先は新規パスを指定する。端末にエラーが出た場合は終了コードと空の標準出力先を確認する。データのない環境で設備名だけを合わせた合成データを配布しない。
+既に検証対象の原本がある場合はverifyから実行する。Core単独ならmachine_usageだけを取得し、extractの `--c5 --window-specs ...` を省く。Coreの配備IDは `replay-m_384-core-longest`、C5付きは `replay-m_384-longest` となる。抽出先は新規パスを指定する。端末にエラーが出た場合は終了コードと空の標準出力先を確認する。データのない環境で設備名だけを合わせた合成データを配布しない。
 
 原本の転送容量を抑える場合、取得端末で `batch_instance.tar.gz` の SHA-256 を `scripts/alibaba_v2018.py` の固定値と照合する。以下は Bash での設備抽出手順。元行番号を保持し、完走したファイルのみ転送する。
 
@@ -46,9 +46,9 @@ tar -xzOf "$archives/machine_usage.tar.gz" |
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 for route in Standard Optimized; do
   export NSAD_GATE1_PATH="$route"
-  .venv/bin/python -m nsad_control.replay core replay-m_384-core > "$cuts/core-$route.jsonl" || exit 1
+  .venv/bin/python -m nsad_control.replay core replay-m_384-core-longest > "$cuts/core-$route.jsonl" || exit 1
   .venv/bin/python scripts/verify_alibaba_core.py "$cuts/independent-raw.csv" \
-    "$NSAD_CONTROL_REPLAY_CATALOG/replay-m_384-core" "$cuts/core-$route.jsonl" "$route" || exit 1
+    "$NSAD_CONTROL_REPLAY_CATALOG/replay-m_384-core-longest" "$cuts/core-$route.jsonl" "$route" --policy LONGEST_CONTIGUOUS || exit 1
 done
 ```
 
@@ -77,7 +77,7 @@ UTF-8のCSVヘッダーは `source_id,timestamp,<特徴量を指定順に>,tag,t
 }
 ```
 
-タグを利用する場合は `tag_source` に取得元・導出規則を指定し、各行の利用可能時刻が採取時刻以下であることを要求する。局所的なシミュレータのCSVには `"data_origin":"synthetic"` を指定する。研究のC5は計画負荷由来で、設備から取得した指令のラベルとは区別される。参照には最初の連続有効区間を使い、実使用範囲とタグ別件数をmanifestに保存する。wheelの既定適合設定（Core K=1・条件付きM2）を適用する。支持不足が判明したときはその結果を記録する。
+タグを利用する場合は `tag_source` に取得元・導出規則を指定し、各行の利用可能時刻が採取時刻以下であることを要求する。局所的なシミュレータのCSVには `"data_origin":"synthetic"` を指定する。研究のC5は計画負荷由来で、設備から取得した指令のラベルとは区別される。汎用入力で `reference_policy` を省略した場合は `FIRST_CONTIGUOUS`。Alibaba変換器は `LONGEST_CONTIGUOUS` を指定する。指定参照期間内で有効行数が最大の連続区間を選び、同長なら採取時刻が最も早い区間を使う。実使用範囲とタグ別件数をmanifestに保存する。wheelの既定適合設定（Core K=1・条件付きM2）を適用する。支持不足が判明したときはその結果を記録する。
 
 prepareは入力CSVのコピー、静的参照、特徴順・単位・変換・区間・モデルハッシュ・wheelを含むmanifestを同期する。カタログFDに排他を取って新規IDへ改名し親を同期した後、manifestのダイジェストを含むREADYを公開する。中断時にREADYがなければ未配備。同じ入力を再指定すると確定済みの完全なソースとモデルを検証し、受領記録を作成できる。既存IDへ異なる入力を上書きする運用は認めない。カタログのファイルおよび参照pickleは信頼済みローカル管理者だけが書き込む。オンラインAPIからモデル・ファイルパスを指定する機能はない。開始・復元時に入力と静的参照を再ハッシュし、実行中は処理バッチの開始時にメンバーの同一性を検査する。セッションは検証済みの入力をメモリに保持する。コピー元CSVをアーカイブした後も配備済みコピーから再生できる。
 
@@ -92,12 +92,12 @@ prepareは入力CSVのコピー、静的参照、特徴順・単位・変換・�
 専用のローカルサーバーで、両経路をそれぞれ起動して検証する。環境変数NSAD_GATE1_PATHは起動前に設定し、OptimizedはGの実経路を確認する。各測定先には新規ディレクトリを指定する。
 
 ```sh
-.venv/bin/python scripts/measure_replay.py http://127.0.0.1:8765 replay-m_384 /data/control-output/run1 --restart
+.venv/bin/python scripts/measure_replay.py http://127.0.0.1:8765 replay-m_384-longest /data/control-output/run1 --restart
 git fetch origin refs/pull/2/head
 git show FETCH_HEAD:audit/mvp/oracle.py > /tmp/nsad-control-audit-oracle.py
-.venv/bin/python scripts/replay_oracle.py "$NSAD_CONTROL_REPLAY_CATALOG/replay-m_384" /data/control-output/run1/records.jsonl /tmp/nsad-control-audit-oracle.py Standard
-.venv/bin/python scripts/compare_tag_pair.py replay-m_384-r3-high-0-observed replay-m_384-r3-high-0-counterfactual
-node scripts/replay_browser.cjs http://127.0.0.1:8765 replay-m_384 /data/control-output/browser1
+.venv/bin/python scripts/replay_oracle.py "$NSAD_CONTROL_REPLAY_CATALOG/replay-m_384-longest" /data/control-output/run1/records.jsonl /tmp/nsad-control-audit-oracle.py Standard
+.venv/bin/python scripts/compare_tag_pair.py replay-m_384-longest-r3-high-0-observed replay-m_384-longest-r3-high-0-counterfactual
+node scripts/replay_browser.cjs http://127.0.0.1:8765 replay-m_384-longest /data/control-output/browser1
 ```
 
 Oracleは監査#2の投影コードをハッシュ検証し、配備のCSV・静的モデルを独自に読み、公開wheelを直接呼ぶ。比較には同一の実行経路、単行境界、順序を要求する。ブラウザ計測はQA用PuppeteerとChromiumを使う（QA_PUPPETEERとQA_CHROMIUMで既存のインストール先を指定できる）。ソース行の欠落、エラー、表示幅、heap・layout・script時間の前後、記録再生の表示を調べる。計測・画像にはローカルデータが含まれる。

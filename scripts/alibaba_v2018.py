@@ -331,7 +331,8 @@ def extract(directory, machine, output, tagged=False, window_specs=None, instanc
     )
     spec = {
         "schema": "local-replay-v1",
-        "id": "replay-" + machine + ("" if tagged else "-core"),
+        "id": "replay-" + machine + ("" if tagged else "-core") + "-longest",
+        "reference_policy": "LONGEST_CONTIGUOUS",
         "dataset": "Alibaba Cluster Trace",
         "version": "v2018",
         "origin": BASE,

@@ -50,6 +50,8 @@ def test_streamed_archive_preserves_source_id_and_invalid_fields(converter, tmp_
     assert source.trace.frame_ids.tolist() == [0, 1]
     assert source.quality == [{"disk_io_percent": "source_missing"}, {"disk_io_percent": "out_of_range"}]
     assert "tag" not in next(csv.reader(dest.read_text().splitlines()))
+    assert spec["reference_policy"] == "LONGEST_CONTIGUOUS"
+    assert spec["id"] == "replay-m_384-core-longest"
     assert spec["archives"] == {"machine_usage": sha}
     dest.unlink()
     monkeypatch.setitem(converter.ARCHIVES, "machine_usage", (path.stat().st_size, "0" * 64))

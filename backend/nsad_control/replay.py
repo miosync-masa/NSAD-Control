@@ -167,6 +167,18 @@ def samples(data, spec, deployment, window):
     return Samples(trace, ids, available, quality_rows)
 
 
+def select_reference_run(valid, policy):
+    """Choose within the reference mask, in chronological order."""
+    runs = np.flatnonzero(np.diff(np.r_[False, valid, False])).reshape(-1, 2)
+    if not len(runs):
+        raise ValueError("no observable reference run")
+    if policy == "FIRST_CONTIGUOUS":
+        return runs[0]
+    if policy == "LONGEST_CONTIGUOUS":
+        return runs[np.argmax(runs[:, 1] - runs[:, 0])]
+    raise ValueError(f"unknown reference policy: {policy!r}")
+
+
 def prepare(spec_path: Path, source: Path, catalogue: Path):
     """Install only after all input, static references and metadata have been synced."""
     runtime = require_verified_provenance()
@@ -182,11 +194,7 @@ def prepare(spec_path: Path, source: Path, catalogue: Path):
         trace.values, feature_names=dep.feature_names, timestamps=trace.timestamps, frame_ids=trace.frame_ids
     )
     valid = np.asarray(rates.observable_mask) & np.isfinite(rates.values).all(axis=1)
-    if not valid.any():
-        raise ValueError("no observable reference run")
-    first = int(np.flatnonzero(valid)[0])
-    breaks = np.flatnonzero(~valid[first:])
-    end = first + int(breaks[0]) if len(breaks) else len(trace)
+    first, end = select_reference_run(valid, spec.get("reference_policy", "FIRST_CONTIGUOUS"))
     matrix = rates.values[first:end]
     core = fit_frozen_reference(matrix, feature_names=dep.feature_names, config=ReferenceFitConfig())
     tags = trace.tags[first:end]

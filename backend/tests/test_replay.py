@@ -238,3 +238,13 @@ def test_counterfactual_branches_have_identical_warmup_and_core(tmp_path, monkey
     result = tools["compare"](*variants, tmp_path / "storage")
     assert result["paired_observations"] == 60
     assert result["core_mismatches"] == 0 and result["phase2_differing_rows"] > 0
+
+
+def test_reference_policy_selects_one_run_and_breaks_length_ties_chronologically():
+    mask = np.array([1, 0, 0, 1, 1, 1, 0, 1, 1, 1], dtype=bool)
+    assert tuple(replay.select_reference_run(mask, "FIRST_CONTIGUOUS")) == (0, 1)
+    assert tuple(replay.select_reference_run(mask, "LONGEST_CONTIGUOUS")) == (3, 6)
+    with pytest.raises(ValueError, match="unknown reference policy"):
+        replay.select_reference_run(mask, "other")
+    with pytest.raises(ValueError, match="no observable reference run"):
+        replay.select_reference_run(~np.ones(3, dtype=bool), "LONGEST_CONTIGUOUS")
