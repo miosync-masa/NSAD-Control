@@ -1,0 +1,23 @@
+{
+  "deployment_id": "replay-m_384-core-longest",
+  "rows_verified": 34333,
+  "execution_path": "Standard",
+  "status_counts": {
+    "UNOBSERVABLE_MISSING_VALUE": 37,
+    "OBSERVED_NORMAL": 23161,
+    "OBSERVED_ALARM": 11129,
+    "OBSERVED_UNKNOWN_REGIME": 6
+  },
+  "total_checks": 68671,
+  "mismatches": 0,
+  "checks_by_category": {
+    "frame_envelope": 34333,
+    "core_observation_vars": 34333,
+    "terminal_kind": 1,
+    "terminal_execution_path": 1,
+    "terminal_flush_records": 1,
+    "terminal_operational_summary": 1,
+    "no_trailing_lines": 1
+  },
+  "first_examples": []
+}

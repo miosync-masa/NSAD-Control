@@ -1,0 +1,320 @@
+{
+ "summary": {
+  "cases": 4,
+  "passed": 4
+ },
+ "results": {
+  "alias_after_real_parent_eio": {
+   "evidence": {
+    "first": {
+     "lists": {
+      "rest": [],
+      "status": [],
+      "storage_state": "INVALID_STORAGE_ROOT",
+      "revision_status": "INVALID_STORAGE_ROOT",
+      "revision_healthy": false
+     },
+     "posts": {
+      "/api/session/start": 409,
+      "/api/checkpoints/x/restore": 409,
+      "/api/session/play": 409,
+      "/api/session/pause": 409,
+      "/api/session/speed": 409,
+      "/api/session/seek": 409,
+      "/api/session/comm-loss": 409,
+      "/api/checkpoints": 409,
+      "/api/system/restart": 409
+     },
+     "storage_exists": true
+    },
+    "alias_eio_continues": {
+     "lists": {
+      "rest": [],
+      "status": [],
+      "storage_state": "RELEASED_STOP",
+      "revision_status": "STORAGE_IO_ERROR",
+      "revision_healthy": false
+     },
+     "posts": {
+      "/api/session/start": 409,
+      "/api/checkpoints/x/restore": 409,
+      "/api/session/play": 409,
+      "/api/session/pause": 409,
+      "/api/session/speed": 409,
+      "/api/session/seek": 409,
+      "/api/session/comm-loss": 409,
+      "/api/checkpoints": 409,
+      "/api/system/restart": 409
+     },
+     "real_parent_fsync_attempts": 1,
+     "real_parent_fsync_ok": 0,
+     "storage_diff": []
+    },
+    "alias_eio_cleared": {
+     "lists": {
+      "rest": [
+       "normal-r000050-20261211T195543879646Z"
+      ],
+      "status": [
+       "normal-r000050-20261211T195543879646Z"
+      ],
+      "storage_state": "OWNED",
+      "revision_status": "HEALTHY",
+      "revision_healthy": true
+     },
+     "start_http": 200,
+     "save_http": 200,
+     "restore_http": 200,
+     "listed": true,
+     "real_parent_fsync_ok_at_startup": 3,
+     "real_parent_fsync_ok_before_first_revision": true,
+     "flock_inodes": [
+      1317499
+     ],
+     "real_inode": 1317499,
+     "writes_outside_real": []
+    }
+   },
+   "checks": {
+    "first_process_stops": true,
+    "alias_with_continuing_eio_refuses_all_posts": true,
+    "alias_with_continuing_eio_tried_real_parent": true,
+    "cleared_start_save_restore_200": true,
+    "cleared_real_parent_synced_before_first_revision": true,
+    "lock_inode_is_real_inode": true,
+    "all_writes_inside_real_storage": true
+   },
+   "pass": true
+  },
+  "swap_idle": {
+   "evidence": {
+    "mode": "idle",
+    "flock_inodes_before": [
+     1317529
+    ],
+    "real_inode": 1317529,
+    "save_after_swap": [
+     409,
+     {
+      "detail": "保存領域ルート /var/lib/disk-mounts/audit-p2-work/qa_i_r01/swap_idle/links/st の書き込み所有権を喪失しました（OWNERSHIP_LOST: [Errno 116] storage path /var/lib/disk-mounts/audit-p2-work/qa_i_r01/swap_idle/links/st no longer names the leased directory）。"
+     }
+    ],
+    "posts_after_loss": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "lists_after_loss": {
+     "rest": [
+      "full_tour-r000030-20261211T195550596752Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195550596752Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "real_diff_after_loss": [],
+    "other_diff_since_swap": [],
+    "real_diff_since_swap": [],
+    "flock_inodes_after_loss": [],
+    "successor": {
+     "rest": [
+      "full_tour-r000030-20261211T195550596752Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195550596752Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "successor_ops": [
+     200,
+     200
+    ],
+    "lost_posts_during_successor": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "other_diff_end": [],
+    "lost_process_writes_total": 8
+   },
+   "checks": {
+    "save_after_idle_swap_409": true,
+    "ownership_lost_reported": true,
+    "all_posts_409_after_loss": true,
+    "no_write_to_real_after_loss": true,
+    "no_write_to_new_target": true,
+    "idle_no_write_to_real_since_swap": true,
+    "lock_released_after_loss": true,
+    "lock_inode_was_real": true,
+    "successor_owns_and_saves": true
+   },
+   "pass": true
+  },
+  "swap_during_play": {
+   "evidence": {
+    "mode": "play",
+    "flock_inodes_before": [
+     1317571
+    ],
+    "real_inode": 1317571,
+    "posts_after_loss": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "lists_after_loss": {
+     "rest": [
+      "full_tour-r000030-20261211T195605143344Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195605143344Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "real_diff_after_loss": [],
+    "other_diff_since_swap": [],
+    "flock_inodes_after_loss": [],
+    "successor": {
+     "rest": [
+      "full_tour-r000030-20261211T195605143344Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195605143344Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "successor_ops": [
+     200,
+     200
+    ],
+    "lost_posts_during_successor": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "other_diff_end": [],
+    "lost_process_writes_total": 11
+   },
+   "checks": {
+    "save_after_idle_swap_409": true,
+    "ownership_lost_reported": true,
+    "all_posts_409_after_loss": true,
+    "no_write_to_real_after_loss": true,
+    "no_write_to_new_target": true,
+    "idle_no_write_to_real_since_swap": true,
+    "lock_released_after_loss": true,
+    "lock_inode_was_real": true,
+    "successor_owns_and_saves": true
+   },
+   "pass": true
+  },
+  "swap_during_long_seek": {
+   "evidence": {
+    "mode": "seek",
+    "flock_inodes_before": [
+     1317620
+    ],
+    "real_inode": 1317620,
+    "seek_response": 409,
+    "posts_after_loss": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "lists_after_loss": {
+     "rest": [
+      "full_tour-r000030-20261211T195620483295Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195620483295Z"
+     ],
+     "storage_state": "OWNERSHIP_LOST",
+     "revision_status": "OWNERSHIP_LOST",
+     "revision_healthy": false
+    },
+    "real_diff_after_loss": [],
+    "other_diff_since_swap": [],
+    "flock_inodes_after_loss": [],
+    "successor": {
+     "rest": [
+      "full_tour-r000030-20261211T195620483295Z"
+     ],
+     "status": [
+      "full_tour-r000030-20261211T195620483295Z"
+     ],
+     "storage_state": "OWNED",
+     "revision_status": "HEALTHY",
+     "revision_healthy": true
+    },
+    "successor_ops": [
+     200,
+     200
+    ],
+    "lost_posts_during_successor": {
+     "/api/session/start": 409,
+     "/api/checkpoints/x/restore": 409,
+     "/api/session/play": 409,
+     "/api/session/pause": 409,
+     "/api/session/speed": 409,
+     "/api/session/seek": 409,
+     "/api/session/comm-loss": 409,
+     "/api/checkpoints": 409,
+     "/api/system/restart": 409
+    },
+    "other_diff_end": [],
+    "lost_process_writes_total": 11
+   },
+   "checks": {
+    "save_after_idle_swap_409": true,
+    "ownership_lost_reported": true,
+    "all_posts_409_after_loss": true,
+    "no_write_to_real_after_loss": true,
+    "no_write_to_new_target": true,
+    "idle_no_write_to_real_since_swap": true,
+    "lock_released_after_loss": true,
+    "lock_inode_was_real": true,
+    "successor_owns_and_saves": true
+   },
+   "pass": true
+  }
+ }
+}

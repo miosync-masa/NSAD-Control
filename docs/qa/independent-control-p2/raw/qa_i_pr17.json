@@ -1,0 +1,127 @@
+{
+  "route": "Standard",
+  "cases": {
+    "contend_at_catalog_commit": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "prior_checkpoint": "normal-r000000-20261211T200647043401Z",
+      "pending": "normal-r000000-20261211T200647224356Z",
+      "checkpoint_parent_sync_succeeded": true,
+      "contender_before_ledger_parent_fsync": {
+        "revision_status": "STORAGE_LOCKED",
+        "by_rest": [
+          "normal-r000000-20261211T200647043401Z"
+        ],
+        "by_status": [
+          "normal-r000000-20261211T200647043401Z"
+        ],
+        "restore_http": {
+          "normal-r000000-20261211T200647043401Z": 409
+        },
+        "tree_unchanged": true
+      },
+      "contender_after_ledger_parent_fsync_error": {
+        "revision_status": "STORAGE_LOCKED",
+        "by_rest": [
+          "normal-r000000-20261211T200647043401Z"
+        ],
+        "by_status": [
+          "normal-r000000-20261211T200647043401Z"
+        ],
+        "restore_http": {
+          "normal-r000000-20261211T200647043401Z": 409
+        },
+        "tree_unchanged": true
+      },
+      "owner_save_http": 409,
+      "owner_revision_status": "PERSISTENCE_INDETERMINATE",
+      "owner_list_after_failure": [
+        "normal-r000000-20261211T200647043401Z"
+      ],
+      "post_reconciliation": {
+        "http": 200,
+        "listed": [
+          "normal-r000000-20261211T200647043401Z",
+          "normal-r000000-20261211T200647224356Z"
+        ]
+      },
+      "pass": true
+    },
+    "alias_after_failed_root_parent": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "first_process_exit": -9,
+      "first_process_revision_status": "INVALID_STORAGE_ROOT",
+      "save_http": 200,
+      "fsync_dirs_before_ack": [
+        "real-parent",
+        "real-parent/storage",
+        ".",
+        "real-parent",
+        "real-parent/storage",
+        "real-parent/storage",
+        "real-parent/storage/state",
+        "real-parent/storage",
+        "real-parent",
+        "real-parent/storage/state",
+        "real-parent/storage/sessions",
+        "real-parent/storage",
+        "real-parent/storage/sessions/normal-20261211T200702070948Z",
+        "real-parent/storage/sessions",
+        "real-parent",
+        "real-parent",
+        "real-parent/storage",
+        "real-parent/storage/state",
+        "real-parent/storage/state",
+        "real-parent/storage/state",
+        "real-parent/storage/state",
+        "real-parent",
+        "real-parent/storage",
+        "real-parent/storage/sessions",
+        "real-parent/storage/sessions/normal-20261211T200702070948Z",
+        "real-parent/storage/checkpoints",
+        "real-parent/storage",
+        "real-parent",
+        "real-parent",
+        "real-parent/storage",
+        "real-parent/storage/checkpoints",
+        "real-parent/storage/checkpoints/.normal-r000000-20261211T200702178543Z.staging-55c8cb7e9f9a",
+        "real-parent/storage/checkpoints/.normal-r000000-20261211T200702178543Z.staging-55c8cb7e9f9a",
+        "real-parent/storage/checkpoints",
+        "real-parent",
+        "real-parent/storage",
+        "real-parent/storage/state",
+        "real-parent/storage/state"
+      ],
+      "alias_parent_synced": false,
+      "canonical_parent_synced": true,
+      "canonical_entry_loss_model": false,
+      "restore_after_reopen_http": 200,
+      "pass": true
+    },
+    "healthy_alias_immediate_restore": {
+      "execution_paths": {
+        "core": "Standard",
+        "phase2": "Standard"
+      },
+      "save_http": 200,
+      "checkpoint": "normal-r000000-20261211T200703365805Z",
+      "ledger_ids": [
+        "normal-r000000-20261211T200703365805Z"
+      ],
+      "rest_ids": [
+        "normal-r000000-20261211T200703365805Z"
+      ],
+      "status_ids": [
+        "normal-r000000-20261211T200703365805Z"
+      ],
+      "restore_http": 200,
+      "pass": true
+    }
+  },
+  "all_passed": true
+}

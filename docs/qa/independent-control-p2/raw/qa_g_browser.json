@@ -1,0 +1,209 @@
+{
+  "browser": "Chrome/159.0.8154.6",
+  "main_replay_id": "replay-m_384-longest",
+  "counterfactual_replay_id": "replay-m_384-longest-r3-high-0-counterfactual",
+  "ws_delivery": {
+    "rows_received": 34334,
+    "batches_received": 1073,
+    "utf8_bytes": 102598710,
+    "replay_wall_ms": 322436,
+    "ws_errors": []
+  },
+  "scenario_selector": {
+    "total_options": 20,
+    "has_main_tagged_replay": true,
+    "excludes_tagless_core_deployment": true
+  },
+  "dom_contract": {
+    "mode_badges": [
+      "DEMO · SHADOW MODE",
+      "制御出力なし · NO CONTROL OUTPUT",
+      "記録再生 REAL DATA REPLAY"
+    ],
+    "features_and_units": [
+      {
+        "name": "cpu_util_percent",
+        "engine_unit": "%",
+        "sample_raw_label": "raw 21.00 %"
+      },
+      {
+        "name": "mem_util_percent",
+        "engine_unit": "%",
+        "sample_raw_label": "raw 91.00 %"
+      },
+      {
+        "name": "net_in",
+        "engine_unit": "normalized/10s",
+        "sample_raw_label": "raw 49.66 normalized"
+      },
+      {
+        "name": "net_out",
+        "engine_unit": "normalized/10s",
+        "sample_raw_label": "raw 39.01 normalized"
+      },
+      {
+        "name": "disk_io_percent",
+        "engine_unit": "%",
+        "sample_raw_label": "raw 3.00 %"
+      }
+    ],
+    "gate1_six_scorers_separated_from_5_features": true,
+    "source_timestamp_rendered_in_seconds_not_1970_utc": true,
+    "compare_table_headers": [
+      "同一入力 row 34332",
+      "CORE (K=3)",
+      "PHASE 2"
+    ],
+    "actual_core_regimes_in_meta": 1,
+    "ui_minor_observation_compare_header_hardcodes_k3": true
+  },
+  "inspect_and_clocks": {
+    "phase2_hold_inspect": {
+      "horizonText": "INSPECT row 549 — 各パネルは row 549 までに返却された情報のみを表示（後で返却された診断・通知・復旧は含まない）",
+      "holdBoxText": "HOLD 保留中\n台帳は保持 · 有効観測指数は進まない",
+      "tagNowText": "現在の指令タグ\ntier1_std_batch|steady_active\n参照に存在しないタグ · 代用判定なし",
+      "compareRows": {
+        "運用状態": {
+          "core": "観測正常",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "合成スコア": {
+          "core": "0.371",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "BINARY": {
+          "core": "FALSE",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "未知状態": {
+          "core": "FALSE",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "REGIME": {
+          "core": "0",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "STAGE 1 比": {
+          "core": "0.298",
+          "phase2": "判定保留",
+          "differs": true
+        },
+        "累積台帳": {
+          "core": "103.80",
+          "phase2": "231.31",
+          "differs": true
+        },
+        "正常確認": {
+          "core": "TRUE",
+          "phase2": "FALSE",
+          "differs": true
+        },
+        "候補エピソード中": {
+          "core": "FALSE",
+          "phase2": "FALSE",
+          "differs": false
+        },
+        "有効観測指数": {
+          "core": "548",
+          "phase2": "未加算",
+          "differs": true
+        }
+      }
+    },
+    "episode_modal_three_clocks": {
+      "headers": [
+        "時計",
+        "seconds from trace origin",
+        "内部有効観測指数",
+        "元 frame ID",
+        "行"
+      ],
+      "rows": [
+        [
+          "開始",
+          "685330 s",
+          "33727",
+          "33762",
+          "33762"
+        ],
+        [
+          "終了",
+          "691190 s",
+          "34295",
+          "34332",
+          "34332"
+        ],
+        [
+          "通知フレーム",
+          "685330 s",
+          "33727",
+          "33762",
+          "33762"
+        ],
+        [
+          "エピソード返却",
+          "2026-12-11 19:25:44.715Z",
+          "34333"
+        ],
+        [
+          "判定返却",
+          "2026-12-11 19:25:44.715Z",
+          "34333"
+        ]
+      ]
+    },
+    "real_gap_vs_simulated_outage_distinguished": true,
+    "counterfactual_tag_badge_verified": true
+  },
+  "interactive_operations": {
+    "seek_target_rows_after_truncate": 549,
+    "boot_before_restart": "9362e216003d493087aa7e38276c55c9",
+    "boot_after_restart": "e2c7c3904d2c4457b7fc73618647dea9",
+    "ws_reconnect_after_backend_execv_verified": true,
+    "ui_checkpoint_save_and_restore_banner": "復元: replay-m_384-longest-r000549-20261211T192608389875Z · 指紋一致 core true / phase2 true · 台帳ビット一致 true · wheel一致 true",
+    "fresh_tab_ws_full_resync_footer": "重複受信破棄 0 · 受信行 34334"
+  },
+  "viewports": {
+    "verified_widths": [
+      1920,
+      1280
+    ],
+    "width_1280_layout": {
+      "innerWidth": 1280,
+      "docScrollWidth": 1280,
+      "panelsVisible": 8
+    },
+    "screenshots": [
+      "p2_recorded_live_1920.png",
+      "p2_recorded_live_1280.png",
+      "p2_inspect_hold_1920.png",
+      "p2_counterfactual_tag_1920.png"
+    ]
+  },
+  "browser_performance_metrics": {
+    "before_replay": {
+      "JSHeapUsedSize": 6722832,
+      "JSHeapTotalSize": 12845056,
+      "Nodes": 1498,
+      "LayoutDuration": 0.313227,
+      "ScriptDuration": 0.551834,
+      "TaskDuration": 1.179391
+    },
+    "after_34334_rows": {
+      "JSHeapUsedSize": 217441236,
+      "JSHeapTotalSize": 280494080,
+      "Nodes": 3698,
+      "LayoutDuration": 8.964122,
+      "ScriptDuration": 94.97368,
+      "TaskDuration": 189.45905
+    }
+  },
+  "console_errors": [],
+  "restart_window_expected_disconnect_logs": 7,
+  "page_errors": []
+}

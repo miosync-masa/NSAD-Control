@@ -1,0 +1,226 @@
+{
+  "replay_id": "replay-m_384-longest",
+  "route": "Standard",
+  "boots": {
+    "process_1_boot_id": "ac3455ec65fc49d0a54b2ecc594e839b",
+    "process_2_boot_id": "f34ec11693c041778f4fe85fdaabe77d",
+    "distinct_os_processes": true
+  },
+  "pause_and_resume": {
+    "normal_1x_pause_head_stable": true,
+    "normal_1x_paused_at_row": 1,
+    "mid_max_pause_and_resume_zero_loss_or_dup": true
+  },
+  "stale_revision_rejections_http_409": {
+    "session/play": 409,
+    "session/pause": 409,
+    "session/speed": 409,
+    "session/seek": 409,
+    "session/comm-loss": 409,
+    "checkpoints": 409,
+    "cross_boot_stale_rev": 409
+  },
+  "missing_reference_restore_refusal_http_400_verified": true,
+  "checkpoint_midpoint_17166": {
+    "checkpoint_id": "replay-m_384-longest-r017166-20261211T181006899367Z",
+    "base_row": 17166,
+    "seek_seconds": 98.2667,
+    "backward_seek_seconds": 2.0311,
+    "save_seconds": 2.0756,
+    "member_bytes": 49011979,
+    "files": {
+      "core.ckpt": {
+        "sha256": "00572990a2c143e067e6828cada9947bac962539d22b66b47892c671fb6bbe44",
+        "bytes": 930917,
+        "nsad_payload_sha256": "b20e311aa3cd407f34d8912783beac1da0a6ccb684e8f457c69d7ffc9e261e6f"
+      },
+      "phase2.ckpt": {
+        "sha256": "2ed2118050d16ff06bbcdebb4b2e49461dedaaebff688065c36fe34d0179c453",
+        "bytes": 588578,
+        "nsad_payload_sha256": "d77cff768fedb05631bb33e4e9ddfdab02e359fbcd407e603cbd227bd9f46e92"
+      },
+      "rates.pkl": {
+        "sha256": "8e5a64ff799487039c66b7d11c5acc37ba7299d24c97073bf5f8c5fc424c27c8",
+        "bytes": 492
+      },
+      "adapter.json": {
+        "sha256": "fcb9cc8e7af83ee6a2ca5099cb9c8de7c5e6c9e18db45eadf3f71d5709f519b6",
+        "bytes": 775196
+      },
+      "timeline.jsonl": {
+        "sha256": "f3400986b8ecbb8fcc363d47c8bbc6bbbeca79cb03fe1883a247699deb9d59d7",
+        "bytes": 46715991
+      },
+      "control.jsonl": {
+        "sha256": "73037c1e82449f95bc2635128bc6fdf6877ae8223265f35fa95d35faa1604f12",
+        "bytes": 805
+      }
+    },
+    "cold_restore_seconds_with_full_deterministic_replay": 71.7798,
+    "restored_from": {
+      "checkpoint_id": "replay-m_384-longest-r017166-20261211T181006899367Z",
+      "kind": "manual",
+      "saved_utc": "2026-12-11T18:10:08.871Z",
+      "restored_utc": "2026-12-11T18:17:43.219Z",
+      "next_row": 17166,
+      "identity_match": {
+        "core": true,
+        "phase2": true
+      },
+      "phase2_ledger_bit_identical": true,
+      "wheel_sha256_match": true,
+      "accepted_after": [
+        "manifest_schema",
+        "member_hashes",
+        "seal",
+        "nsad_identity",
+        "nsad_payload",
+        "model_identity",
+        "member_positions",
+        "state_history",
+        "stream_replay",
+        "timeline_continuity"
+      ]
+    }
+  },
+  "performance_and_memory": {
+    "session_start_seconds": 0.8077,
+    "max_replay_seconds": 340.1587,
+    "max_rows_per_second": 100.93,
+    "latency_ms": {
+      "core": {
+        "p50": 2.2082,
+        "p95": 4.3823,
+        "p99": 9.0388,
+        "mean": 2.5334
+      },
+      "phase2": {
+        "p50": 1.6034,
+        "p95": 3.4273,
+        "p99": 13.0923,
+        "mean": 1.9671
+      }
+    },
+    "idle_rss_kib": 236024,
+    "rss_progression": [
+      {
+        "milestone": "row_0_started",
+        "head": 0,
+        "rss_kib": 416284
+      },
+      {
+        "milestone": "approx_8583",
+        "head": 8608,
+        "rss_kib": 409844
+      },
+      {
+        "milestone": "approx_17166",
+        "head": 17184,
+        "rss_kib": 422720
+      },
+      {
+        "milestone": "approx_25750",
+        "head": 25760,
+        "rss_kib": 492020
+      },
+      {
+        "milestone": "finished_34334",
+        "head": 34334,
+        "rss_kib": 548316
+      }
+    ],
+    "end_rss_mib": 535.46,
+    "engine_state_memory_bytes": {
+      "core": 257456,
+      "phase2": 349602
+    },
+    "exported_records_jsonl_bytes": 94346399,
+    "exported_events_jsonl_bytes": 18892424,
+    "ws_resync_continuous": {
+      "received_rows": 34334,
+      "record_batches": 144,
+      "control_entries": 4,
+      "total_utf8_bytes": 94389507,
+      "resync_seconds": 4.0951
+    },
+    "ws_resync_after_cold_restore": {
+      "received_rows": 34334,
+      "record_batches": 144,
+      "control_entries": 9,
+      "total_utf8_bytes": 94390951,
+      "resync_seconds": 3.8375
+    }
+  },
+  "continuous_export_dir": "/var/lib/disk-mounts/audit-p2-work/http_perf_run/continuous_export",
+  "restored_export_dir": "/var/lib/disk-mounts/audit-p2-work/http_perf_run/restored_export",
+  "continuous_summary": {
+    "exported_records": 34334,
+    "records_utf8_bytes": 94346399,
+    "exported_events": 8489,
+    "events_utf8_bytes": 18892424,
+    "status_counts": {
+      "core:UNOBSERVABLE_MISSING_VALUE": 37,
+      "phase2:UNOBSERVABLE_MISSING_VALUE": 37,
+      "core:OBSERVED_NORMAL": 23161,
+      "phase2:OBSERVED_NORMAL": 19221,
+      "core:OBSERVED_ALARM": 11129,
+      "phase2:OBSERVED_ALARM": 14867,
+      "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 207,
+      "phase2:OBSERVED_UNKNOWN_REGIME": 1,
+      "core:OBSERVED_UNKNOWN_REGIME": 6
+    },
+    "issue_counts": {
+      "comm_loss:input_gap": 24,
+      "disk_io_percent:out_of_range": 12
+    },
+    "latency_ms": {
+      "core": {
+        "p50": 2.2082,
+        "p95": 4.3823,
+        "p99": 9.0388,
+        "mean": 2.5334
+      },
+      "phase2": {
+        "p50": 1.6034,
+        "p95": 3.4273,
+        "p99": 13.0923,
+        "mean": 1.9671
+      }
+    }
+  },
+  "restored_summary": {
+    "exported_records": 34334,
+    "records_utf8_bytes": 94346324,
+    "exported_events": 8494,
+    "events_utf8_bytes": 18893888,
+    "status_counts": {
+      "core:UNOBSERVABLE_MISSING_VALUE": 37,
+      "phase2:UNOBSERVABLE_MISSING_VALUE": 37,
+      "core:OBSERVED_NORMAL": 23161,
+      "phase2:OBSERVED_NORMAL": 19221,
+      "core:OBSERVED_ALARM": 11129,
+      "phase2:OBSERVED_ALARM": 14867,
+      "phase2:CONTEXT_UNSEEN_OR_THIN_HOLD": 207,
+      "phase2:OBSERVED_UNKNOWN_REGIME": 1,
+      "core:OBSERVED_UNKNOWN_REGIME": 6
+    },
+    "issue_counts": {
+      "comm_loss:input_gap": 24,
+      "disk_io_percent:out_of_range": 12
+    },
+    "latency_ms": {
+      "core": {
+        "p50": 2.0926,
+        "p95": 3.718,
+        "p99": 8.1442,
+        "mean": 2.3057
+      },
+      "phase2": {
+        "p50": 1.438,
+        "p95": 2.8805,
+        "p99": 11.8141,
+        "mean": 1.6958
+      }
+    }
+  }
+}
