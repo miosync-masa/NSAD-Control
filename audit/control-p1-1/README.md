@@ -8,12 +8,13 @@
 
 ```bash
 NSAD_CONTROL_DEV=1 scripts/setup.sh
+npm --prefix frontend run build
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NSAD_GATE1_PATH=Standard
 PY=.venv/bin/python
-# 実 ext4 マウント配下に一時作業領域と差分基準ワークツリーを作成する
 EXT4_WORK=$(mktemp -d /var/lib/disk-mounts/audit-p1-1-XXXXXX)
-RAW=docs/qa/independent-control-p1-1/raw
-mkdir -p "$RAW"
+RAW="$EXT4_WORK/raw"
+mkdir -p "$RAW" "$EXT4_WORK/tmp"
+export TMPDIR="$EXT4_WORK/tmp"
 git worktree add --detach "$EXT4_WORK/wt-main" 6bd3a3f52739d72f617eeafafa5f40465130935c
 ```
 
@@ -56,14 +57,85 @@ $PY scripts/control_p11_probe.py \
 
 ## 4. Control-P1・MVP 全体の非回帰（実 `ext4` ＋ カーネル `tmpfs`）
 
-[`audit/control-p1-d33/README.md`](../control-p1-d33/README.md) に記載された D-33 プローブ群（`probe_r01.py`, `probe_r02.py`, `probe_r03.py`, `probe_rootmove.py`）、PR #15〜#17 固定プローブ、開発者障害注入／並行排他ハーネス、状態機械 130 遷移、数値オラクル 7 シナリオ 92,445 比較、実 Chromium 7 シナリオおよび停止画面（`MISSING`・`STORAGE_LOCKED`）、バックエンド 146 試験、フロントエンド 7 試験・本番ビルドを無変更で実行する。
+```bash
+# D-33 プローブ群（R01, R02, R03, D33-A01 rootmove）
+$PY audit/control-p1-d33/probe_r01.py "$EXT4_WORK/r01" "$RAW/ext4-r01-Standard.json"
+$PY audit/control-p1-d33/probe_r02.py "$EXT4_WORK/r02" "$RAW/ext4-r02-Standard.json"
+$PY audit/control-p1-d33/probe_r03.py "$EXT4_WORK/r03" "$RAW/ext4-r03-Standard.json"
+$PY audit/control-p1-d33/probe_rootmove.py "$EXT4_WORK/rootmove" "$RAW/ext4-rootmove-Standard.json"
 
-## 5. 機械可読記録の集計と後片付け
+# PR #15〜#17 固定耐久性プローブ 9/9
+git show 92b8b07c015a348f7e9748563d44bda3ed563c11:audit/control-p1-independent/durability.py > "$EXT4_WORK/pr15.py"
+git show 86d4596c4ffd7c06719964332f4a2da2cca2f216:audit/control-p1-reaccept/commit_boundaries.py > "$EXT4_WORK/pr16.py"
+git show 8cf4029fc45347b77aaf62ee038833394d6e9cb5:audit/control-p1-ledger-reaccept/durability_edges.py > "$EXT4_WORK/pr17.py"
+PYTHONPATH=backend $PY "$EXT4_WORK/pr15.py" Standard "$RAW/ext4-pr15-Standard.json"
+PYTHONPATH=backend $PY "$EXT4_WORK/pr16.py" Standard "$RAW/ext4-pr16-Standard.json"
+PYTHONPATH=backend $PY "$EXT4_WORK/pr17.py" Standard "$RAW/ext4-pr17-Standard.json"
+
+# 開発者障害注入 15/15・並行排他 7/7・状態機械 130 遷移・並行公開
+PYTHONPATH=backend $PY scripts/cp1_fault_injection_harness.py "$RAW/ext4-cp1-fault-Standard.json"
+PYTHONPATH=backend $PY scripts/cp1_concurrency_harness.py "$RAW/ext4-cp1-conc-Standard.json"
+PYTHONPATH=backend $PY scripts/qa2_state_machine_scan.py "$RAW/ext4-state-Standard.json"
+git show 8cf4029fc45347b77aaf62ee038833394d6e9cb5:audit/final-mvp/concurrent_publication.py > "$EXT4_WORK/concurrent_pub.py"
+PYTHONPATH=backend $PY "$EXT4_WORK/concurrent_pub.py" Standard "$RAW/ext4-concurrent-Standard.json"
+
+# 合成 7 シナリオ数値オラクル（92,445 比較）、実 Chromium 7 シナリオ、停止画面（MISSING / STORAGE_LOCKED）
+git worktree add --detach "$EXT4_WORK/wt-pr2" d271efc0d139476f11804276313680c859fc0e6b
+git show e22db740e05552984e2a27495a408e388122c0ae:audit/reaudit/matrix.py > "$EXT4_WORK/matrix.py"
+git show e22db740e05552984e2a27495a408e388122c0ae:audit/reaudit/browser.cjs > "$EXT4_WORK/browser.cjs"
+git show 985c7dacdb162ff1a0296dd0c38cc1822961cee0:audit/pr8-556b346/stop.cjs > "$EXT4_WORK/stop.cjs"
+git show fc78272b2ecf40fe726e63b83500fa61114e76c1:audit/pr8-ac60bd6/startup_order.py > "$EXT4_WORK/startup_order.py"
+git show 8cf4029fc45347b77aaf62ee038833394d6e9cb5:audit/final-mvp/stop_browser.py > "$EXT4_WORK/stop_browser.py"
+
+BASE_PORT=$($PY -c "import socket; s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1]); s.close()")
+CAND_PORT=$($PY -c "import socket; s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1]); s.close()")
+NSAD_CONTROL_STORAGE="$EXT4_WORK/base_var" PYTHONPATH="$EXT4_WORK/wt-pr2/backend" \
+  $PY -m nsad_control --host 127.0.0.1 --port "$BASE_PORT" &
+BASE_PID=$!
+NSAD_CONTROL_STORAGE="$EXT4_WORK/cand_var" PYTHONPATH=backend \
+  $PY -m nsad_control --host 127.0.0.1 --port "$CAND_PORT" &
+CAND_PID=$!
+$PY "$EXT4_WORK/matrix.py" "$EXT4_WORK/wt-pr2/audit/mvp/oracle.py" \
+  "http://127.0.0.1:$BASE_PORT" "http://127.0.0.1:$CAND_PORT" \
+  Standard "$RAW/ext4-matrix-Standard.json"
+mkdir -p "$EXT4_WORK/browser_out"
+QA_CHROMIUM=/path/to/chrome QA_PUPPETEER=/path/to/puppeteer-core QA_NO_SANDBOX=1 \
+  node "$EXT4_WORK/browser.cjs" "http://127.0.0.1:$CAND_PORT" \
+  "$RAW/ext4-matrix-Standard.json" "$EXT4_WORK/browser_out"
+cp "$EXT4_WORK/browser_out/browser.json" "$RAW/ext4-browser-Standard.json"
+kill "$BASE_PID" "$CAND_PID" 2>/dev/null || true
+
+QA_CHROMIUM=/path/to/chrome QA_PUPPETEER=/path/to/puppeteer-core QA_NO_SANDBOX=1 \
+  PYTHONPATH=backend $PY "$EXT4_WORK/stop_browser.py" \
+  "$EXT4_WORK/startup_order.py" "$EXT4_WORK/stop.cjs" Standard "$RAW/ext4-stop-missing-Standard.json"
+QA_CHROMIUM=/path/to/chrome QA_PUPPETEER=/path/to/puppeteer-core QA_NO_SANDBOX=1 \
+  $PY audit/control-p1-d33/probe_locked_ui.py \
+  "$EXT4_WORK/stop.cjs" "$EXT4_WORK/locked-ui" "$RAW/ext4-stop-locked-Standard.json"
+
+# 静的境界・CLI 試験スイート（pytest / vitest / build / pip check / ruff）の生 JSON 記録
+$PY audit/control-p2/probe_p2_auxiliary.py static-checks \
+  --base-ref 6bd3a3f52739d72f617eeafafa5f40465130935c \
+  --ruff-targets audit/control-p1-1 \
+  --output "$RAW/ext4-static-and-tests.json"
+```
+
+## 5. 機械可読記録の集計・判定導出と後片付け
 
 ```bash
-$PY audit/control-p1-1/summarize.py "$RAW" docs/qa/independent-control-p1-1/evidence.json
+# 全生証拠から総合判定を導出（GO=0, NO-GO=1, INDETERMINATE=2）
+$PY audit/control-p1-1/summarize.py \
+  --require-static-tests \
+  --compare-existing docs/qa/independent-control-p1-1/evidence.json \
+  "$RAW" "$EXT4_WORK/reproduced_evidence.json"
+git worktree remove --force "$EXT4_WORK/wt-pr2"
 git worktree remove --force "$EXT4_WORK/wt-main"
 rm -rf "$EXT4_WORK"
+```
+
+監査集計器自体の変異試験・否定試験・CLI パーサ契約検証は以下で実行する。
+
+```bash
+.venv/bin/python -m pytest -o addopts='' -q audit/test_summarizer_contracts.py
 ```
 
 実 `Optimized` 経路は適格 CPU（AMD EPYC 9V74）でのみ成立する。非適格 CPU 上での `Standard` フォールバックは `Optimized` 合格として計上しない。

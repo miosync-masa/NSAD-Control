@@ -1,0 +1,76 @@
+{
+  "base_main": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
+  "protected_assets_modified": 0,
+  "unmodified_raw_file_counts": {
+    "control_p1_1_raw_files": 21,
+    "control_p2_raw_files": 27
+  },
+  "reevaluation_comparison": {
+    "control_p1_1": {
+      "historical_evidence_path": "/home/antigravity/miosync-masa/NSAD-Control/docs/qa/independent-control-p1-1/evidence.json",
+      "historical_evidence_sha256": "b8586f4ececea9b7ee52aee5e7fb081d9329b2dc7a518af16fb061616f0c032e",
+      "historical_overall": "GO",
+      "historical_scope": "Standard 経路 ＋ 実 ext4（/dev/vda）＋ カーネル tmpfs（実 ENOSPC）",
+      "historical_was_derived": false,
+      "new_overall": "GO",
+      "new_exit_code": 0,
+      "new_scope": "Control-P1.1 永続化・排他差分（Standard 演算経路 ＋ 実 ext4（/dev/vda）＋ カーネル tmpfs 実 ENOSPC；実 Optimized 独立実行・物理電源断を除く・raw JSON 記録済の 21 プローブ＋固定 wheel 照合範囲）",
+      "new_approved_routes": [
+        "Standard"
+      ],
+      "overall_matches_historical": true,
+      "gate_counts": {
+        "required_total": 26,
+        "required_passed": 26,
+        "required_failed": 0,
+        "required_indeterminate_or_unexecuted": 0,
+        "unexecuted_scoped_exclusions": 4,
+        "out_of_scope_exclusions": 3,
+        "critical_findings": 0,
+        "major_findings": 0,
+        "minor_findings": 0
+      },
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 および CLI 試験 5 項目の文字列をハードコードしていた。新集計器は raw JSON 21 ファイル＋固定 wheel 84 ファイル実測照合の計 26 必須ゲートから GO（exit 0）を導出し、raw/ に記録のない CLI 静的試験（ext4-static-and-tests.json 不在分）は捏造せず unexecuted_items に分離した。"
+    },
+    "control_p2": {
+      "historical_evidence_path": "/home/antigravity/miosync-masa/NSAD-Control/docs/qa/independent-control-p2/evidence.json",
+      "historical_evidence_sha256": "e85dc95de9fab3e6f77a7401885a6a2720fe19b7b14accb425a8497327cce2b2",
+      "historical_overall": "GO",
+      "historical_scope": "単一設備のローカル記録実データ再生（Standard 演算経路 ＋ 実 ext4 ＋ カーネル tmpfs）",
+      "historical_was_derived": false,
+      "new_overall": "GO",
+      "new_exit_code": 0,
+      "new_scope": "単一設備のローカル記録実データ再生（Standard 演算経路（実 Optimized 独立実行を除く） ＋ 実 ext4 ＋ カーネル tmpfs 実 ENOSPC；4 日間 1x 実時間連続耐久・物理電源断を除く）",
+      "new_approved_routes": [
+        "Standard"
+      ],
+      "overall_matches_historical": true,
+      "gate_counts": {
+        "required_total": 21,
+        "required_passed": 21,
+        "required_failed": 0,
+        "required_indeterminate_or_unexecuted": 0,
+        "unexecuted_scoped_exclusions": 4,
+        "out_of_scope_exclusions": 4,
+        "critical_findings": 0,
+        "major_findings": 0,
+        "minor_findings": 1
+      },
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 をハードコードしていた。新集計器は raw JSON 27 ファイル＋EPYC 記録相互整合＋固定 wheel 84 ファイル実測照合の計 21 必須複合ゲートから GO（exit 0）と Minor 1 件（CP2-MIN-01）を導出し、未実施項目 4 件と適用範囲外 4 件を分離して承認経路を Standard のみに限定した。"
+    }
+  },
+  "auditor_self_verification": {
+    "test_suite": "audit/test_summarizer_contracts.py",
+    "pytest_summary": "59 passed in 7.66s",
+    "p11_single_failure_mutations_verified": 26,
+    "p2_single_failure_mutations_verified": 21,
+    "missing_file_negative_cases_verified": 50,
+    "corrupted_and_non_object_json_cases_verified": 10,
+    "strict_type_confusion_cases_verified": 3,
+    "mandatory_unexecuted_and_major_finding_cases_verified": 5,
+    "readme_cli_contracts_verified": [
+      "audit/control-p1-1/README.md",
+      "audit/control-p2/README.md"
+    ]
+  }
+}
