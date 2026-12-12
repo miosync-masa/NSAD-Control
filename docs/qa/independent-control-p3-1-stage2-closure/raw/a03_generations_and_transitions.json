@@ -1,0 +1,59 @@
+{
+  "area": "CP3-S2-A03",
+  "elapsed_sec": 34.655,
+  "all_passed": true,
+  "cases_total": 4,
+  "cases_passed": 4,
+  "failed_cases": [],
+  "cases": {
+    "a03_01_p2_vs_stage2_multistep_equivalence": {
+      "pass": true,
+      "records_310_equal": true,
+      "records_500_post_restore_equal": true,
+      "control_310_equal": true,
+      "control_500_post_restore_equal": true,
+      "tallies_equal": true,
+      "incidents_equal": true,
+      "single_terminal_flush_verified": true,
+      "common_prefix_200_preserved": true,
+      "stale_409": {
+        "session/play": 409,
+        "session/pause": 409,
+        "session/speed": 409,
+        "session/seek": 409,
+        "session/comm-loss": 409,
+        "checkpoints": 409
+      }
+    },
+    "a03_02_pinned_old_generation_and_auto_clock_ref_tamper_fallback": {
+      "pass": true,
+      "gen0": "history-51e41d7615fd4069ad2f82b033d22e9c",
+      "gen1": "history-b9a5cbe2906d49bdb98f5449cb4cb451",
+      "pinned_old_generation_isolated": true,
+      "auto_uses_clock_ref_not_full_clocks": true,
+      "tampered_auto_fallback_seek": {
+        "method": "epoch_start_full_replay",
+        "from": 250,
+        "to": 205,
+        "recomputed_rows": 205,
+        "restored_row": 0
+      },
+      "auto_checkpoint_rejected_logged": true
+    },
+    "a03_03_durable_head_vs_published_frontier_and_orphan_non_adoption": {
+      "pass": true,
+      "mid_seek_fail_http": 409,
+      "published_head_remained_at_0": true,
+      "disk_durable_head": 64,
+      "post_fail_mutation_http": 409,
+      "cold_restart_orphan_not_adopted_session_none": true,
+      "cold_restart_healthy": true
+    },
+    "a03_04_stage3_operation_id_handoff_recorded": {
+      "pass": true,
+      "operation_id_dedup_implemented_in_stage2": false,
+      "no_regression_vs_p2": true,
+      "mandatory_stage3_handoff": "v2 API must implement operation_id idempotency & outcome query before retry automation"
+    }
+  }
+}

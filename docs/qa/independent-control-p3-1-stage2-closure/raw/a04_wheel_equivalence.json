@@ -1,0 +1,120 @@
+{
+  "area": "CP3-S2-A04",
+  "route": "Standard",
+  "real_optimized_status_on_this_host": "UNVERIFIED_INELIGIBLE_INTEL_XEON_CPU_FALLBACK_NOT_COUNTED",
+  "elapsed_sec": 302.871,
+  "all_passed": true,
+  "wheel_provenance": {
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "wheel_sha256_matches_pin": true,
+    "installed_wheel_files_verified": 84,
+    "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3"
+  },
+  "frozen_assets_zero_diff": true,
+  "existing_tests_zero_diff": true,
+  "canonical_generations_verified": {
+    "continuous": {
+      "segments": 1229,
+      "records": 34334,
+      "controls": 4,
+      "head_sha256": "626d7d41e4412d594cf00a54697a787b71880eb313ca93a1558fd24086d43152"
+    },
+    "restored_from_midpoint_17166": {
+      "distinct_boot_ids": true,
+      "segments": 1163,
+      "records": 34334,
+      "controls": 6,
+      "restored_from": {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T103538751063Z",
+        "kind": "manual",
+        "saved_utc": "2026-12-12T10:35:43.043Z",
+        "restored_utc": "2026-12-12T10:39:35.183Z",
+        "next_row": 17166,
+        "identity_match": {
+          "core": true,
+          "phase2": true
+        },
+        "phase2_ledger_bit_identical": true,
+        "wheel_sha256_match": true,
+        "accepted_after": [
+          "manifest_schema",
+          "member_hashes",
+          "seal",
+          "nsad_identity",
+          "nsad_payload",
+          "model_identity",
+          "member_positions",
+          "state_history",
+          "stream_replay",
+          "timeline_continuity"
+        ]
+      },
+      "post_restore_34334_mismatches": 0
+    }
+  },
+  "sequential_canonical_oracle": {
+    "float_tolerance": 0.0,
+    "excluded_volatile_fields": {
+      "returned_wall_utc": "Wall-clock UTC timestamp captured at runtime when each row finishes processing.",
+      "latency_ms": "Per-frame wall-clock execution duration in milliseconds (`core`, `phase2`)."
+    },
+    "canonical_records_compared": 34334,
+    "valid_clock_lengths": {
+      "core": 34296,
+      "phase2": 34089
+    },
+    "episode_four_axis_records_verified": 1742,
+    "total_exact_checks": 171682,
+    "mismatches": 0,
+    "checks_by_category": {
+      "core_execution_route": 1,
+      "phase2_execution_route": 1,
+      "coordinates_tags_and_missingness": 34333,
+      "preprocessor_rates": 34333,
+      "core_full_view": 34333,
+      "phase2_full_view": 34333,
+      "row_events_and_exact_order": 34333,
+      "canonical_record_count": 1,
+      "terminal_envelope": 1,
+      "terminal_flush_events": 1,
+      "cumulative_tallies": 1,
+      "cumulative_incident_summaries": 1,
+      "core_operational_summary": 1,
+      "core_valid_clock_consistent": 1,
+      "core_identity_fingerprint": 1,
+      "phase2_operational_summary": 1,
+      "phase2_valid_clock_consistent": 1,
+      "phase2_identity_fingerprint": 1,
+      "export_records_equals_canonical_jsonl": 1,
+      "export_events_equals_canonical_events_plus_controls": 1,
+      "restored_canonical_record_count": 1,
+      "post_restore_canonical_34334_mismatches": 1
+    },
+    "cumulative_incident_summaries": {
+      "preprocessor": {
+        "origin": "preprocessor",
+        "incident_count": 24,
+        "raw_event_count": 24,
+        "unconfirmed": 0
+      },
+      "core": {
+        "origin": "core",
+        "incident_count": 24,
+        "raw_event_count": 24,
+        "unconfirmed": 0
+      },
+      "phase2": {
+        "origin": "phase2",
+        "incident_count": 24,
+        "raw_event_count": 24,
+        "unconfirmed": 0
+      }
+    },
+    "first_examples": []
+  },
+  "unchanged_pr2_fixed_projection": {
+    "total_checks": 314603,
+    "mismatches": 0
+  }
+}
