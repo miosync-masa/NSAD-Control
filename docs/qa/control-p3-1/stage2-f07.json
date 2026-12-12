@@ -1,0 +1,1716 @@
+{
+  "scope": "CP3-S2-F07 developer reproduction only",
+  "baseline": "dadbbd05fa25ed12c2b0c5e7d615185c695f29de",
+  "product": "23aba9afc2ad60e1e836622e8aa3ea98aecfeaa7",
+  "audit": "96b1f8e1481ed52e554daca00a568d2745716491",
+  "probes": {
+    "probe_f05_admission_and_projection.py": "628eea0494f32e93398b3b01e4d603958bca52f6e65a819d1ebac50b5bd5a125",
+    "probe_f06_lock_contract.py": "297e36b405c0eb91a26c7dc5b5327129208d56d0f5557623e1c9334095bfb2a1"
+  },
+  "filesystem": "overlayfs",
+  "cpu": "AMD EPYC 9V74",
+  "audit_original": {
+    "overall": "NO-GO",
+    "exit_code": 1,
+    "required_total": 40,
+    "required_passed": 39,
+    "required_failed": 1,
+    "major_findings": 1,
+    "minor_findings": 0,
+    "f01_f06_closure": {
+      "CP3-S2-F01": "CLOSED",
+      "CP3-S2-F02": "CLOSED",
+      "CP3-S2-F03": "CLOSED",
+      "CP3-S2-F04": "CLOSED",
+      "CP3-S2-F05": "CLOSED",
+      "CP3-S2-F06": "CLOSED"
+    }
+  },
+  "auditor_tests": "180 passed, 1 warning in 3.96s",
+  "routes": {
+    "Standard": {
+      "first_read_pytest": "50 passed, 1 warning in 31.86s",
+      "first_read_exit": 0,
+      "f05": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "result": {
+          "pass": true,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": true,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 409,
+            "post_stop_get_export_http": 409
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "f06": {
+        "area": "CP3-S2-CLOSURE-F06-LOCK-CONTRACT",
+        "elapsed_sec": 6.236,
+        "all_passed": true,
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "cases": {
+          "reentrancy_ordering_deadlock_and_consistency": {
+            "pass": true,
+            "shared_rlock_identity": true,
+            "free_after_nested_normal": true,
+            "free_after_nested_exception": true,
+            "concurrent_threads_joined_no_deadlock": true,
+            "consistency_observations": 282,
+            "concurrent_errors": [],
+            "rlock_wait_ms_p99": 8.825,
+            "rlock_wait_ms_max": 22.349,
+            "async_runner_lock_to_rlock_order_verified": true
+          },
+          "paged_128_clock_state_completeness_and_interpage_races": {
+            "pass": true,
+            "boundary_sizes_verified": {
+              "0": true,
+              "1": true,
+              "127": true,
+              "128": true,
+              "129": true,
+              "255": true,
+              "256": true,
+              "257": true,
+              "513": true
+            },
+            "page_boundary_mutations_detected": {
+              "neg_idx": true,
+              "extra_tail_idx": true,
+              "missing_page_boundary_128": true,
+              "missing_last_299": true,
+              "tamper_page2_boundary_256": true,
+              "tamper_page1_end_127": true
+            },
+            "inter_page_barrier_races": {
+              "append_during_scan": true,
+              "pure_write_stop_during_scan": true,
+              "write_stop_and_damage_during_scan": true
+            }
+          },
+          "zero_lock_held_across_yield_slow_send_and_cancel_cleanup": {
+            "pass": true,
+            "lock_free_during_snapshot_yield": true,
+            "lock_free_during_events_yield": true,
+            "lock_free_during_slow_http_sends": {
+              "/api/session/records": true,
+              "/api/export/records.jsonl": true,
+              "/api/export/events.jsonl": true
+            },
+            "readers_zero_after_cancel_and_exception": true,
+            "lock_free_after_cancel_and_exception": true,
+            "cancelled_response_gc_collected": true,
+            "fd_delta": 0
+          },
+          "auto_clock_reference_zero_sql_and_o1_scaling": {
+            "pass": true,
+            "zero_sql_across_all_scales": true,
+            "o1_latency_under_50us": true,
+            "scales": {
+              "128": {
+                "sql_statements_executed": 0,
+                "median_us": 0.921,
+                "core_count": 128,
+                "phase2_count": 128
+              },
+              "1024": {
+                "sql_statements_executed": 0,
+                "median_us": 0.912,
+                "core_count": 1024,
+                "phase2_count": 1024
+              },
+              "4096": {
+                "sql_statements_executed": 0,
+                "median_us": 0.921,
+                "core_count": 4096,
+                "phase2_count": 4096
+              }
+            }
+          }
+        }
+      },
+      "f01_f03": {
+        "1": {
+          "pass": true,
+          "cross_kind_records_to_control": {
+            "pass": true,
+            "stream_aborted": true,
+            "forged_leaked": false,
+            "subsequent_get_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0
+          },
+          "cross_kind_control_to_records": {
+            "pass": true,
+            "stream_aborted": true,
+            "manual_save_http": 409
+          },
+          "slot_and_order_mutations": {
+            "same_batch_wrong_slot": true,
+            "cross_batch_valid_sha_swap": true,
+            "negative_slot": true,
+            "float_slot": true,
+            "string_slot": true,
+            "missing_offset_gap": true,
+            "reordered_adjacent_slots": true,
+            "extra_offset_beyond_frontier": true
+          }
+        },
+        "2": {
+          "pass": true,
+          "clock_tamper_and_proof_replay": {
+            "tamper_fid": true,
+            "tamper_timestamp": true,
+            "tamper_row": true,
+            "tamper_proof_bitflip": true,
+            "tamper_proof_nonbytes": true,
+            "delete_clock_row": true,
+            "replay_proof_from_other_idx": true,
+            "replay_proof_across_engines": true
+          },
+          "committed_vs_pending_boundary": {
+            "pass": true,
+            "state_while_pending_refused": true,
+            "committed_tamper_refused": true,
+            "pending_isolated_in_memory": true
+          },
+          "zero_backflow_and_rebuild_parity": {
+            "pass": true,
+            "forward_seek_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0,
+            "corrupted_canonical_events_after_recover": 0,
+            "disk_head_unchanged": true,
+            "recovered_clock_reference_matched": true,
+            "recovered_clock_state_matched": true
+          }
+        },
+        "3": {
+          "pass": false,
+          "backing_filesystem": "overlayfs",
+          "real_ext4_faults": {
+            "0.jsonl": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "HEAD.next": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "pre_rename": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_rename_parent_fsync": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "real_kernel_tmpfs_enospc": {
+            "pass": false,
+            "error": "unshare: cannot open /proc/self/uid_map: Read-only file system\n",
+            "returncode": 1
+          },
+          "sigkill_first_commit_5_boundaries": {
+            "pre_segment_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "segment": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "rename": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_publish_pre_parent_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "committed": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "i3_orphan_staging_revision_missing_guard": {
+            "pass": true,
+            "revision_status": "MISSING",
+            "start_http": 409
+          },
+          "truly_corrupted_public_generation_refused": {
+            "missing_head": true,
+            "bad_head_seal": true,
+            "truncated_segment": true
+          },
+          "sigkill_not_claimed_as_physical_power_loss_proof": true
+        }
+      },
+      "before": {
+        "cases_total": 4,
+        "cases_passed": 3,
+        "failed_cases": [
+          "post_stop_refusal_latched_and_unpolled_disk_transitions"
+        ],
+        "post_stop_refusal_latched_and_unpolled_disk_transitions": {
+          "pass": false,
+          "latched_stop_reasons": {
+            "clock_state": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "clock_coordinate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "write_stop": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "indeterminate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            }
+          },
+          "unpolled_ws_on_missing_revision": {
+            "pass": false,
+            "close_code": 1011,
+            "accepted_and_sent_hello_before_rejection": true
+          },
+          "unpolled_real_tcp_disk_transitions": {
+            "revision_unlinked": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33635,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33530,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4021
+            },
+            "revision_corrupted": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33634,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33529,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3916
+            },
+            "revision_rolled_back": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33638,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33533,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3969
+            },
+            "ownership_moved_records_first": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 99,
+                "/api/session/control-log": 138,
+                "/api/export/records.jsonl": 138,
+                "/api/export/events.jsonl": 138
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": "STORAGE_IO_ERROR",
+              "spurious_projection_read_fault": "history read refused: [Errno 2] No such file or directory: '/tmp/f07/workbeforeStandard/c4_tcp_ownership_moved_records_first'",
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4415
+            },
+            "ownership_moved_export_first": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/export/records.jsonl": 200,
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/export/records.jsonl": 0,
+                "/api/session/records": 137,
+                "/api/session/control-log": 137,
+                "/api/export/events.jsonl": 137
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": "STORAGE_IO_ERROR",
+              "spurious_projection_read_fault": "history read refused: [Errno 2] No such file or directory: '/tmp/f07/workbeforeStandard/c4_tcp_ownership_moved_export_first'",
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4409
+            }
+          }
+        },
+        "concurrent_measurements": [
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 7.441,
+              "p99_us": 36.594
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 74.6705,
+              "p99_us": 566.266
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 5107.181500000001,
+              "p99_us": 30038.193
+            }
+          },
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 7.271,
+              "p99_us": 57.064
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 75.59700000000001,
+              "p99_us": 4184.853
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 4649.8285,
+              "p99_us": 31341.682
+            }
+          },
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 7.22,
+              "p99_us": 30.074
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 73.919,
+              "p99_us": 146.997
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 4440.0689999999995,
+              "p99_us": 24202.672
+            }
+          }
+        ],
+        "median_p50_us": {
+          "require_history": 7.271,
+          "cached_row": 74.6705,
+          "snapshot_128": 4649.8285
+        }
+      },
+      "after": {
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "post_stop_refusal_latched_and_unpolled_disk_transitions": {
+          "pass": true,
+          "latched_stop_reasons": {
+            "clock_state": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "clock_coordinate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "write_stop": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "indeterminate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            }
+          },
+          "unpolled_ws_on_missing_revision": {
+            "pass": true,
+            "close_code": 1013,
+            "accepted_and_sent_hello_before_rejection": false
+          },
+          "unpolled_real_tcp_disk_transitions": {
+            "revision_unlinked": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 292,
+                "/api/session/control-log": 292,
+                "/api/export/records.jsonl": 292,
+                "/api/export/events.jsonl": 292
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "MISSING",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4021
+            },
+            "revision_corrupted": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 184,
+                "/api/session/control-log": 184,
+                "/api/export/records.jsonl": 184,
+                "/api/export/events.jsonl": 184
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "CORRUPTED",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3916
+            },
+            "revision_rolled_back": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 236,
+                "/api/session/control-log": 236,
+                "/api/export/records.jsonl": 236,
+                "/api/export/events.jsonl": 236
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "ROLLED_BACK",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3969
+            },
+            "ownership_moved_records_first": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 271,
+                "/api/session/control-log": 271,
+                "/api/export/records.jsonl": 271,
+                "/api/export/events.jsonl": 271
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "OWNERSHIP_LOST",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4288
+            },
+            "ownership_moved_export_first": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/export/records.jsonl": 409,
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/export/records.jsonl": 269,
+                "/api/session/records": 269,
+                "/api/session/control-log": 269,
+                "/api/export/events.jsonl": 269
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "OWNERSHIP_LOST",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4283
+            }
+          }
+        },
+        "concurrent_measurements": [
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 34.3255,
+              "p99_us": 503.554
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 142.721,
+              "p99_us": 4661.283
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 15748.200499999999,
+              "p99_us": 49340.061
+            }
+          },
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 35.212,
+              "p99_us": 305.754
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 296.92100000000005,
+              "p99_us": 1763.76
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 9367.018,
+              "p99_us": 32469.782
+            }
+          },
+          {
+            "routes": {
+              "core": "Standard",
+              "phase2": "Standard"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 33.94,
+              "p99_us": 124.354
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 137.52800000000002,
+              "p99_us": 515.891
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 8716.709,
+              "p99_us": 31768.296
+            }
+          }
+        ],
+        "median_p50_us": {
+          "require_history": 34.3255,
+          "cached_row": 142.721,
+          "snapshot_128": 9367.018
+        }
+      }
+    },
+    "Optimized": {
+      "first_read_pytest": "50 passed, 1 warning in 29.92s",
+      "first_read_exit": 0,
+      "f05": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "result": {
+          "pass": true,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": true,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 409,
+            "post_stop_get_export_http": 409
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "f06": {
+        "area": "CP3-S2-CLOSURE-F06-LOCK-CONTRACT",
+        "elapsed_sec": 5.301,
+        "all_passed": true,
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "cases": {
+          "reentrancy_ordering_deadlock_and_consistency": {
+            "pass": true,
+            "shared_rlock_identity": true,
+            "free_after_nested_normal": true,
+            "free_after_nested_exception": true,
+            "concurrent_threads_joined_no_deadlock": true,
+            "consistency_observations": 284,
+            "concurrent_errors": [],
+            "rlock_wait_ms_p99": 3.973,
+            "rlock_wait_ms_max": 19.872,
+            "async_runner_lock_to_rlock_order_verified": true
+          },
+          "paged_128_clock_state_completeness_and_interpage_races": {
+            "pass": true,
+            "boundary_sizes_verified": {
+              "0": true,
+              "1": true,
+              "127": true,
+              "128": true,
+              "129": true,
+              "255": true,
+              "256": true,
+              "257": true,
+              "513": true
+            },
+            "page_boundary_mutations_detected": {
+              "neg_idx": true,
+              "extra_tail_idx": true,
+              "missing_page_boundary_128": true,
+              "missing_last_299": true,
+              "tamper_page2_boundary_256": true,
+              "tamper_page1_end_127": true
+            },
+            "inter_page_barrier_races": {
+              "append_during_scan": true,
+              "pure_write_stop_during_scan": true,
+              "write_stop_and_damage_during_scan": true
+            }
+          },
+          "zero_lock_held_across_yield_slow_send_and_cancel_cleanup": {
+            "pass": true,
+            "lock_free_during_snapshot_yield": true,
+            "lock_free_during_events_yield": true,
+            "lock_free_during_slow_http_sends": {
+              "/api/session/records": true,
+              "/api/export/records.jsonl": true,
+              "/api/export/events.jsonl": true
+            },
+            "readers_zero_after_cancel_and_exception": true,
+            "lock_free_after_cancel_and_exception": true,
+            "cancelled_response_gc_collected": true,
+            "fd_delta": 0
+          },
+          "auto_clock_reference_zero_sql_and_o1_scaling": {
+            "pass": true,
+            "zero_sql_across_all_scales": true,
+            "o1_latency_under_50us": true,
+            "scales": {
+              "128": {
+                "sql_statements_executed": 0,
+                "median_us": 1.787,
+                "core_count": 128,
+                "phase2_count": 128
+              },
+              "1024": {
+                "sql_statements_executed": 0,
+                "median_us": 1.232,
+                "core_count": 1024,
+                "phase2_count": 1024
+              },
+              "4096": {
+                "sql_statements_executed": 0,
+                "median_us": 1.542,
+                "core_count": 4096,
+                "phase2_count": 4096
+              }
+            }
+          }
+        }
+      },
+      "f01_f03": {
+        "1": {
+          "pass": true,
+          "cross_kind_records_to_control": {
+            "pass": true,
+            "stream_aborted": true,
+            "forged_leaked": false,
+            "subsequent_get_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0
+          },
+          "cross_kind_control_to_records": {
+            "pass": true,
+            "stream_aborted": true,
+            "manual_save_http": 409
+          },
+          "slot_and_order_mutations": {
+            "same_batch_wrong_slot": true,
+            "cross_batch_valid_sha_swap": true,
+            "negative_slot": true,
+            "float_slot": true,
+            "string_slot": true,
+            "missing_offset_gap": true,
+            "reordered_adjacent_slots": true,
+            "extra_offset_beyond_frontier": true
+          }
+        },
+        "2": {
+          "pass": true,
+          "clock_tamper_and_proof_replay": {
+            "tamper_fid": true,
+            "tamper_timestamp": true,
+            "tamper_row": true,
+            "tamper_proof_bitflip": true,
+            "tamper_proof_nonbytes": true,
+            "delete_clock_row": true,
+            "replay_proof_from_other_idx": true,
+            "replay_proof_across_engines": true
+          },
+          "committed_vs_pending_boundary": {
+            "pass": true,
+            "state_while_pending_refused": true,
+            "committed_tamper_refused": true,
+            "pending_isolated_in_memory": true
+          },
+          "zero_backflow_and_rebuild_parity": {
+            "pass": true,
+            "forward_seek_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0,
+            "corrupted_canonical_events_after_recover": 0,
+            "disk_head_unchanged": true,
+            "recovered_clock_reference_matched": true,
+            "recovered_clock_state_matched": true
+          }
+        },
+        "3": {
+          "pass": false,
+          "backing_filesystem": "overlayfs",
+          "real_ext4_faults": {
+            "0.jsonl": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "HEAD.next": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "pre_rename": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_rename_parent_fsync": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "real_kernel_tmpfs_enospc": {
+            "pass": false,
+            "error": "unshare: cannot open /proc/self/uid_map: Read-only file system\n",
+            "returncode": 1
+          },
+          "sigkill_first_commit_5_boundaries": {
+            "pre_segment_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "segment": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "rename": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_publish_pre_parent_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "committed": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "i3_orphan_staging_revision_missing_guard": {
+            "pass": true,
+            "revision_status": "MISSING",
+            "start_http": 409
+          },
+          "truly_corrupted_public_generation_refused": {
+            "missing_head": true,
+            "bad_head_seal": true,
+            "truncated_segment": true
+          },
+          "sigkill_not_claimed_as_physical_power_loss_proof": true
+        }
+      },
+      "before": {
+        "cases_total": 4,
+        "cases_passed": 3,
+        "failed_cases": [
+          "post_stop_refusal_latched_and_unpolled_disk_transitions"
+        ],
+        "post_stop_refusal_latched_and_unpolled_disk_transitions": {
+          "pass": false,
+          "latched_stop_reasons": {
+            "clock_state": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "clock_coordinate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "write_stop": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "indeterminate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            }
+          },
+          "unpolled_ws_on_missing_revision": {
+            "pass": false,
+            "close_code": 1011,
+            "accepted_and_sent_hello_before_rejection": true
+          },
+          "unpolled_real_tcp_disk_transitions": {
+            "revision_unlinked": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33637,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33532,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4014
+            },
+            "revision_corrupted": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33638,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33533,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3909
+            },
+            "revision_rolled_back": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 200,
+                "/api/export/records.jsonl": 200,
+                "/api/export/events.jsonl": 200
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 33639,
+                "/api/session/control-log": 616,
+                "/api/export/records.jsonl": 33534,
+                "/api/export/events.jsonl": 539
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": null,
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3962
+            },
+            "ownership_moved_records_first": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 200,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 99,
+                "/api/session/control-log": 139,
+                "/api/export/records.jsonl": 139,
+                "/api/export/events.jsonl": 139
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": "STORAGE_IO_ERROR",
+              "spurious_projection_read_fault": "history read refused: [Errno 2] No such file or directory: '/tmp/f07/workbeforeOptimized/c4_tcp_ownership_moved_records_first'",
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4413
+            },
+            "ownership_moved_export_first": {
+              "pass": false,
+              "http_statuses_without_prior_status_poll": {
+                "/api/export/records.jsonl": 200,
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/export/records.jsonl": 0,
+                "/api/session/records": 138,
+                "/api/session/control-log": 138,
+                "/api/export/events.jsonl": 138
+              },
+              "internal_cached_read_refused_without_prior_status_poll": false,
+              "admission_status_before_status_poll": "STORAGE_IO_ERROR",
+              "spurious_projection_read_fault": "history read refused: [Errno 2] No such file or directory: '/tmp/f07/workbeforeOptimized/c4_tcp_ownership_moved_export_first'",
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4407
+            }
+          }
+        },
+        "concurrent_measurements": [
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 12.8035,
+              "p99_us": 46.599
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 74.801,
+              "p99_us": 3448.953
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 4547.54,
+              "p99_us": 27682.861
+            }
+          },
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 7.471,
+              "p99_us": 16.655
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 81.245,
+              "p99_us": 4193.851
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 9086.5345,
+              "p99_us": 38449.947
+            }
+          },
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "5561098952dbd598584366ea6d7b94a6de0d5a1d69e9efe7bdfb9cb669b9571f",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 7.29,
+              "p99_us": 37.655
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 90.9845,
+              "p99_us": 4228.715
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 8526.216,
+              "p99_us": 35543.884
+            }
+          }
+        ],
+        "median_p50_us": {
+          "require_history": 7.471,
+          "cached_row": 81.245,
+          "snapshot_128": 8526.216
+        }
+      },
+      "after": {
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "post_stop_refusal_latched_and_unpolled_disk_transitions": {
+          "pass": true,
+          "latched_stop_reasons": {
+            "clock_state": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "clock_coordinate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "write_stop": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            },
+            "indeterminate": {
+              "pass": true,
+              "http_get_codes": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "restore_post_code": 409,
+              "restart_post_code": 409,
+              "ws_close_code": 1013,
+              "internal_refused": true
+            }
+          },
+          "unpolled_ws_on_missing_revision": {
+            "pass": true,
+            "close_code": 1013,
+            "accepted_and_sent_hello_before_rejection": false
+          },
+          "unpolled_real_tcp_disk_transitions": {
+            "revision_unlinked": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 292,
+                "/api/session/control-log": 292,
+                "/api/export/records.jsonl": 292,
+                "/api/export/events.jsonl": 292
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "MISSING",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4014
+            },
+            "revision_corrupted": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 184,
+                "/api/session/control-log": 184,
+                "/api/export/records.jsonl": 184,
+                "/api/export/events.jsonl": 184
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "CORRUPTED",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3909
+            },
+            "revision_rolled_back": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 236,
+                "/api/session/control-log": 236,
+                "/api/export/records.jsonl": 236,
+                "/api/export/events.jsonl": 236
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "ROLLED_BACK",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 3962
+            },
+            "ownership_moved_records_first": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/records.jsonl": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/session/records": 273,
+                "/api/session/control-log": 273,
+                "/api/export/records.jsonl": 273,
+                "/api/export/events.jsonl": 273
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "OWNERSHIP_LOST",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4285
+            },
+            "ownership_moved_export_first": {
+              "pass": true,
+              "http_statuses_without_prior_status_poll": {
+                "/api/export/records.jsonl": 409,
+                "/api/session/records": 409,
+                "/api/session/control-log": 409,
+                "/api/export/events.jsonl": 409
+              },
+              "http_payload_lengths": {
+                "/api/export/records.jsonl": 271,
+                "/api/session/records": 271,
+                "/api/session/control-log": 271,
+                "/api/export/events.jsonl": 271
+              },
+              "internal_cached_read_refused_without_prior_status_poll": true,
+              "admission_status_before_status_poll": "OWNERSHIP_LOST",
+              "spurious_projection_read_fault": null,
+              "zero_writes_to_old_path": true,
+              "session_poll_bytes": 4280
+            }
+          }
+        },
+        "concurrent_measurements": [
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 34.6065,
+              "p99_us": 1198.709
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 143.553,
+              "p99_us": 4312.801
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 6866.09,
+              "p99_us": 36396.026
+            }
+          },
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 33.4045,
+              "p99_us": 60.019
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 137.063,
+              "p99_us": 4252.159
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 9198.425,
+              "p99_us": 36408.245
+            }
+          },
+          {
+            "routes": {
+              "core": "Optimized",
+              "phase2": "Optimized"
+            },
+            "history_sha256": "e29dfaffb1166dd5218a714f85690a3ea0c7327dbbfdcf8973416d64f6e383fd",
+            "require_history": {
+              "n": 1000,
+              "p50_us": 61.891000000000005,
+              "p99_us": 4160.274
+            },
+            "cached_row": {
+              "n": 1000,
+              "p50_us": 148.0585,
+              "p99_us": 4364.34
+            },
+            "snapshot_128": {
+              "n": 100,
+              "p50_us": 7141.117,
+              "p99_us": 34681.021
+            }
+          }
+        ],
+        "median_p50_us": {
+          "require_history": 34.6065,
+          "cached_row": 143.553,
+          "snapshot_128": 7141.117
+        }
+      }
+    }
+  }
+}
