@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -79,25 +80,23 @@ class DiskMap(Mapping):
 
 
 class Axis(Sequence):
-    def __init__(self, db, engine, col):
-        self.db, self.engine, self.col = db, engine, col
+    def __init__(self, clock, col):
+        self.clock, self.col = clock, col
 
     def __len__(self):
-        return self.db.execute("SELECT coalesce(max(idx)+1,0) FROM clocks WHERE engine=?", (self.engine,)).fetchone()[0]
+        return self.clock.valid[self.clock.engine]
 
     def __getitem__(self, i):
         if i < 0:
             i += len(self)
-        item = self.db.execute("SELECT fid,t,r FROM clocks WHERE engine=? AND idx=?", (self.engine, i)).fetchone()
-        if not item:
+        if not 0 <= i < len(self):
             raise IndexError(i)
-        return item[self.col]
+        return self.clock.coordinate(i)[self.col]
 
-    def __iter__(self):
-        return (
-            r[self.col]
-            for r in self.db.execute("SELECT fid,t,r FROM clocks WHERE engine=? ORDER BY idx", (self.engine,))
-        )
+
+def clock_proof(key, engine, i, coords):
+    # Only the original projection (or a verified rebuild) can mint this binding.
+    return hmac.digest(key, dumps((engine, i, *coords)).encode(), "sha256")
 
 
 class Clock:
@@ -105,8 +104,21 @@ class Clock:
 
     def __init__(self, index, engine):
         self.valid, self.engine = index.valid, engine
-        self.frame_ids, self.timestamps, self.rows = (Axis(index.db, engine, i) for i in range(3))
+        self.db, self.key = index.db, index.clock_key
+        self.digest = index.clock_hash[engine]
         self.pending = []
+
+    @property
+    def frame_ids(self):
+        return Axis(self, 0)
+
+    @property
+    def timestamps(self):
+        return Axis(self, 1)
+
+    @property
+    def rows(self):
+        return Axis(self, 2)
 
     def __len__(self):
         return self.valid[self.engine] + len(self.pending)
@@ -115,13 +127,24 @@ class Clock:
         self.pending.append((int(frame_id), timestamp, row))
         return len(self) - 1
 
+    def coordinate(self, i):
+        item = self.db.execute("SELECT fid,t,r,proof FROM clocks WHERE engine=? AND idx=?", (self.engine, i)).fetchone()
+        if item is not None and isinstance(item[3], bytes):
+            coords = item[:3]
+            try:
+                if hmac.compare_digest(item[3], clock_proof(self.key, self.engine, i, coords)):
+                    return coords
+            except (TypeError, ValueError):
+                pass
+        raise RevisionStateError("STORAGE_IO_ERROR", f"invalid {self.engine} clock {i}")
+
     def locate(self, valid_index):
         i = None if valid_index is None else int(valid_index)
         fid = t = row = None
         if i is not None:
             base = self.valid[self.engine]
             if 0 <= i < base:
-                fid, t, row = self.frame_ids[i], self.timestamps[i], self.rows[i]
+                fid, t, row = self.coordinate(i)
             elif base <= i < len(self):
                 fid, t, row = self.pending[i - base]
         return {"valid_index": i, "frame_id": fid, "timestamp": t, "row": row}
@@ -129,7 +152,25 @@ class Clock:
     def state(self):
         if self.pending:
             raise ValueError("clock batch not committed")
-        return {"frame_ids": list(self.frame_ids), "timestamps": list(self.timestamps), "rows": list(self.rows)}
+        result = {"frame_ids": [], "timestamps": [], "rows": []}
+        digest = hashlib.sha256()
+        n = 0
+        for idx, fid, t, row in self.db.execute(
+            "SELECT idx,fid,t,r FROM clocks WHERE engine=? ORDER BY idx", (self.engine,)
+        ):
+            if idx != n:
+                raise RevisionStateError("STORAGE_IO_ERROR", "invalid clock order")
+            try:
+                digest.update(dumps((fid, t, row)).encode())
+            except (TypeError, ValueError) as exc:
+                raise RevisionStateError("STORAGE_IO_ERROR", "invalid clock value") from exc
+            result["frame_ids"].append(fid)
+            result["timestamps"].append(t)
+            result["rows"].append(row)
+            n += 1
+        if n != len(self) or digest.digest() != self.digest.digest():
+            raise RevisionStateError("STORAGE_IO_ERROR", f"invalid {self.engine} clock prefix")
+        return result
 
 
 class Index:
@@ -138,11 +179,12 @@ class Index:
         self.db = scratch()
         self.db.executescript("""
             CREATE TABLE offsets(kind, i INTEGER, batch, slot, hash, PRIMARY KEY(kind,i));
-            CREATE TABLE clocks(engine, idx INTEGER, fid, t, r, PRIMARY KEY(engine,idx));
+            CREATE TABLE clocks(engine, idx INTEGER, fid, t, r, proof BLOB, PRIMARY KEY(engine,idx));
             CREATE TABLE events(type, r INTEGER, ordinal INTEGER, PRIMARY KEY(type,r,ordinal));
         """)
         self.count = {"records": 0, "control": 0}
         self.valid = dict.fromkeys(ENGINES, 0)
+        self.clock_key = os.urandom(32)
         self.clock_hash = {e: hashlib.sha256() for e in ENGINES}
         self.clocks = {e: Clock(self, e) for e in ENGINES}
 
@@ -173,7 +215,8 @@ class Index:
                             if entry[e]["valid_index"] != idx:
                                 raise ValueError("non-contiguous valid clock")
                             coords = (entry["frame_id"], entry["timestamp"], i)
-                            self.db.execute("INSERT INTO clocks VALUES(?,?,?,?,?)", (e, idx, *coords))
+                            proof = clock_proof(self.clock_key, e, idx, coords)
+                            self.db.execute("INSERT INTO clocks VALUES(?,?,?,?,?,?)", (e, idx, *coords, proof))
                             self.clock_hash[e].update(dumps(coords).encode())
                             self.valid[e] += 1
                     self.db.executemany(
@@ -216,6 +259,8 @@ class Log(Sequence):
         return iter(self.snapshot()) if not self.pending else super().__iter__()
 
     def snapshot(self, start=0, end=None):
+        if self.history.failed:
+            raise RevisionStateError("STORAGE_IO_ERROR", "cannot pin a stopped history")
         # Capture the generation and committed end now, before yielding the first byte.
         stop = self.history.frontier["head" if self.kind == "records" else "controls"]
         return self.history.iterate(self.kind, start, min(stop, end) if end is not None else stop)
@@ -236,6 +281,9 @@ class History:
         self.pending = {"records": [], "control": []}
         self.frontier = None
         self.failed = False
+        # A write abort stops new requests. Only a read fault invalidates already pinned prefixes.
+        self.read_failed = False
+        self.staging = False
         self.cache = deque()
         self.bytes_cached = 0
         self.read_only = False
@@ -255,7 +303,9 @@ class History:
         try:
             ids = [identity(fd)]
             for part in self.parts:
-                if create and part == self.parts[-1]:
+                if self.staging and part == self.parts[-1]:
+                    part = ".initial-" + part
+                if create and len(ids) == len(self.parts):
                     verify_write_lease()
                     os.mkdir(part, 0o700, dir_fd=fd)
                     os.fsync(fd)
@@ -283,9 +333,25 @@ class History:
     def create(cls, storage, session_id, key):
         with write_scope(storage):
             h = cls(storage, session_id, "history-" + uuid.uuid4().hex, key)
+            h.staging = True
             with h.directory(create=True):
                 h.check()
             return h
+
+    def _publish_generation(self, fd):
+        # Only a complete, synced first HEAD may enter the startup scanner's namespace.
+        parent = os.open("..", FLAGS, dir_fd=fd)
+        try:
+            self.check()
+            if identity(parent) != self.ids[-2]:
+                raise StorageOwnershipError("OWNERSHIP_LOST", "generation parent replaced")
+            name = self.parts[-1]
+            os.rename(".initial-" + name, name, src_dir_fd=parent, dst_dir_fd=parent)
+            self.staging = False
+            self.check()
+            os.fsync(parent)
+        finally:
+            os.close(parent)
 
     def _write(self, fd, name, data):
         self.check()
@@ -345,6 +411,8 @@ class History:
                 boundary("rename")
                 self.check()
                 os.fsync(fd)
+                if self.staging:
+                    self._publish_generation(fd)
                 phase = "durable"
                 boundary("committed")
                 self.check()
@@ -412,7 +480,7 @@ class History:
             if item is not None:
                 raise ValueError("unexpected indexed event")
         except (sqlite3.Error, ValueError, KeyError) as exc:
-            self.failed = True
+            self.read_failed = self.failed = True
             raise RevisionStateError("STORAGE_IO_ERROR", f"event index mismatch: {exc}") from exc
 
     def read(self, kind, i):
@@ -423,7 +491,8 @@ class History:
         previous = None
         try:
             for i in range(start, end):
-                if self.failed or not self.frontier or i >= self.frontier["head" if kind == "records" else "controls"]:
+                limit = "head" if kind == "records" else "controls"
+                if self.read_failed or not self.frontier or i >= self.frontier[limit]:
                     raise ValueError("history not readable")
                 item = self.index.offset(kind, i)
                 if not item:
@@ -440,14 +509,27 @@ class History:
                             raise ValueError("history checksum mismatch")
                     lines = data.split(b"\n")
                     header = json.loads(lines[0])
-                    offset = 1 if kind == "records" else 1 + header["n"]
+                    if header["number"] != number or header["generation"] != self.parts[-1]:
+                        raise ValueError("foreign batch")
+                    # Derive the two disjoint slot domains from the canonical segment.
+                    n = header["n"]
+                    if kind == "records":
+                        offset, length, stop = 1, n, header["head"]
+                    else:
+                        offset, length, stop = 1 + n, len(lines) - 2 - n, header["controls"]
                     previous = (number, sha)
+                if type(slot) is not int or not 0 <= slot < length or i != stop - length + slot:
+                    raise ValueError("wrong history slot or kind")
                 entry = json.loads(lines[offset + slot])
+                if kind == "records" and (entry.get("seq") != i or entry.get("kind") not in ("frame", "lost", "end")):
+                    raise ValueError("invalid observation row")
+                if kind == "control" and entry.get("origin") != "control":
+                    raise ValueError("invalid control row")
                 if entry["row" if kind == "records" else "index"] != i:
                     raise ValueError("index mismatch")
                 yield entry
         except (sqlite3.Error, OSError, ValueError, KeyError, IndexError, TypeError, RevisionStateError) as exc:
-            self.failed = True
+            self.read_failed = self.failed = True
             raise RevisionStateError("STORAGE_IO_ERROR", f"history read refused: {exc}") from exc
 
     @classmethod

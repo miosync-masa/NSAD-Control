@@ -188,7 +188,7 @@ def _storage_has_saved_history(storage: Path) -> bool:
         return True
     sessions_root = storage / "sessions"
     if sessions_root.is_dir():
-        if any(sessions_root.glob("*/history-*")):
+        if any(sessions_root.glob("*/history-*")) or any(sessions_root.glob("*/.initial-history-*")):
             return True
         for auto_root in sessions_root.glob("*/auto"):
             if auto_root.is_dir() and any(
