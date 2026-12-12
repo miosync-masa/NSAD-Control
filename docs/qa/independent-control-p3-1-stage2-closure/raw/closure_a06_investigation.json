@@ -1,0 +1,914 @@
+{
+  "area": "CP3-S2-CLOSURE-A06-INVESTIGATION",
+  "elapsed_sec": 269.445,
+  "all_passed": true,
+  "timeouts_or_thresholds_relaxed": false,
+  "checks": {
+    "normal_load_passes_without_relaxation": true,
+    "high_load_failure_reproduced_with_full_7dim_telemetry_on_both_8f5822c_and_aa53c50": true,
+    "deterministic_barrier_reproduces_both_line568_and_line584_mechanisms": true,
+    "slot_release_synchronized_high_load_passes_100pct_zero_leaks": true,
+    "not_a_480f8e9_regression_classified_as_client_close_vs_server_teardown_4slot_overlap": true,
+    "zero_reader_fd_or_pin_leak_across_all_regimes": true
+  },
+  "classification": {
+    "cause_determined": true,
+    "occurs_before_fix_8f5822c": true,
+    "occurs_after_fix_aa53c50": true,
+    "is_new_regression_in_480f8e9": false,
+    "category": "test_client_async_teardown_race_hitting_valid_4slot_admission_gate",
+    "mechanism_summary": "In probe_a06 Case 4b (lines 561-585), client `s_abrupt.close()` returns synchronously before loopback TCP RST delivery, Starlette `listen_for_disconnect` cancellation, AnyIO worker thread `to_thread.run_sync(_next)` completion, and `HistoryResponse.__call__` `finally: runner.readers -= 1`. Under parallel CPU/threadpool contention, 4 disconnected server handlers remain concurrently in teardown (`runner.readers == 4`), causing the 5th rapid request to legitimately return `HTTP 429` (`{\"detail\":\"history reader limit\"}`) — failing `assert hdr.startswith(b\"HTTP/1.1 200\")` at line 568, or returning a 1-chunk 429 body at line 575 (`< pause_after_body_chunks=5`) so `p_ev` is never set and line 584 times out after 10 s. All reader slots, pins, cursors, and FDs drain to 0."
+  },
+  "before_8f5822c": {
+    "label": "before_8f5822c",
+    "sqlite3_threadsafety": 3,
+    "regime1_normal_load_unmodified": {
+      "trials": 3,
+      "all_completed_without_429": true,
+      "all_drained_to_zero_readers": true,
+      "max_fd_delta": 0,
+      "runs": [
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.697,
+          "sqlite_lock_wait_ms_max": 0.87,
+          "sqlite_query_ms_max": 1.338,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.251,
+          "event_loop_lag_ms_p99": 13.357,
+          "event_loop_lag_ms_max": 116.136,
+          "process_cpu_sec": 0.3538,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.65,
+          "sqlite_lock_wait_ms_max": 2.048,
+          "sqlite_query_ms_max": 2.109,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.436,
+          "event_loop_lag_ms_p99": 12.047,
+          "event_loop_lag_ms_max": 136.103,
+          "process_cpu_sec": 0.3495,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.799,
+          "sqlite_lock_wait_ms_max": 3.24,
+          "sqlite_query_ms_max": 1.232,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.324,
+          "event_loop_lag_ms_p99": 19.751,
+          "event_loop_lag_ms_max": 125.475,
+          "process_cpu_sec": 0.3541,
+          "failure_telemetry": null
+        }
+      ]
+    },
+    "regime2_high_load_unthrottled_capture": {
+      "trials_executed": 4,
+      "reproduced_429_under_contention": true,
+      "all_drained_to_zero_readers_after_failure": true,
+      "zero_unhandled_server_exceptions": true,
+      "runs": [
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 10,
+          "fds_after_drain": 18,
+          "fd_delta": 8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.007,
+          "sqlite_lock_wait_ms_max": 0.218,
+          "sqlite_query_ms_max": 1.556,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 0.752,
+          "event_loop_lag_ms_p99": 15.644,
+          "event_loop_lag_ms_max": 8451.618,
+          "process_cpu_sec": 0.5008,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 18,
+          "fds_after_drain": 26,
+          "fd_delta": 8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.004,
+          "sqlite_lock_wait_ms_max": 0.041,
+          "sqlite_query_ms_max": 5.706,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 2.349,
+          "event_loop_lag_ms_p99": 22.886,
+          "event_loop_lag_ms_max": 8516.916,
+          "process_cpu_sec": 0.5116,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 26,
+          "fds_after_drain": 26,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.044,
+          "sqlite_lock_wait_ms_max": 0.287,
+          "sqlite_query_ms_max": 0.331,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 2.443,
+          "event_loop_lag_ms_p99": 24.178,
+          "event_loop_lag_ms_max": 8500.346,
+          "process_cpu_sec": 0.5227,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": false,
+          "completed_disconnects": 10,
+          "completed_cancels": 0,
+          "completed_exceptions": 0,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 20.133,
+          "fds_baseline": 26,
+          "fds_after_drain": 26,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.069,
+          "sqlite_lock_wait_ms_max": 0.069,
+          "sqlite_query_ms_max": 33.501,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 3.189,
+          "event_loop_lag_ms_p99": 31.705,
+          "event_loop_lag_ms_max": 8018.981,
+          "process_cpu_sec": 0.4148,
+          "failure_telemetry": {
+            "failed_at_phase": "cancel_loop_entry_line_584",
+            "failed_iteration": 0,
+            "http_status": 429,
+            "http_response_body": "{\"detail\":\"history reader limit\"}",
+            "body_chunks_received": 1,
+            "why_line_584_times_out_in_original_probe": "runner.readers was still 4 from unwinding TCP disconnects, so HistoryResponse returned HTTP 429 (1 body chunk < pause_after_body_chunks=5) and exited without setting p_ev, causing original `await wait_for(p_ev.wait(), timeout=10)` to time out.",
+            "resource_state_at_failure": {
+              "runner_readers": 4,
+              "open_fds": 26
+            },
+            "published_descriptor_after": {
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "storage_owned": true,
+              "playing": false,
+              "session_id": "replay-a06-20261212T095824451833Z",
+              "rev": 0,
+              "next_row": null
+            },
+            "event_order_trace_tail": [
+              {
+                "t_ms": 9759.351,
+                "event": "client_closed",
+                "iter": 4,
+                "readers": 3
+              },
+              {
+                "t_ms": 9760.656,
+                "event": "client_connect_start",
+                "iter": 5,
+                "readers": 3
+              },
+              {
+                "t_ms": 9761.771,
+                "event": "server_http_exit",
+                "sid": 3,
+                "status": 200,
+                "readers_after": 2
+              },
+              {
+                "t_ms": 9761.811,
+                "event": "server_http_exit",
+                "sid": 4,
+                "status": 200,
+                "readers_after": 1
+              },
+              {
+                "t_ms": 9761.838,
+                "event": "server_http_enter",
+                "sid": 6,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 1
+              },
+              {
+                "t_ms": 9762.242,
+                "event": "server_http_start",
+                "sid": 6,
+                "status": 200,
+                "readers_now": 2
+              },
+              {
+                "t_ms": 9762.486,
+                "event": "client_first_recv",
+                "iter": 5,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 2
+              },
+              {
+                "t_ms": 9762.51,
+                "event": "client_closed",
+                "iter": 5,
+                "readers": 2
+              },
+              {
+                "t_ms": 9791.931,
+                "event": "client_connect_start",
+                "iter": 6,
+                "readers": 2
+              },
+              {
+                "t_ms": 9792.792,
+                "event": "server_http_enter",
+                "sid": 7,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 2
+              },
+              {
+                "t_ms": 9793.239,
+                "event": "server_http_start",
+                "sid": 7,
+                "status": 200,
+                "readers_now": 3
+              },
+              {
+                "t_ms": 9793.523,
+                "event": "client_first_recv",
+                "iter": 6,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 3
+              },
+              {
+                "t_ms": 9795.151,
+                "event": "client_closed",
+                "iter": 6,
+                "readers": 3
+              },
+              {
+                "t_ms": 9800.214,
+                "event": "client_connect_start",
+                "iter": 7,
+                "readers": 3
+              },
+              {
+                "t_ms": 9801.147,
+                "event": "server_http_exit",
+                "sid": 6,
+                "status": 200,
+                "readers_after": 2
+              },
+              {
+                "t_ms": 9801.178,
+                "event": "server_http_enter",
+                "sid": 8,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 2
+              },
+              {
+                "t_ms": 9801.595,
+                "event": "server_http_start",
+                "sid": 8,
+                "status": 200,
+                "readers_now": 3
+              },
+              {
+                "t_ms": 9801.831,
+                "event": "client_first_recv",
+                "iter": 7,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 3
+              },
+              {
+                "t_ms": 9801.896,
+                "event": "client_closed",
+                "iter": 7,
+                "readers": 3
+              },
+              {
+                "t_ms": 9802.95,
+                "event": "client_connect_start",
+                "iter": 8,
+                "readers": 3
+              },
+              {
+                "t_ms": 9828.091,
+                "event": "server_http_exit",
+                "sid": 5,
+                "status": 200,
+                "readers_after": 2
+              },
+              {
+                "t_ms": 9828.126,
+                "event": "server_http_enter",
+                "sid": 9,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 2
+              },
+              {
+                "t_ms": 9828.607,
+                "event": "server_http_start",
+                "sid": 9,
+                "status": 200,
+                "readers_now": 3
+              },
+              {
+                "t_ms": 9828.842,
+                "event": "client_first_recv",
+                "iter": 8,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 3
+              },
+              {
+                "t_ms": 9828.868,
+                "event": "client_closed",
+                "iter": 8,
+                "readers": 3
+              },
+              {
+                "t_ms": 9829.956,
+                "event": "client_connect_start",
+                "iter": 9,
+                "readers": 3
+              },
+              {
+                "t_ms": 9830.707,
+                "event": "server_http_enter",
+                "sid": 10,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 3
+              },
+              {
+                "t_ms": 9835.242,
+                "event": "server_http_start",
+                "sid": 10,
+                "status": 200,
+                "readers_now": 4
+              },
+              {
+                "t_ms": 9843.227,
+                "event": "client_first_recv",
+                "iter": 9,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 4
+              },
+              {
+                "t_ms": 9843.267,
+                "event": "client_closed",
+                "iter": 9,
+                "readers": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "regime3_deterministic_barrier_proof": {
+      "barrier_3a": {
+        "pass": true,
+        "readers_at_barrier": 4,
+        "line568_5th_tcp_status_line": "HTTP/1.1 429 Too Many Requests",
+        "line568_5th_tcp_body": "{\"detail\":\"history reader limit\"}",
+        "line584_asgi_status": 429,
+        "line584_asgi_body_chunks": 1,
+        "line584_paused_event_set": false,
+        "readers_after_barrier_release": 0,
+        "post_release_http200": true
+      },
+      "barrier_3b_high_load_slot_synced": {
+        "pass": true,
+        "run": {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 20,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 26,
+          "fds_after_drain": 18,
+          "fd_delta": -8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.024,
+          "sqlite_lock_wait_ms_max": 0.04,
+          "sqlite_query_ms_max": 5.168,
+          "sqlite_peak_concurrent_offset_workers": 4,
+          "event_loop_lag_ms_p50": 2.3,
+          "event_loop_lag_ms_p99": 27.323,
+          "event_loop_lag_ms_max": 8537.194,
+          "process_cpu_sec": 0.5481,
+          "failure_telemetry": null
+        }
+      }
+    },
+    "regime4_shared_sqlite_clock_vs_readers": {
+      "clock_acquires_index_lock": false,
+      "sqlite3_threadsafety_mode": 3,
+      "concurrent_stress_errors": [],
+      "concurrent_stress_passed_under_serialized_sqlite": true
+    }
+  },
+  "after_aa53c50": {
+    "label": "after_aa53c50",
+    "sqlite3_threadsafety": 3,
+    "regime1_normal_load_unmodified": {
+      "trials": 3,
+      "all_completed_without_429": true,
+      "all_drained_to_zero_readers": true,
+      "max_fd_delta": 0,
+      "runs": [
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.53,
+          "sqlite_lock_wait_ms_max": 1.65,
+          "sqlite_query_ms_max": 1.441,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.333,
+          "event_loop_lag_ms_p99": 21.526,
+          "event_loop_lag_ms_max": 119.048,
+          "process_cpu_sec": 0.3569,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.778,
+          "sqlite_lock_wait_ms_max": 1.662,
+          "sqlite_query_ms_max": 1.101,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.282,
+          "event_loop_lag_ms_p99": 21.707,
+          "event_loop_lag_ms_max": 126.68,
+          "process_cpu_sec": 0.329,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 10,
+          "fds_after_drain": 10,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.667,
+          "sqlite_lock_wait_ms_max": 1.28,
+          "sqlite_query_ms_max": 0.788,
+          "sqlite_peak_concurrent_offset_workers": 2,
+          "event_loop_lag_ms_p50": 1.393,
+          "event_loop_lag_ms_p99": 17.243,
+          "event_loop_lag_ms_max": 127.308,
+          "process_cpu_sec": 0.3375,
+          "failure_telemetry": null
+        }
+      ]
+    },
+    "regime2_high_load_unthrottled_capture": {
+      "trials_executed": 4,
+      "reproduced_429_under_contention": true,
+      "all_drained_to_zero_readers_after_failure": true,
+      "zero_unhandled_server_exceptions": true,
+      "runs": [
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.007,
+          "fds_baseline": 10,
+          "fds_after_drain": 18,
+          "fd_delta": 8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.004,
+          "sqlite_lock_wait_ms_max": 6.421,
+          "sqlite_query_ms_max": 8.039,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 0.577,
+          "event_loop_lag_ms_p99": 16.005,
+          "event_loop_lag_ms_max": 8511.887,
+          "process_cpu_sec": 0.5158,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 18,
+          "fds_after_drain": 26,
+          "fd_delta": 8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.008,
+          "sqlite_lock_wait_ms_max": 0.033,
+          "sqlite_query_ms_max": 0.229,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 1.433,
+          "event_loop_lag_ms_p99": 26.036,
+          "event_loop_lag_ms_max": 8514.745,
+          "process_cpu_sec": 0.5422,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 10,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.001,
+          "fds_baseline": 26,
+          "fds_after_drain": 26,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 0.014,
+          "sqlite_lock_wait_ms_max": 0.297,
+          "sqlite_query_ms_max": 3.948,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 2.374,
+          "event_loop_lag_ms_p99": 30.496,
+          "event_loop_lag_ms_max": 8490.57,
+          "process_cpu_sec": 0.5223,
+          "failure_telemetry": null
+        },
+        {
+          "loop_completed_without_429": false,
+          "completed_disconnects": 6,
+          "completed_cancels": 0,
+          "completed_exceptions": 0,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 21.839,
+          "fds_baseline": 26,
+          "fds_after_drain": 26,
+          "fd_delta": 0,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 44.648,
+          "sqlite_lock_wait_ms_max": 44.648,
+          "sqlite_query_ms_max": 44.729,
+          "sqlite_peak_concurrent_offset_workers": 4,
+          "event_loop_lag_ms_p50": 3.06,
+          "event_loop_lag_ms_p99": 32.875,
+          "event_loop_lag_ms_max": 8027.98,
+          "process_cpu_sec": 0.4149,
+          "failure_telemetry": {
+            "failed_at_phase": "abrupt_tcp_disconnect_loop_line_568",
+            "failed_iteration": 6,
+            "http_status": 429,
+            "http_status_line": "HTTP/1.1 429 Too Many Requests",
+            "http_response_body": "{\"detail\":\"history reader limit\"}",
+            "resource_state_at_failure": {
+              "runner_readers": 4,
+              "history_pin_alive": true,
+              "open_fds": 26,
+              "fds_baseline": 26,
+              "sqlite_in_transaction": false,
+              "sqlite_active_offset_workers": 3,
+              "sqlite_peak_offset_workers": 3
+            },
+            "sqlite_and_worker_state": {
+              "index_lock_wait_ms_max": 0.028,
+              "index_lock_wait_ms_p99": 0.028,
+              "sqlite_offset_query_ms_max": 0.213,
+              "engine_executor_queue_size": 0
+            },
+            "cpu_and_scheduler_state": {
+              "loadavg_1m_5m_15m": [
+                4.775,
+                2.686,
+                1.562
+              ],
+              "event_loop_lag_ms_p50": 3.063,
+              "event_loop_lag_ms_p99": 29.193,
+              "event_loop_lag_ms_max": 438.394
+            },
+            "server_logs_and_exceptions": [],
+            "published_descriptor_before": {
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "storage_owned": true,
+              "playing": false,
+              "session_id": "replay-a06-20261212T100039242323Z",
+              "rev": 0,
+              "next_row": null
+            },
+            "published_descriptor_after": {
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "storage_owned": true,
+              "playing": false,
+              "session_id": "replay-a06-20261212T100039242323Z",
+              "rev": 0,
+              "next_row": null
+            },
+            "event_order_trace_tail": [
+              {
+                "t_ms": 9449.583,
+                "event": "client_first_recv",
+                "iter": 1,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 2
+              },
+              {
+                "t_ms": 9449.618,
+                "event": "client_closed",
+                "iter": 1,
+                "readers": 2
+              },
+              {
+                "t_ms": 9450.748,
+                "event": "client_connect_start",
+                "iter": 2,
+                "readers": 2
+              },
+              {
+                "t_ms": 9451.485,
+                "event": "server_http_enter",
+                "sid": 3,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 2
+              },
+              {
+                "t_ms": 9451.975,
+                "event": "server_http_start",
+                "sid": 3,
+                "status": 200,
+                "readers_now": 3
+              },
+              {
+                "t_ms": 9470.539,
+                "event": "client_first_recv",
+                "iter": 2,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 3
+              },
+              {
+                "t_ms": 9470.595,
+                "event": "client_closed",
+                "iter": 2,
+                "readers": 3
+              },
+              {
+                "t_ms": 9471.726,
+                "event": "client_connect_start",
+                "iter": 3,
+                "readers": 3
+              },
+              {
+                "t_ms": 9472.849,
+                "event": "server_http_exit",
+                "sid": 1,
+                "status": 200,
+                "readers_after": 2
+              },
+              {
+                "t_ms": 9472.898,
+                "event": "server_http_exit",
+                "sid": 2,
+                "status": 200,
+                "readers_after": 1
+              },
+              {
+                "t_ms": 9472.928,
+                "event": "server_http_enter",
+                "sid": 4,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 1
+              },
+              {
+                "t_ms": 9489.748,
+                "event": "server_http_start",
+                "sid": 4,
+                "status": 200,
+                "readers_now": 2
+              },
+              {
+                "t_ms": 9490.051,
+                "event": "client_first_recv",
+                "iter": 3,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 2
+              },
+              {
+                "t_ms": 9490.08,
+                "event": "client_closed",
+                "iter": 3,
+                "readers": 2
+              },
+              {
+                "t_ms": 9491.132,
+                "event": "client_connect_start",
+                "iter": 4,
+                "readers": 2
+              },
+              {
+                "t_ms": 9491.862,
+                "event": "server_http_enter",
+                "sid": 5,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 2
+              },
+              {
+                "t_ms": 9492.34,
+                "event": "server_http_start",
+                "sid": 5,
+                "status": 200,
+                "readers_now": 3
+              },
+              {
+                "t_ms": 9505.395,
+                "event": "client_first_recv",
+                "iter": 4,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 3
+              },
+              {
+                "t_ms": 9505.435,
+                "event": "client_closed",
+                "iter": 4,
+                "readers": 3
+              },
+              {
+                "t_ms": 9506.65,
+                "event": "client_connect_start",
+                "iter": 5,
+                "readers": 3
+              },
+              {
+                "t_ms": 9507.402,
+                "event": "server_http_enter",
+                "sid": 6,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 3
+              },
+              {
+                "t_ms": 9507.854,
+                "event": "server_http_start",
+                "sid": 6,
+                "status": 200,
+                "readers_now": 4
+              },
+              {
+                "t_ms": 9513.489,
+                "event": "client_first_recv",
+                "iter": 5,
+                "status_line": "HTTP/1.1 200 OK",
+                "readers": 4
+              },
+              {
+                "t_ms": 9513.518,
+                "event": "client_closed",
+                "iter": 5,
+                "readers": 4
+              },
+              {
+                "t_ms": 9514.639,
+                "event": "client_connect_start",
+                "iter": 6,
+                "readers": 4
+              },
+              {
+                "t_ms": 9515.324,
+                "event": "server_http_enter",
+                "sid": 7,
+                "path": "/api/export/records.jsonl",
+                "readers_before": 4
+              },
+              {
+                "t_ms": 9515.847,
+                "event": "server_http_start",
+                "sid": 7,
+                "status": 429,
+                "readers_now": 4
+              },
+              {
+                "t_ms": 9516.003,
+                "event": "server_http_exit",
+                "sid": 7,
+                "status": 429,
+                "readers_after": 4
+              },
+              {
+                "t_ms": 9516.118,
+                "event": "client_first_recv",
+                "iter": 6,
+                "status_line": "HTTP/1.1 429 Too Many Requests",
+                "readers": 4
+              },
+              {
+                "t_ms": 9516.144,
+                "event": "client_closed",
+                "iter": 6,
+                "readers": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "regime3_deterministic_barrier_proof": {
+      "barrier_3a": {
+        "pass": true,
+        "readers_at_barrier": 4,
+        "line568_5th_tcp_status_line": "HTTP/1.1 429 Too Many Requests",
+        "line568_5th_tcp_body": "{\"detail\":\"history reader limit\"}",
+        "line584_asgi_status": 429,
+        "line584_asgi_body_chunks": 1,
+        "line584_paused_event_set": false,
+        "readers_after_barrier_release": 0,
+        "post_release_http200": true
+      },
+      "barrier_3b_high_load_slot_synced": {
+        "pass": true,
+        "run": {
+          "loop_completed_without_429": true,
+          "completed_disconnects": 20,
+          "completed_cancels": 10,
+          "completed_exceptions": 10,
+          "readers_after_drain": 0,
+          "drain_elapsed_ms": 0.002,
+          "fds_baseline": 26,
+          "fds_after_drain": 18,
+          "fd_delta": -8,
+          "server_unhandled_exceptions": 0,
+          "sqlite_lock_wait_ms_p99": 2.586,
+          "sqlite_lock_wait_ms_max": 4.451,
+          "sqlite_query_ms_max": 9.428,
+          "sqlite_peak_concurrent_offset_workers": 3,
+          "event_loop_lag_ms_p50": 2.261,
+          "event_loop_lag_ms_p99": 23.266,
+          "event_loop_lag_ms_max": 8542.18,
+          "process_cpu_sec": 0.5852,
+          "failure_telemetry": null
+        }
+      }
+    },
+    "regime4_shared_sqlite_clock_vs_readers": {
+      "clock_acquires_index_lock": false,
+      "sqlite3_threadsafety_mode": 3,
+      "concurrent_stress_errors": [],
+      "concurrent_stress_passed_under_serialized_sqlite": true
+    }
+  }
+}

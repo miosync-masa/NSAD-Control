@@ -1,0 +1,453 @@
+{
+  "audit_id": "independent-control-p3-1-stage2-20261212",
+  "auditor": "Carbon (Independent QA)",
+  "repository": "miosync-masa/NSAD-Control",
+  "pr": 24,
+  "target_branch": "design/control-p3-1-bounded-history",
+  "baseline_main_commit": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
+  "audited_head_commit": "8f5822ce6df86767fb192b0f2ef6ec7a537f85aa",
+  "product_commit_prefix": "b5a3cc2",
+  "pinned_nsad_source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3",
+  "pinned_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "verdict": {
+    "overall": "NO-GO",
+    "exit_code": 1,
+    "derived_from_raw_evidence": true,
+    "scope": "承認なし（Stage 3 移行不可 — 修正および差分再監査が必要）",
+    "approved_routes": [],
+    "gate_counts": {
+      "required_total": 29,
+      "required_passed": 26,
+      "required_failed": 3,
+      "required_indeterminate_or_unexecuted": 0,
+      "unexecuted_scoped_exclusions": 3,
+      "out_of_scope_exclusions": 3,
+      "critical_findings": 0,
+      "major_findings": 3,
+      "minor_findings": 1
+    },
+    "failed_checks": [
+      {
+        "check_id": "s2.a01_03_semantic_cross_kind_offset_swap",
+        "description": "CP3-S2-A01: 異種別有効セグメント行への SQLite offset 置換の意味的検出（I-8 / I-12 / I-18 / I-22）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F01: cross-kind SQLite offset swap undetected (save_http=200)"
+      },
+      {
+        "check_id": "s2.a01_05_clock_mapping_tamper",
+        "description": "CP3-S2-A01: 派生 SQLite 時計改変からの正本 JSONL・公開チェックポイント保護（I-1/I-8/I-12/I-18/I-22）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F02: derived SQLite clocks tamper contaminated 2 canonical events (save=200)"
+      },
+      {
+        "check_id": "s2.a02_03_pre_head_checkpoint_isolation",
+        "description": "CP3-S2-A02: 初回 HEAD 確定前 ABORTED 障害からの既存確定チェックポイント隔離（I-10 / I-13 / I-15）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F03: pre-HEAD abort bricked reboot checkpoint restore (tmpfs=200, ext4=409)"
+      }
+    ],
+    "indeterminate_checks": [],
+    "unexecuted_items": [
+      {
+        "check_id": "s2.real_optimized_route",
+        "description": "実 Optimized 実行経路での独立検証",
+        "category": "unexecuted_scoped",
+        "status": "UNEXECUTED",
+        "detail": "監査ホスト CPU (Intel Xeon @ 2.30GHz) は実 Optimized 非適格（Standard フォールバック非算入）のため未検証。承認範囲を Standard 経路に限定"
+      },
+      {
+        "check_id": "s2.physical_power_loss_and_block_cache_drop",
+        "description": "実機物理電源断および仮想ブロックデバイス揮発書込消失クラッシュ試験",
+        "category": "unexecuted_scoped",
+        "status": "UNEXECUTED",
+        "detail": "コンテナ権限境界（loop/dm-flakey 非許可）のため未実施。SIGKILL 試験は物理電源断耐久性の証明として扱わない"
+      },
+      {
+        "check_id": "s2.non_ext4_tmpfs_filesystems",
+        "description": "ext4 / 容量制限 tmpfs 以外のファイルシステム（XFS, Btrfs, NFS 等）での独立検証",
+        "category": "unexecuted_scoped",
+        "status": "UNEXECUTED",
+        "detail": "今回の独立検証は実 ext4 および Linux unshare 容量制限 tmpfs で実施"
+      }
+    ],
+    "out_of_scope_items": [
+      {
+        "check_id": "s2.stage3_v2_api_and_bounded_ui",
+        "description": "Stage 3 対象（/api/v2 ページング・/ws/v2 有界同期・operation_id 冪等再送排除・React UI 有界化）",
+        "category": "out_of_scope",
+        "status": "OUT_OF_SCOPE",
+        "detail": "Control-P3.1 Stage 3 の開発・監査対象（今回は Stage 3 への移行可否判定）"
+      },
+      {
+        "check_id": "s2.stage4_streaming_manual_checkpoints",
+        "description": "Stage 4 対象（手動チェックポイント timeline.jsonl のストリーミング/分割有界形式への移行）",
+        "category": "out_of_scope",
+        "status": "OUT_OF_SCOPE",
+        "detail": "Stage 2 では旧手動チェックポイント互換を維持し、有界保存形式は Stage 4 の対象"
+      },
+      {
+        "check_id": "s2.stage5_1m_row_steady_state_soak",
+        "description": "Stage 5 対象（100 万行定常耐久試験および最終統合受入）",
+        "category": "out_of_scope",
+        "status": "OUT_OF_SCOPE",
+        "detail": "Control-P3.1 Stage 5 の対象"
+      }
+    ],
+    "checks": [
+      {
+        "check_id": "s2.live_wheel_provenance",
+        "description": "固定 NSAD wheel SHA-256 およびインストール済み 84 ファイル完全一致",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "SHA-256=df8f26b16e25d421..., files=84/84"
+        }
+      },
+      {
+        "check_id": "s2.static_git_and_frozen_boundaries",
+        "description": "監査対象コミット系譜・凍結資産ゼロ差分・研究コード非混入",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "target=8f5822c, base=cf7c224, frozen_diff=0, research_imports=0"
+        }
+      },
+      {
+        "check_id": "s2.static_backend_pytest_and_ruff",
+        "description": "バックエンド既存試験（218件以上）および ruff 静的検査",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "pytest=218 passed / 0 failed, ruff=0"
+        }
+      },
+      {
+        "check_id": "s2.static_frontend_vitest_and_build",
+        "description": "フロントエンド既存試験（7件以上）および本番ビルド確認",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "vitest=7 passed, vite_build=0"
+        }
+      },
+      {
+        "check_id": "s2.a01_01_sqlite_rebuild_and_frontier_cap",
+        "description": "CP3-S2-A01: SQLite 消失時の正本 JSONL からの完全再構築および確定端超過セグメント非公開",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "rebuilt=96 rows, unsealed trailing segment ignored"
+        }
+      },
+      {
+        "check_id": "s2.a01_02_partial_loss_wrong_hash_and_same_kind_swap",
+        "description": "CP3-S2-A01: SQLite 部分欠損・不正ハッシュ・同種別別行 offset 置換の検出",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "same-kind swap, partial delete, and bad hash refused"
+        }
+      },
+      {
+        "check_id": "s2.a01_03_semantic_cross_kind_offset_swap",
+        "description": "CP3-S2-A01: 異種別有効セグメント行への SQLite offset 置換の意味的検出（I-8 / I-12 / I-18 / I-22）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F01: cross-kind SQLite offset swap undetected (save_http=200)"
+      },
+      {
+        "check_id": "s2.a01_04_event_index_omission_and_spurious_detection",
+        "description": "CP3-S2-A01: 派生イベント索引の欠落および偽イベント挿入の検出",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "event omission and spurious event insertion refused"
+        }
+      },
+      {
+        "check_id": "s2.a01_05_clock_mapping_tamper",
+        "description": "CP3-S2-A01: 派生 SQLite 時計改変からの正本 JSONL・公開チェックポイント保護（I-1/I-8/I-12/I-18/I-22）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F02: derived SQLite clocks tamper contaminated 2 canonical events (save=200)"
+      },
+      {
+        "check_id": "s2.a01_06_segment_and_head_integrity_refusals",
+        "description": "CP3-S2-A01: セグメント破損・中間欠損・HEAD 欠損/改ざん拒否および SQLite からの推測修復禁止",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "segment corruption, missing HEAD, bad HMAC, and resealed mismatch all refused"
+        }
+      },
+      {
+        "check_id": "s2.a02_01_commit_boundaries_and_syscall_faults",
+        "description": "CP3-S2-A02: 実 ext4 上の 7 境界×{EIO,ENOSPC,SIGKILL}・短書込・4 段階 fsync・SQLite 障害注入",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "ext4 boundary faults=21/21, short_write+4x_fsync+sqlite passed"
+        }
+      },
+      {
+        "check_id": "s2.a02_02_real_kernel_tmpfs_enospc_mid_stream",
+        "description": "CP3-S2-A02: 実 Linux カーネル容量制限 tmpfs によるコミット途中 ENOSPC 耐久性",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "real kernel ENOSPC mid-stream preserved HEAD=32 cleanly"
+        }
+      },
+      {
+        "check_id": "s2.a02_03_pre_head_checkpoint_isolation",
+        "description": "CP3-S2-A02: 初回 HEAD 確定前 ABORTED 障害からの既存確定チェックポイント隔離（I-10 / I-13 / I-15）",
+        "category": "required",
+        "status": "FAIL",
+        "detail": "CP3-S2-F03: pre-HEAD abort bricked reboot checkpoint restore (tmpfs=200, ext4=409)"
+      },
+      {
+        "check_id": "s2.a02_04_fork_isolation_and_contender_zero_tree_diff",
+        "description": "CP3-S2-A02: fork 後子プロセス所有権非継承および STORAGE_LOCKED 競合プロセスの全属性ゼロ差分",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "fork child blocked; contender tree content/mode/mtime/inode diff=0"
+        }
+      },
+      {
+        "check_id": "s2.a02_05_path_replacement_post_stop_and_untrusted_revision",
+        "description": "CP3-S2-A02: ルート/世代/子ファイル置換検出・停止後追加書込禁止・発番不信時の完全ゼロ変更",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "4 path replacements + post-stop + 3 untrusted revision states zero-write verified"
+        }
+      },
+      {
+        "check_id": "s2.a03_01_p2_vs_stage2_multistep_equivalence",
+        "description": "CP3-S2-A03: P2 main 対 Stage 2 の多段シーク・auto 基点・保存復元・途絶・終端 flush 完全等価性",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "P2 vs Stage 2 multi-step sequence, tallies, incidents, single flush, stale 409 matched"
+        }
+      },
+      {
+        "check_id": "s2.a03_02_pinned_old_generation_and_auto_clock_ref",
+        "description": "CP3-S2-A03: pin 中旧世代の巻戻し分離および auto clock_ref 改ざん時の安全な行 0 フォールバック",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "pinned gen0 isolated from gen1 rewrite; tampered clock_ref rejected with fallback to 0"
+        }
+      },
+      {
+        "check_id": "s2.a03_03_durable_head_vs_published_frontier_and_orphan",
+        "description": "CP3-S2-A03: 内部耐久 HEAD と公開端の分離・失敗候補の非公開・再起動時の孤立世代不採用",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "published head=0 while disk HEAD=64 on mid-seek fail; cold boot session=None"
+        }
+      },
+      {
+        "check_id": "s2.a03_04_stage3_operation_id_handoff",
+        "description": "CP3-S2-A03: 操作履歴既存契約の非退行確認および Stage 3 operation_id 再送排除引継ぎ記録",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "P2 contract preserved; operation_id idempotency recorded as mandatory Stage 3 handoff"
+        }
+      },
+      {
+        "check_id": "s2.a04_sequential_34334_canonical_oracle",
+        "description": "CP3-S2-A04: Alibaba m_384 全 34,334 正本レコード（34,333 行 + 終端 1 件）の独立逐次オラクル完全一致",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "records=34,334, exact_checks=171682, mismatches=0, tol=0.0"
+        }
+      },
+      {
+        "check_id": "s2.a04_separate_process_midpoint_17166_restore",
+        "description": "CP3-S2-A04: 行 17,166 保存・別プロセス冷間復元後の後続出力を含む全 34,334 正本レコード完全一致",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "midpoint 17,166 separate-process cold restore -> 34,334 canonical records mismatch=0"
+        }
+      },
+      {
+        "check_id": "s2.a04_unchanged_pr2_314603_projection",
+        "description": "CP3-S2-A04: 既存固定投影オラクル（314,603 比較）不一致ゼロの維持",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "PR #2 fixed projection: 314,603 checks, 0 mismatches"
+        }
+      },
+      {
+        "check_id": "s2.a05_container_bounds_and_compact_auto",
+        "description": "CP3-S2-A05: 入力ブロック・履歴キャッシュ・SQLite ページ上限および auto 時計参照部の劇的縮小",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "trials=3, auto adapter.json: P2=1590788 B -> Stage2=277 B"
+        }
+      },
+      {
+        "check_id": "s2.a05_alternating_rss_hwm_and_slope_vs_p2",
+        "description": "CP3-S2-A05: P2 main 対 Stage 2 交互 3 走の通常運転終端 RSS・VmHWM・増加傾き削減",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "end RSS: P2=552316 kB -> Stage2=296136 kB; slope: 10392.5 -> 2472.6 B/row"
+        }
+      },
+      {
+        "check_id": "s2.a05_ws_max_multiscale_and_i19_envelope",
+        "description": "CP3-S2-A05: WS 付き MAX 分離測定・複数規模スケーリング・I-19 タグ包絡（拒否/改名/集約ゼロ）",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "multi-scale (2k/6k/18k), WS MAX (3 trials), and 5 I-19 tag-envelope regimes verified"
+        }
+      },
+      {
+        "check_id": "s2.a06_4slot_limit_asgi_and_real_tcp",
+        "description": "CP3-S2-A06: 4 読出し枠同時占有と 5 件目拒否（HTTP 429 / WS 拒否）・旧 API と EXPORT の同時ストリーミング",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "4 slots enforced (5th HTTP=429, ASGI WS=1013, real TCP WS=403)"
+        }
+      },
+      {
+        "check_id": "s2.a06_slow_pinned_reader_and_sqlite_interleave",
+        "description": "CP3-S2-A06: 低速読出し中の書込・SQLite 更新競合・世代切替分離および退役世代 pin 解放",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "pinned G0 reader isolated across writes + seek rewind + comm_loss; retired G0 GC-freed"
+        }
+      },
+      {
+        "check_id": "s2.a06_disconnect_cancel_exception_zero_leaks",
+        "description": "CP3-S2-A06: EXPORT 途中切断・キャンセル・例外 30 反復後の読出し枠・FD・pin 完全解放",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "30 disconnect/cancel/exception cycles: readers=0, fd_delta=0"
+        }
+      },
+      {
+        "check_id": "s2.cross_evidence_consistency",
+        "description": "全 7 生証拠ファイル間の内部整合性およびレコード数・固定 wheel SHA-256 横断照合",
+        "category": "required",
+        "status": "PASS",
+        "metrics": {
+          "note": "7 raw files internally consistent and cross-checked (34,334 records & wheel SHA-256 aligned)"
+        }
+      }
+    ],
+    "summary": "必須監査ゲートの失敗または重大所見により NO-GO（失敗ゲート 3 件・重大所見 3 件）: s2.a01_03_semantic_cross_kind_offset_swap: CP3-S2-F01: cross-kind SQLite offset swap undetected (save_http=200); s2.a01_05_clock_mapping_tamper: CP3-S2-F02: derived SQLite clocks tamper contaminated 2 canonical events (save=200); s2.a02_03_pre_head_checkpoint_isolation: CP3-S2-F03: pre-HEAD abort bricked reboot checkpoint restore (tmpfs=200, ext4=409); blocking findings: CP3-S2-F01, CP3-S2-F02, CP3-S2-F03"
+  },
+  "findings": [
+    {
+      "id": "CP3-S2-F01",
+      "severity": "Major",
+      "area": "CP3-S2-A01",
+      "invariants": [
+        "I-8",
+        "I-12",
+        "I-18",
+        "I-22"
+      ],
+      "files": [
+        "backend/nsad_control/history.py:441-448",
+        "backend/nsad_control/session.py:997-1009"
+      ],
+      "title": "派生 SQLite offsets の異種別行置換（records ↔ control）を History.iterate が検出できず、制御ログの観測レコード化および復元不能な手動チェックポイント公開が発生する",
+      "reproduction": "python audit/control-p3-1-stage2/probe_a01_canonical_and_index.py --work-dir /tmp/a01 --output /tmp/a01.json (case a01_03_semantic_cross_kind_offset_swap)",
+      "expected": "History.iterate('records', ...) が 0 <= slot < header['n'] とレコード構造を検証し、派生 SQLite 索引の異種別 offset 置換を 409 STORAGE_IO_ERROR で拒否してチェックポイント公開を阻止する。",
+      "observed": "cross_kind_swap_detected_on_read=False; GET /api/session/records が control エントリを 観測行として HTTP 200 返却し、POST /api/checkpoints が HTTP 200 で封印・公開後、restore が HTTP 400 ('timeline rejected: timeline row 0 is out of order') で失敗。",
+      "fix_required": true,
+      "stage3_impact": "Stage 3 の /api/v2 ページング・EXPORT・手動保存が同一の History.iterate を共有するため、派生索引の意味的不整合から不正応答および復元不能チェックポイント公開を引き起こす。"
+    },
+    {
+      "id": "CP3-S2-F02",
+      "severity": "Major",
+      "area": "CP3-S2-A01",
+      "invariants": [
+        "I-1",
+        "I-8",
+        "I-12",
+        "I-18",
+        "I-22"
+      ],
+      "files": [
+        "backend/nsad_control/history.py:88-133",
+        "backend/nsad_control/session.py:996-1009"
+      ],
+      "title": "派生 SQLite clocks テーブルを無検証で信頼するため、時計改変が永続正本 JSONL（HEAD 封印済）へ恒久汚染され、さらに復元不能な手動チェックポイントが公開される",
+      "reproduction": "python audit/control-p3-1-stage2/probe_a01_canonical_and_index.py --work-dir /tmp/a01 --output /tmp/a01.json (case a01_05_clock_mapping_tamper_canonical_and_checkpoint)",
+      "expected": "派生 SQLite clocks の改変が正本 JSONL または clock_hash 照合により拒否され、永続正本セグメントへの偽座標書込みおよび不正 adapter.json を持つ手動保存の公開が発生しない。",
+      "observed": "History.recover 再構築後の永続正本 JSONL に偽時計座標 (888888) を持つイベントが 2 件残存し、POST /api/checkpoints が HTTP 200 で公開後、restore が HTTP 400 ('checkpoint members disagree on their position or history: core valid clock entry 0 does not map to its timeline frame') で失敗。",
+      "fix_required": true,
+      "stage3_impact": "「SQLite は破棄・再構築可能な派生索引であり正本は分割 JSONL である」(I-18/I-22) の主契約に反し、派生索引破損が永続正本と公開チェックポイントを不可逆に汚染する。"
+    },
+    {
+      "id": "CP3-S2-F03",
+      "severity": "Major",
+      "area": "CP3-S2-A02 / CP3-S2-A03",
+      "invariants": [
+        "I-10",
+        "I-13",
+        "I-15"
+      ],
+      "files": [
+        "backend/nsad_control/history.py:283-288,486-496",
+        "backend/nsad_control/session.py:581-590,1203",
+        "backend/nsad_control/runner.py:92-110,133"
+      ],
+      "title": "History.create が初回 HEAD 確定前に公開 glob 名 (sessions/*/history-*) でディレクトリを作成するため、初回 0.jsonl 書込の ABORTED 失敗（実カーネル ENOSPC / EIO）が再起動後に STORAGE_IO_ERROR をラッチし、既存の確定済みチェックポイント復元を恒久拒否する",
+      "reproduction": "python audit/control-p3-1-stage2/probe_a02_durability_and_ownership.py --work-dir /var/lib/disk-mounts/audit-p31-s2-work/tmp/a02 --output /tmp/a02.json (case a02_03_pre_head_abort_prior_checkpoint_isolation)",
+      "expected": "初回 HEAD 確定前の候補世代失敗は ABORTED として隔離または .staging 名に留まり（I-10/I-13）、容量回復・再起動後に既存の確定済みチェックポイント C1 が一覧表示され HTTP 200 で復元できる。",
+      "observed": "HEAD 無しの history-<uuid> が残存し、容量解放・別プロセス再起動後に inspect_histories() が STORAGE_IO_ERROR ('ambiguous history without a committed frontier') で安全停止して GET /api/checkpoints が [] を返し、C1 復元が tmpfs HTTP 200 / ext4 HTTP 409 で拒否された。",
+      "fix_required": true,
+      "stage3_impact": "後方シーク・復元・新規開始のたびに新世代を作るため、一時的なディスク満杯や I/O エラー1回で過去の確定済み保存物まで全て再起動後に利用不能（Failure Isolation I-13 違反）となる。"
+    },
+    {
+      "id": "CP3-S2-F04",
+      "severity": "Minor",
+      "area": "CP3-S2-A06",
+      "invariants": [
+        "I-20"
+      ],
+      "files": [
+        "backend/nsad_control/history.py:364-368,426"
+      ],
+      "title": "History.failed フラグが書込停止と確定済み接頭辞の読出し可否を単一ブール値で結合しているため、後続バッチの ABORTED 書込失敗が既に pin 済みの低速 EXPORT ストリームを途中切断する",
+      "reproduction": "python audit/control-p3-1-stage2/probe_a06_concurrency_and_leaks.py --work-dir /tmp/a06 --output /tmp/a06.json (case reader_slot_release_under_aborted_future_write_f04_diagnostic)",
+      "expected": "書込停止フラグ（write_halted）と索引/正本破損フラグを分離すれば、後続バッチ [128,160) の HEAD 更新前 ENOSPC でも、既に確定済みの接頭辞 [0,128) を読む in-flight 読出しは完走できる。",
+      "observed": "ディスク上の HEAD=128 は無傷のまま、進行中の低速読出しが 'RevisionStateError: history read refused: history not readable' で途中中断された（ただし runner.readers は 0 に正常解放）。",
+      "fix_required": false,
+      "stage3_impact": "データ破損や枠リークは起きない fail-closed 挙動だが、ストレージ逼迫時の診断ログ回収（EXPORT）安定性のため、書込停止と既確定範囲の読出し可否を分離することが望ましい。"
+    }
+  ],
+  "mandatory_stage3_handoffs": [
+    {
+      "id": "CP3-S3-H01",
+      "topic": "operation_id 付き制御操作の冪等再送排除と結果照会",
+      "detail": "Stage 2 では P2 と同一の rev 整合検査のみを維持しており operation_id 重複排除は未実装。Stage 3 (/api/v2) で自動再送を導入する前に必須。"
+    },
+    {
+      "id": "CP3-S3-H02",
+      "topic": "ブラウザ初期同期・長大履歴接続での /ws/v2 有界テール同期への切替",
+      "detail": "旧 /ws の全件再同期は Log.__getitem__(slice) により 32 バッチキャッシュ外で 1 行単位読出しを行うため、Stage 3 で /ws/v2 有界初期同期へ移行し、旧互換経路のバッチ読出しも最適化すること。"
+    }
+  ]
+}
