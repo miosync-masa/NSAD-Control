@@ -1,0 +1,809 @@
+{
+  "baseline": "aa53c505c4c86dbde49af10c3750b16989845c45",
+  "audit": "a1958250e9171845fab27b122b5b960013170643",
+  "audit_status_unchanged": {
+    "required_total": 36,
+    "required_passed": 35,
+    "required_failed": 1,
+    "required_indeterminate_or_unexecuted": 0,
+    "unexecuted_scoped_exclusions": 3,
+    "out_of_scope_exclusions": 3,
+    "critical_findings": 0,
+    "major_findings": 1,
+    "minor_findings": 1
+  },
+  "host": "AMD EPYC 9V74, overlayfs",
+  "wheel": {
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "wheel_sha256_matches_pin": true,
+    "installed_wheel_files_verified": 84,
+    "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3"
+  },
+  "routes": {
+    "Standard": {
+      "before": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "result": {
+          "pass": false,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": false,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": false,
+              "history_read_failed": false,
+              "session_history_failed": true,
+              "existing_pin_stopped": false,
+              "existing_pin_remaining_rows_yielded": 99,
+              "new_direct_snapshot_refused": false,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": false,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": false,
+              "history_read_failed": false,
+              "session_history_failed": false,
+              "existing_pin_stopped": false,
+              "existing_pin_remaining_rows_yielded": 99,
+              "new_direct_snapshot_refused": false,
+              "new_http_records_status": 200,
+              "new_http_export_status": 200,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": false,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 200,
+            "post_stop_get_export_http": 200
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "after": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Standard",
+          "phase2": "Standard"
+        },
+        "result": {
+          "pass": true,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": true,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 409,
+            "post_stop_get_export_http": 409
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "expanded": {
+        "F01": {
+          "pass": true,
+          "cross_kind_records_to_control": {
+            "pass": true,
+            "stream_aborted": true,
+            "forged_leaked": false,
+            "subsequent_get_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0
+          },
+          "cross_kind_control_to_records": {
+            "pass": true,
+            "stream_aborted": true,
+            "manual_save_http": 409
+          },
+          "slot_and_order_mutations": {
+            "same_batch_wrong_slot": true,
+            "cross_batch_valid_sha_swap": true,
+            "negative_slot": true,
+            "float_slot": true,
+            "string_slot": true,
+            "missing_offset_gap": true,
+            "reordered_adjacent_slots": true,
+            "extra_offset_beyond_frontier": true
+          }
+        },
+        "F02": {
+          "pass": true,
+          "clock_tamper_and_proof_replay": {
+            "tamper_fid": true,
+            "tamper_timestamp": true,
+            "tamper_row": true,
+            "tamper_proof_bitflip": true,
+            "tamper_proof_nonbytes": true,
+            "delete_clock_row": true,
+            "replay_proof_from_other_idx": true,
+            "replay_proof_across_engines": true
+          },
+          "committed_vs_pending_boundary": {
+            "pass": true,
+            "state_while_pending_refused": true,
+            "committed_tamper_refused": true,
+            "pending_isolated_in_memory": true
+          },
+          "zero_backflow_and_rebuild_parity": {
+            "pass": true,
+            "forward_seek_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0,
+            "corrupted_canonical_events_after_recover": 0,
+            "disk_head_unchanged": true,
+            "recovered_clock_reference_matched": true,
+            "recovered_clock_state_matched": true
+          }
+        },
+        "F03": {
+          "pass": false,
+          "backing_filesystem": "overlayfs",
+          "real_ext4_faults": {
+            "0.jsonl": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "HEAD.next": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "pre_rename": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_rename_parent_fsync": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "real_kernel_tmpfs_enospc": {
+            "pass": false,
+            "error": "unshare: cannot open /proc/self/uid_map: Read-only file system\n",
+            "returncode": 1
+          },
+          "sigkill_first_commit_5_boundaries": {
+            "pre_segment_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "segment": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "rename": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_publish_pre_parent_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "committed": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "i3_orphan_staging_revision_missing_guard": {
+            "pass": true,
+            "revision_status": "MISSING",
+            "start_http": 409
+          },
+          "truly_corrupted_public_generation_refused": {
+            "missing_head": true,
+            "bad_head_seal": true,
+            "truncated_segment": true
+          },
+          "sigkill_not_claimed_as_physical_power_loss_proof": true
+        }
+      },
+      "tmpfs_retry": {
+        "pass": false,
+        "error": "mount: /tmp/tmp.zRMGIjunTX: permission denied.\n       dmesg(1) may have more information after failed mount system call.\n",
+        "returncode": 32
+      },
+      "a01": {
+        "all_passed": true,
+        "cases_total": 6,
+        "cases_passed": 6,
+        "failed_cases": []
+      }
+    },
+    "Optimized": {
+      "before": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "result": {
+          "pass": false,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": true,
+              "revision_status": "HEALTHY",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": false,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": false,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": false,
+              "history_read_failed": false,
+              "session_history_failed": true,
+              "existing_pin_stopped": false,
+              "existing_pin_remaining_rows_yielded": 99,
+              "new_direct_snapshot_refused": false,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": false,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": false,
+              "history_read_failed": false,
+              "session_history_failed": false,
+              "existing_pin_stopped": false,
+              "existing_pin_remaining_rows_yielded": 99,
+              "new_direct_snapshot_refused": false,
+              "new_http_records_status": 200,
+              "new_http_export_status": 200,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": false,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 200,
+            "post_stop_get_export_http": 200
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "after": {
+        "probe_sha256": "da6702a28a95d536690053b5ae0094c45a4203ecc5a5d71b5e67bea26b658e43",
+        "routes": {
+          "core": "Optimized",
+          "phase2": "Optimized"
+        },
+        "result": {
+          "pass": true,
+          "write_fault_pinned_prefix_survival_and_post_write_stop_refusal": {
+            "pass": true,
+            "failed_seek_http": 409,
+            "pinned_rows_read": 128,
+            "new_http_records_after_write_stop": 409,
+            "new_http_export_after_write_stop": 409,
+            "new_direct_snapshot_refused": true,
+            "readers_after": 0
+          },
+          "canonical_and_derived_index_corruption_pin_halt_matrix": {
+            "canonical_segment_bytes": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_offsets_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_events_table": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_seek_coordinate": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            },
+            "index_clocks_via_manual_save_state": {
+              "pass": true,
+              "trigger_detected_fault": true,
+              "revision_healthy": false,
+              "revision_status": "STORAGE_IO_ERROR",
+              "history_failed": true,
+              "history_read_failed": true,
+              "session_history_failed": true,
+              "existing_pin_stopped": true,
+              "existing_pin_remaining_rows_yielded": 0,
+              "new_direct_snapshot_refused": true,
+              "new_http_records_status": 409,
+              "new_http_export_status": 409,
+              "readers_after": 0,
+              "pin_gc_collected": true,
+              "fd_delta": -1
+            }
+          },
+          "post_save_indeterminate_stop_new_pin_refusal": {
+            "pass": true,
+            "save_http": 409,
+            "revision_healthy": false,
+            "revision_status": "PERSISTENCE_INDETERMINATE",
+            "post_stop_get_records_http": 409,
+            "post_stop_get_export_http": 409
+          },
+          "zero_leaked_pins_fds_and_reader_slots": true
+        }
+      },
+      "expanded": {
+        "F01": {
+          "pass": true,
+          "cross_kind_records_to_control": {
+            "pass": true,
+            "stream_aborted": true,
+            "forged_leaked": false,
+            "subsequent_get_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0
+          },
+          "cross_kind_control_to_records": {
+            "pass": true,
+            "stream_aborted": true,
+            "manual_save_http": 409
+          },
+          "slot_and_order_mutations": {
+            "same_batch_wrong_slot": true,
+            "cross_batch_valid_sha_swap": true,
+            "negative_slot": true,
+            "float_slot": true,
+            "string_slot": true,
+            "missing_offset_gap": true,
+            "reordered_adjacent_slots": true,
+            "extra_offset_beyond_frontier": true
+          }
+        },
+        "F02": {
+          "pass": true,
+          "clock_tamper_and_proof_replay": {
+            "tamper_fid": true,
+            "tamper_timestamp": true,
+            "tamper_row": true,
+            "tamper_proof_bitflip": true,
+            "tamper_proof_nonbytes": true,
+            "delete_clock_row": true,
+            "replay_proof_from_other_idx": true,
+            "replay_proof_across_engines": true
+          },
+          "committed_vs_pending_boundary": {
+            "pass": true,
+            "state_while_pending_refused": true,
+            "committed_tamper_refused": true,
+            "pending_isolated_in_memory": true
+          },
+          "zero_backflow_and_rebuild_parity": {
+            "pass": true,
+            "forward_seek_http": 409,
+            "manual_save_http": 409,
+            "published_checkpoints_count": 0,
+            "corrupted_canonical_events_after_recover": 0,
+            "disk_head_unchanged": true,
+            "recovered_clock_reference_matched": true,
+            "recovered_clock_state_matched": true
+          }
+        },
+        "F03": {
+          "pass": false,
+          "backing_filesystem": "overlayfs",
+          "real_ext4_faults": {
+            "0.jsonl": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "HEAD.next": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "STORAGE_IO_ERROR",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "pre_rename": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_rename_parent_fsync": {
+              "pass": true,
+              "live_seek_http": 409,
+              "live_revision_status": "PERSISTENCE_INDETERMINATE",
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "real_kernel_tmpfs_enospc": {
+            "pass": false,
+            "error": "unshare: cannot open /proc/self/uid_map: Read-only file system\n",
+            "returncode": 1
+          },
+          "sigkill_first_commit_5_boundaries": {
+            "pre_segment_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "segment": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "rename": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 1,
+              "staging_generations": 1,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "post_publish_pre_parent_fsync": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            },
+            "committed": {
+              "pass": true,
+              "killed_by_sigkill": true,
+              "public_generations": 2,
+              "staging_generations": 0,
+              "reboot_healthy": true,
+              "reboot_restore_c1_http": 200
+            }
+          },
+          "i3_orphan_staging_revision_missing_guard": {
+            "pass": true,
+            "revision_status": "MISSING",
+            "start_http": 409
+          },
+          "truly_corrupted_public_generation_refused": {
+            "missing_head": true,
+            "bad_head_seal": true,
+            "truncated_segment": true
+          },
+          "sigkill_not_claimed_as_physical_power_loss_proof": true
+        }
+      },
+      "tmpfs_retry": {
+        "pass": false,
+        "error": "mount: /tmp/tmp.nDupVfJzQ0: permission denied.\n       dmesg(1) may have more information after failed mount system call.\n",
+        "returncode": 32
+      },
+      "a01": {
+        "all_passed": true,
+        "cases_total": 6,
+        "cases_passed": 6,
+        "failed_cases": []
+      }
+    }
+  }
+}

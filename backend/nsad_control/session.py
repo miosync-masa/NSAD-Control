@@ -16,7 +16,7 @@ import json
 import os
 import pickle
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +48,7 @@ from .checkpoints import (
     verify_seal,
     verify_state,
 )
+from .history import Admission, DiskMap, History, Index, Plan, RowWindow
 from .incidents import IncidentLedger
 from .jsonsafe import dumps
 from .observer import (
@@ -108,10 +109,13 @@ def synthetic_deployment() -> Deployment:
 def trace_digest(trace: syn.PlantTrace) -> str:
     """Fingerprint of an input stream, so a restore can prove it replays the same data."""
     digest = hashlib.sha256()
-    digest.update(np.ascontiguousarray(trace.values, dtype=np.float64).tobytes())
-    digest.update(np.ascontiguousarray(trace.frame_ids, dtype=np.int64).tobytes())
-    digest.update(np.ascontiguousarray(trace.timestamps, dtype=np.float64).tobytes())
-    digest.update("\n".join(trace.tags).encode("utf-8"))
+    for column, dtype in ((trace.values, np.float64), (trace.frame_ids, np.int64), (trace.timestamps, np.float64)):
+        for offset in range(0, len(column), 256):
+            digest.update(np.ascontiguousarray(column[offset:offset + 256], dtype=dtype).tobytes())
+    for i, tag in enumerate(trace.tags):
+        if i:
+            digest.update(b"\n")
+        digest.update(tag.encode("utf-8"))
     return digest.hexdigest()
 
 
@@ -143,16 +147,24 @@ def _recorded_max_rev(storage: Path) -> int:
             control_path = directory / "control.jsonl"
             if control_path.is_file():
                 try:
-                    for line in control_path.read_text(encoding="utf-8").splitlines():
-                        if not line.strip():
-                            continue
-                        entry = json.loads(line)
-                        if isinstance(entry, dict) and type(entry.get("rev")) is int and entry["rev"] >= 0:
-                            highest = max(highest, entry["rev"])
+                    with control_path.open(encoding="utf-8") as entries:
+                        for line in entries:
+                            if not line.strip():
+                                continue
+                            entry = json.loads(line)
+                            if isinstance(entry, dict) and type(entry.get("rev")) is int and entry["rev"] >= 0:
+                                highest = max(highest, entry["rev"])
                 except (OSError, UnicodeDecodeError, json.JSONDecodeError):
                     pass
     sessions_root = storage / "sessions"
     if sessions_root.is_dir():
+        for mark in sessions_root.glob("*/history-*/HEAD"):
+            try:
+                rev = json.loads(mark.read_bytes())["rev"]
+                if type(rev) is int:
+                    highest = max(highest, rev)
+            except (OSError, KeyError, ValueError, TypeError):
+                continue
         for auto_manifest in sessions_root.glob("*/auto/*/manifest.json"):
             if is_staging_name(auto_manifest.parent.name):
                 continue
@@ -176,6 +188,8 @@ def _storage_has_saved_history(storage: Path) -> bool:
         return True
     sessions_root = storage / "sessions"
     if sessions_root.is_dir():
+        if any(sessions_root.glob("*/history-*")) or any(sessions_root.glob("*/.initial-history-*")):
+            return True
         for auto_root in sessions_root.glob("*/auto"):
             if auto_root.is_dir() and any(
                 not is_staging_name(entry.name) or ".prev-" in entry.name for entry in auto_root.iterdir()
@@ -230,8 +244,17 @@ class RevisionCounter:
         self._floor_issued = -1
         self._recorded_max: int | None = None
         self._status = "FRESH"
-        self._error: RevisionStateError | None = None
+        self.admission = Admission()
         self._refresh_from_disk()
+
+    @property
+    def _error(self):
+        return self.admission.error
+
+    @_error.setter
+    def _error(self, exc):
+        if exc is not None:
+            self.admission.stop(exc)
 
     def _refresh_from_disk(self) -> None:
         if self._error is not None:
@@ -331,7 +354,7 @@ class RevisionCounter:
 
     def latch_error(self, error: RevisionStateError) -> None:
         """Permanently latch a fail-closed ownership or indeterminate-persistence error."""
-        self._error = error
+        self.admission.stop(error, replace=True)
         self._status = error.status
 
     def cleanup_temporaries(self) -> bool:
@@ -364,8 +387,7 @@ class RevisionCounter:
 
     def require_healthy(self) -> None:
         self._refresh_from_disk()
-        if self._error is not None:
-            raise self._error
+        self.admission.require_open()
 
     def describe(self) -> dict[str, Any]:
         self._refresh_from_disk()
@@ -517,6 +539,11 @@ class Session:
         self._auto_fingerprints: dict[int, dict[str, str]] = {}
         self.pending_continuity: dict[str, float] = {}
         self.restored_from: dict | None = None
+        self.history = None
+        self._admission = Admission()
+        if isinstance(scenario, ReplayScenario):
+            self.auto_checkpoints = DiskMap()
+            self._auto_fingerprints = DiskMap()
         self.created_utc = utc_now()
         self._reset_derived()
 
@@ -535,9 +562,14 @@ class Session:
         session.log_control("session_started", scenario=scenario.id)
         return session
 
+    @property
+    def history_failed(self):
+        return self.history is not None and self.history.failed
+
     def bind_revisions(self, counter: RevisionCounter) -> None:
         """Take a fresh, never-reissued revision from the runner's counter."""
         initial_rev = self.rev
+        self._admission = counter.admission
         self._rev_source = counter.next
         self.rev = counter.next(min_rev=initial_rev)
         if (self.control_log and self.control_log[-1]["rev"] == initial_rev
@@ -546,9 +578,54 @@ class Session:
         self.known_revs = {self.rev}
         self.rewinds = [(self.rev, 0)]
 
+    def begin_history(self, end=None):
+        """Install a new immutable generation only after acceptance and revision allocation."""
+        if not isinstance(self.scenario, ReplayScenario):
+            return
+        self._admission.require_open()
+        if self.history is not None:
+            if self.history_failed:
+                raise RevisionStateError("STORAGE_IO_ERROR", "history halted")
+            self.history.check()
+            if end is None:
+                return
+        end = self.next_row if end is None else end
+        with write_scope(self.storage):
+            ensure_durable_dir(self.session_dir, boundary=self.storage)
+            candidate = History.create(self.storage, self.session_id, self._save_key(), self._admission)
+            meta = self.history_meta()
+            for i in range(0, len(self.control_log), 32):
+                candidate.control.pending.extend(self.control_log[i:i+32])
+                candidate.commit(meta)
+            for i in range(0, end, 32):
+                candidate.records.pending.extend(self.records[i:min(end, i+32)])
+                candidate.commit(meta)
+            candidate.commit(meta)
+            candidate.check()
+            if not isinstance(self.outages, Plan):
+                self.outages = Plan(self.outages, self.rev)
+                self.known_revs = self.outages
+            self.history = candidate
+            self.records, self.control_log = candidate.records, candidate.control
+            self.host.clocks = candidate.index.clocks
+
+    def history_meta(self):
+        return {"rev": self.rev, "session": self.session_id, "epoch": self.epoch_id,
+                "stream": self.stream_digest, "reference": self.reference_digest}
+
+    def commit_history(self):
+        if self.history:
+            self.history.commit(self.history_meta())
+
+    def saved_controls(self):
+        if self.history:
+            return self.history.saved_controls
+        return sum(e["type"] == "checkpoint_saved" for e in self.control_log)
+
     def _advance_rev(self) -> int:
         self.rev = self._rev_source(self.rev + 1) if self._rev_source is not None else self.rev + 1
-        self.known_revs.add(self.rev)
+        if not isinstance(self.known_revs, Plan):
+            self.known_revs.add(self.rev)
         return self.rev
 
     @property
@@ -576,6 +653,9 @@ class Session:
     def _reset_derived(self) -> None:
         self.incidents = {name: IncidentLedger(name, self.deployment.sampling_interval)
                           for name in ("preprocessor", CORE, PHASE2)}
+        if isinstance(self.scenario, ReplayScenario):
+            for ledger in self.incidents.values():
+                ledger.incidents = DiskMap()
         self.tallies = {
             "rows_delivered": 0, "rows_lost": 0,
             CORE: {"status": {}, "normal_confirmed": 0, "notifications": 0, "episodes": 0},
@@ -583,6 +663,7 @@ class Session:
                      "transition_window_alarm_rows": 0, "steady_alarm_rows": 0,
                      "transition_window_rows": 0, "steady_rows": 0},
         }
+        self._ledgers = dict.fromkeys(ENGINES)
         self._last_tag: str | None = None
         self._last_supported_tag: str | None = None
         self._last_switch_row: int | None = None
@@ -616,6 +697,8 @@ class Session:
                 record["in_transition_window"] = in_window
             for name in ENGINES:
                 view = record[name]
+                if view["ledger"] is not None:
+                    self._ledgers[name] = view["ledger"]
                 tally = self.tallies[name]
                 tally["status"][view["status"]] = tally["status"].get(view["status"], 0) + 1
                 tally["normal_confirmed"] += int(view["normal_confirmed"])
@@ -644,11 +727,15 @@ class Session:
 
     # ------------------------------------------------------------------ outages
     def is_lost(self, row: int) -> bool:
+        if isinstance(self.outages, Plan):
+            return self.outages.lost(row)
         return any(a <= row and (b is None or row < b) for a, b, _ in self.outages)
 
     @property
     def comm_loss_simulated(self) -> bool:
         """True while an operator-started outage is open at the head."""
+        if isinstance(self.outages, Plan):
+            return self.outages.active()
         return any(b is None and source == "operator" for _, b, source in self.outages)
 
     def set_comm_loss(self, active: bool) -> None:
@@ -658,27 +745,40 @@ class Session:
             self.outages.append([self.next_row, None, "operator"])
             self.log_control("comm_loss_simulation", active=True)
         elif not active and self.comm_loss_simulated:
-            for interval in self.outages:
-                if interval[1] is None and interval[2] == "operator":
-                    interval[1] = self.next_row
-            self.outages = [i for i in self.outages if i[1] is None or i[1] > i[0]]
+            if isinstance(self.outages, Plan):
+                self.outages.resume(self.next_row)
+            else:
+                for interval in self.outages:
+                    if interval[1] is None and interval[2] == "operator":
+                        interval[1] = self.next_row
+                self.outages = [i for i in self.outages if i[1] is None or i[1] > i[0]]
             self.log_control("comm_loss_simulation", active=False)
 
     def _outage_prefix(self, row: int) -> str:
         """Digest of the outage plan restricted to ``[0, row)``."""
+        if isinstance(self.outages, Plan):
+            return self.outages.prefix(row)
         clipped = sorted([a, row if (b is None or b > row) else b] for a, b, _ in self.outages if a < row)
         return hashlib.sha256(json.dumps(clipped).encode()).hexdigest()
 
     # ------------------------------------------------------------------ advance
-    def advance(self, count: int) -> list[dict]:
+    def advance(self, count: int) -> Sequence[dict]:
         """Process up to ``count`` further source rows, in order."""
         if isinstance(self.scenario, ReplayScenario):
             self.scenario.require_available()
+        self.begin_history()
+        start = self.next_row
+        paged = self.history is not None and count > 32
         produced: list[dict] = []
         while count > 0 and not self.finished:
-            produced.append(self._advance_one())
+            row = self._advance_one()
+            if not paged:
+                produced.append(row)
             count -= 1
-        return produced
+            if self.history and len(self.records.pending) >= 32:
+                self.commit_history()
+        self.commit_history()
+        return RowWindow(self.records, start, self.next_row) if paged else produced
 
     def _source_record(self, host: ObservationHost, row: int) -> dict:
         """Feed source row ``row`` (a frame or a silent row) to ``host``; the engines' record."""
@@ -755,6 +855,7 @@ class Session:
                 except (OSError, ValueError) as exc:  # CheckpointRejected is a ValueError
                     self.log_control("checkpoint_save_failed", kind="scripted", reason=str(exc))
             if self.next_row % AUTO_CHECKPOINT_ROWS == 0:
+                self.commit_history()
                 prior_auto = self.auto_checkpoints.get(self.next_row)
                 keep_prior_on_abort = (
                     isinstance(prior_auto, dict)
@@ -795,13 +896,12 @@ class Session:
         entry = {"index": len(self.control_log), "type": entry_type, "origin": "control",
                  "row": self.next_row, "rev": self.rev, "wall_utc": utc_now(), **fields}
         self.control_log.append(entry)
+        if self.history and len(self.control_log.pending) >= 32:
+            self.commit_history()
         return entry
 
     def last_ledger(self, name: str) -> float | None:
-        for record in reversed(self.records):
-            if record["kind"] == "frame" and record[name]["ledger"] is not None:
-                return record[name]["ledger"]
-        return None
+        return self._ledgers[name]
 
     # -------------------------------------------------------------- checkpoints
     def _manifest(self, kind: str, checkpoint_id: str, files: dict) -> dict:
@@ -825,7 +925,10 @@ class Session:
                 "last_frame_id": None if last is None else int(self.trace.frame_ids[last]),
                 "last_timestamp": None if last is None else float(self.trace.timestamps[last]),
             },
-            "outages": [list(i) for i in self.outages],
+            "outages": [] if kind == "auto" and self.history else [list(i) for i in self.outages],
+            **({"auto_history": {"format": "clock-prefix-v1", "generation": self.history.parts[-1],
+                                 "head_hash": self.history.frontier["hash"]}}
+               if kind == "auto" and self.history else {}),
             "outage_prefix": self._outage_prefix(self.next_row),
             "deployment": self.deployment.describe(),
             "files": files,
@@ -871,18 +974,20 @@ class Session:
             final = root / f"{self.next_row:08d}"
             with transaction(final, boundary=storage, allow_replace=True) as staging:
                 with pinned_staging_directory(staging) as destination:
-                    files = self.host.save(destination)
+                    ref = self.history.index.reference() if self.history else None
+                    files = self.host.save(destination, clock_ref=ref) if ref else self.host.save(destination)
                 manifest = self._manifest("auto", final.name, files)
                 manifest["seal"] = seal_manifest(manifest, key)
                 validate_manifest(manifest, required_files=HOST_FILES, name=final.name)
                 self._write_file_exact(staging / MANIFEST, json.dumps(manifest, indent=1).encode("utf-8"))
             self.auto_checkpoints[self.next_row] = manifest
-            self._auto_fingerprints[self.next_row] = state_fingerprint(self.host)
+            self._auto_fingerprints[self.next_row] = state_fingerprint(self.host, clock_ref=ref)
 
     def save_checkpoint(self, kind: str = "manual") -> dict:
         """Save the whole stream state at this input position as one durable transaction."""
         if isinstance(self.scenario, ReplayScenario):
             self.scenario.require_available()
+        self.commit_history()
         if kind not in ("manual", "scripted"):
             raise ValueError(f"unsupported session checkpoint kind {kind!r}")
         if self.finished:
@@ -914,6 +1019,7 @@ class Session:
                 self._write_file_exact(staging / MANIFEST, json.dumps(manifest, indent=1).encode("utf-8"))
             self.log_control("checkpoint_saved", checkpoint_id=checkpoint_id, kind=kind,
                              composite={n: manifest["identity"][n]["composite_sha256"] for n in ENGINES})
+            self.commit_history()
             return manifest
 
     @classmethod
@@ -1037,11 +1143,14 @@ class Session:
     # --------------------------------------------------------------------- seek
     def _auto_base(self, target: int) -> tuple[int, ObservationHost | None]:
         """The newest auto checkpoint at or before ``target`` that passes acceptance."""
-        candidates = sorted((row for row, manifest in self.auto_checkpoints.items()
+        candidates = (self.auto_checkpoints.descending(target) if self.history else
+                      sorted((row for row, manifest in self.auto_checkpoints.items()
                              if row <= target and manifest["outage_prefix"] == self._outage_prefix(row)),
-                            reverse=True)
+                            reverse=True))
         for base in candidates:
             manifest = self.auto_checkpoints[base]
+            if manifest["outage_prefix"] != self._outage_prefix(base) or base > len(self.records):
+                continue
             directory = self.session_dir / "auto" / f"{base:08d}"
             try:
                 validate_manifest(manifest, required_files=HOST_FILES, name=directory.name)
@@ -1052,16 +1161,22 @@ class Session:
                         != self.epoch_id or manifest["deployment"] != self.deployment.describe():
                     raise CheckpointRejected("auto checkpoint belongs to another stream or deployment")
                 verify_engine_payloads(directory, manifest["files"])
-                host = ObservationHost.load(self.deployment, directory, manifest["files"])
+                index = None
+                if self.history:
+                    index = Index()
+                    for i in range(0, base, 32):
+                        index.add(i, "", self.records[i:min(base, i+32)], [])
+                host = ObservationHost.load(self.deployment, directory, manifest["files"], index=index)
                 verify_identity(host, manifest, _source_identity(self.scenario, self.deployment))
-                verify_state(host, self.records[:base], next_row=base, trace=self.trace,
+                prefix = RowWindow(self.records, 0, base) if self.history else self.records[:base]
+                verify_state(host, prefix, next_row=base, trace=self.trace,
                              is_lost=self.is_lost, epoch_id=self.epoch_id)
                 if state_positions(host) != manifest["state"]:
                     raise CheckpointRejected("auto checkpoint member positions differ from its manifest")
                 saved = self._auto_fingerprints.get(base)
                 if saved is None:
                     raise CheckpointRejected("auto checkpoint was not saved by this process")
-                if state_fingerprint(host) != saved:
+                if state_fingerprint(host, clock_ref=index.reference() if index else None) != saved:
                     raise CheckpointRejected("auto checkpoint state differs from the state this process saved")
             except (CheckpointRejected, OSError, ValueError, KeyError, TypeError, AttributeError,
                     EOFError, pickle.UnpicklingError) as exc:
@@ -1071,19 +1186,25 @@ class Session:
             return base, host
         return 0, None
 
+    def advance_to(self, target):
+        while self.next_row < target:
+            self.advance(min(32, target - self.next_row))
+
     def seek(self, target: int) -> dict:
         """Move the head to ``target`` by state restoration and recomputation."""
         if isinstance(self.scenario, ReplayScenario):
             self.scenario.require_available()
+        self._admission.require_open()
         target = max(0, min(int(target), self.rows))
         origin = self.next_row
         if target == origin and not self.finished:
             return {"method": "none", "from": origin, "to": target, "recomputed_rows": 0}
         if target > origin and not self.finished:
-            self.advance(target - origin)
+            self.advance_to(target)
             result = {"method": "forward_recompute", "from": origin, "to": self.next_row,
                       "recomputed_rows": self.next_row - origin, "restored_row": None}
             self.log_control("seek", **result)
+            self.commit_history()
             return result
         base, host = self._auto_base(target)
         if host is not None:
@@ -1093,16 +1214,23 @@ class Session:
             method = "epoch_start_full_replay"
         new_rev = self._advance_rev()
         self.host = host
-        del self.records[base:]
+        if self.history:
+            self.begin_history(base)
+        else:
+            del self.records[base:]
         self.next_row = base
         self.finished = False
-        self.rewinds.append((new_rev, base))
+        if isinstance(self.known_revs, Plan):
+            self.known_revs.rewind(new_rev, base)
+        else:
+            self.rewinds.append((new_rev, base))
         self.pending_continuity = {}
         self._rebuild_derived()
-        self.advance(target - base)
+        self.advance_to(target)
         result = {"method": method, "from": origin, "to": self.next_row,
                   "recomputed_rows": self.next_row - base, "restored_row": base}
         self.log_control("seek", **result)
+        self.commit_history()
         return result
 
     def keep_since(self, client_rev: int) -> int:
@@ -1113,6 +1241,8 @@ class Session:
         """
         if client_rev not in self.known_revs:
             return 0
+        if isinstance(self.known_revs, Plan):
+            return self.known_revs.keep(client_rev, self.next_row)
         changed = [row for rev, row in self.rewinds if rev > client_rev]
         return min(changed) if changed else self.next_row
 
@@ -1131,7 +1261,11 @@ class Session:
             "comm_loss_simulated": self.comm_loss_simulated,
             "created_utc": self.created_utc,
             "restored_from": self.restored_from,
-            "auto_checkpoint_rows": sorted(self.auto_checkpoints),
+            "auto_checkpoint_rows": self.auto_checkpoints.tail(256) if self.history else sorted(self.auto_checkpoints),
+            **({"auto_checkpoint_count": len(self.auto_checkpoints),
+                "auto_checkpoint_rows_truncated": len(self.auto_checkpoints) > 256} if self.history else {}),
+            **({"history_generation": self.history.parts[-1], "durable_head": self.history.frontier["head"]}
+               if self.history else {}),
             "tallies": self.tallies,
             "incidents": {name: ledger.summary() for name, ledger in self.incidents.items()},
         }
@@ -1141,6 +1275,8 @@ class Session:
             "session_id": self.session_id,
             "stream_id": self.stream_id,
             "scenario": self.scenario.describe(),
+            "memory_conditions": self.scenario.evaluation.envelope
+            if isinstance(self.scenario, ReplayScenario) else None,
             "deployment": self.deployment.describe(),
             "stream_digest": self.stream_digest,
             "reference_digest": self.reference_digest,

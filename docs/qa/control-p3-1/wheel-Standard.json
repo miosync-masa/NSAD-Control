@@ -1,0 +1,89 @@
+{
+  "execution_path": "Standard",
+  "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+  "python": "3.13.18",
+  "two_tags": [
+    {
+      "rows": 200,
+      "keys": 2,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 284,
+      "checkpoint_bytes": 463493,
+      "cumulative_checkpoint_bytes": 463493
+    },
+    {
+      "rows": 1000,
+      "keys": 2,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 284,
+      "checkpoint_bytes": 463498,
+      "cumulative_checkpoint_bytes": 2317483
+    },
+    {
+      "rows": 5000,
+      "keys": 2,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 284,
+      "checkpoint_bytes": 463498,
+      "cumulative_checkpoint_bytes": 11587443
+    },
+    {
+      "rows": 10000,
+      "keys": 2,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 284,
+      "checkpoint_bytes": 463498,
+      "cumulative_checkpoint_bytes": 23174893
+    },
+    {
+      "rows": 20000,
+      "keys": 2,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 284,
+      "checkpoint_bytes": 463498,
+      "cumulative_checkpoint_bytes": 46349793
+    }
+  ],
+  "unique_tags": [
+    {
+      "rows": 200,
+      "keys": 200,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 16576,
+      "checkpoint_bytes": 466258,
+      "cumulative_checkpoint_bytes": 466258
+    },
+    {
+      "rows": 1000,
+      "keys": 1000,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 76032,
+      "checkpoint_bytes": 477463,
+      "cumulative_checkpoint_bytes": 2359304
+    },
+    {
+      "rows": 5000,
+      "keys": 5000,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 353856,
+      "checkpoint_bytes": 533480,
+      "cumulative_checkpoint_bytes": 12496722
+    },
+    {
+      "rows": 10000,
+      "keys": 10000,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 707616,
+      "checkpoint_bytes": 603499,
+      "cumulative_checkpoint_bytes": 26743940
+    },
+    {
+      "rows": 20000,
+      "keys": 20000,
+      "reported_bytes": 260052,
+      "summary_map_bytes": 1415152,
+      "checkpoint_bytes": 743537,
+      "cumulative_checkpoint_bytes": 60489846
+    }
+  ]
+}

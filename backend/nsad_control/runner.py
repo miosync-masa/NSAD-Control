@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sqlite3
 import time
 import uuid
 import weakref
@@ -24,6 +25,7 @@ import numpy as np
 
 from . import __version__
 from .checkpoints import ensure_seal_key, reconcile_storage_durability, remove_stale_staging, repair_checkpoint_view
+from .history import inspect_histories
 from .observer import ENGINES
 from .persistence import (
     PersistenceAbortedError,
@@ -88,6 +90,7 @@ class Runner:
                 try:
                     with write_scope(storage, lease=self.lease):
                         if self.revisions.cleanup_temporaries():
+                            inspect_histories(storage)
                             reconcile_storage_durability(storage)
                             _, self.seal_key_replaced = ensure_seal_key(storage)
                         else:
@@ -117,6 +120,7 @@ class Runner:
         self.speed = 8.0
         self.boot_id = uuid.uuid4().hex
         self.started_utc = utc_now()
+        self.readers = 0
         self.version = 0
         self.integrity: dict | None = None
         self.meta: dict | None = None
@@ -176,8 +180,7 @@ class Runner:
     def _refresh_checkpoints(self) -> None:
         self.checkpoints = list_checkpoints(self.storage)
         if self.session is not None:
-            self._checkpoint_events = sum(
-                1 for entry in self.session.control_log if entry["type"] == "checkpoint_saved")
+            self._checkpoint_events = self.session.saved_controls()
 
     def _clear_measurements(self) -> None:
         for series in self._latency.values():
@@ -185,8 +188,17 @@ class Runner:
         self._rate_window.clear()
 
     # ----------------------------------------------------------------- commands
+    def require_history(self) -> None:
+        """Same admission latch for live replay readers as for direct Log pins."""
+        if self.session and self.session.history:
+            self._sync_lease_health()
+            self.revisions.admission.require_open()
+            self.session.history.admission.require_open()
+
     def require_writable(self) -> None:
         """Verify active directory-inode lease, persistence health, and revision trust."""
+        if self.session and self.session.history and self.session.history.failed and self.revisions._error is None:
+            self._halt_history(RevisionStateError("STORAGE_IO_ERROR", "history halted"))
         if self.lease.owned or not self.lease.persistence_healthy:
             try:
                 self.lease.verify_still_valid(self.storage)
@@ -220,6 +232,11 @@ class Runner:
             with write_scope(self.storage, lease=self.lease):
                 session.bind_revisions(self.revisions)
                 ensure_durable_dir(session.session_dir, boundary=self.storage)
+                try:
+                    session.begin_history()
+                except (OSError, sqlite3.Error, MemoryError) as exc:
+                    self.playing = False
+                    raise RevisionStateError("STORAGE_IO_ERROR", f"history install failed: {exc}") from exc
                 if (session.session_dir / "auto").is_dir():
                     remove_stale_staging(session.session_dir / "auto")
         except RevisionStateError as exc:
@@ -337,6 +354,8 @@ class Runner:
             except BaseException as exc:
                 if isinstance(exc, RevisionStateError):
                     self.revisions.latch_error(exc)
+                if session.history:
+                    self._halt_history(exc)
                 # Whatever was processed stays visible: the published state follows the timeline.
                 self._refresh_checkpoints()
                 self._publish()
@@ -441,7 +460,8 @@ class Runner:
                     self.require_writable()
                 except RevisionStateError as exc:
                     self.playing = False
-                    session.log_control("playback_stopped", reason=str(exc))
+                    if not session.history:
+                        session.log_control("playback_stopped", reason=str(exc))
                     self._publish()
                     halted_unhealthy = True
                 else:
@@ -451,6 +471,11 @@ class Runner:
                         if isinstance(exc, RevisionStateError):
                             self.revisions.latch_error(exc)
                         self.playing = False
+                        if session.history:
+                            if not isinstance(exc, RevisionStateError):
+                                self.revisions.latch_error(RevisionStateError("STORAGE_IO_ERROR", str(exc)))
+                            await self.touch()
+                            continue
                         session.log_control("playback_stopped", reason=f"{type(exc).__name__}: {exc}")
                         self._refresh_checkpoints()
                         self._publish()
@@ -463,7 +488,7 @@ class Runner:
                     self._rate_window.append((time.monotonic(), len(produced)))
                     if time.monotonic() - self._summary_time > 1.0 or session.finished:
                         await self.run_sync(self._refresh_summaries)
-                    saved = sum(1 for entry in session.control_log if entry["type"] == "checkpoint_saved")
+                    saved = session.saved_controls()
                     if saved != self._checkpoint_events:
                         self._refresh_checkpoints()
                     if session.finished:
@@ -505,13 +530,36 @@ class Runner:
             "restart_allowed": restart_allowed(),
         }
 
+    def _halt_history(self, exc):
+        self.playing = False
+        if not isinstance(exc, RevisionStateError):
+            exc = RevisionStateError("STORAGE_IO_ERROR", str(exc))
+        self.revisions.latch_error(exc)
+        raise exc
+
     def _publish(self) -> None:
         """Snapshot the session view.  Call only with the lock held, between commands."""
         session = self.session
+        if session and session.history:
+            if session.history_failed or self.revisions._error is not None:
+                return
+            try:
+                session.commit_history()
+                self._refresh_summaries()
+                with write_scope(self.storage, lease=self.lease):
+                    session.history.check()
+            except (OSError, RevisionStateError, sqlite3.Error, MemoryError) as exc:
+                self._halt_history(exc)
+        try:
+            description = None if session is None else deepcopy(session.describe())
+        except (sqlite3.Error, MemoryError) as exc:
+            if session and session.history:
+                self._halt_history(exc)
+            raise
         self._published = {
             "playback": {"playing": self.playing, "speed": self.speed},
             # describe() includes live nested tallies that the worker updates in place.
-            "session": None if session is None else deepcopy(session.describe()),
+            "session": description,
             "summaries": self.summaries if session is not None else None,
             "checkpoints": list(self.checkpoints),
             "memory": self.memory,
@@ -527,7 +575,14 @@ class Runner:
             "server": self.server_info(),
             "revision_state": self.revisions.describe(),
             "storage_state": self.lease.describe(),
-            "playback": {**published["playback"], "effective_rows_per_second": self._effective_rate(),
+            "history_access": {
+                "readers": self.readers,
+                "stopped": bool(self.session and self.session.history_failed),
+                "read_fault": (self.session.history.index.projection.damage
+                               if self.session and self.session.history else None),
+            },
+            "playback": {**published["playback"], **({} if self.revisions._error is None else {"playing": False}),
+                         "effective_rows_per_second": self._effective_rate(),
                          "speeds": list(SPEEDS), "speed_max": SPEED_MAX},
             "session": published["session"],
             "performance": {"latency_ms": self._latency_stats(), "state_memory_bytes": published["memory"]},

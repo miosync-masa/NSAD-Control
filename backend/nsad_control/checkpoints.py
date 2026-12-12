@@ -870,7 +870,7 @@ def _digest(value: Any) -> str:
     return hashlib.sha256(encoded.encode("ascii")).hexdigest()
 
 
-def state_fingerprint(host: ObservationHost) -> dict[str, str]:
+def state_fingerprint(host: ObservationHost, *, clock_ref=None) -> dict[str, str]:
     """Bit-exact digests of everything a host carries forward: both engines' full state
     (``get_state_dict()``), the preprocessor state and the adapter's valid-observation clocks.
 
@@ -879,7 +879,7 @@ def state_fingerprint(host: ObservationHost) -> dict[str, str]:
     """
     fingerprint = {name: _digest(host.engines[name].get_state_dict()) for name in ENGINES}
     fingerprint["rates"] = _digest(host.rates.get_state())
-    fingerprint["adapter"] = _digest({"clocks": {name: host.clocks[name].state() for name in ENGINES},
+    fingerprint["adapter"] = _digest({"clocks": clock_ref or {name: host.clocks[name].state() for name in ENGINES},
                                       "clock_consistent": dict(host.clock_consistent)})
     return fingerprint
 
@@ -944,8 +944,29 @@ def _history_failures(host: ObservationHost, records: list[dict], name: str, los
     if state.get("format_version") != STATE_FORMATS[name]:
         failures.append(f"{name} state format {state.get('format_version')!r} is not the pinned one")
         return
-    frames = [record for record in records if record["kind"] == "frame"]
-    operations = Counter(record[name]["status"] for record in frames)
+    operations, diagnosed, notified = Counter(), Counter(), Counter()
+    expected_ledger = 0.0
+    stage2 = audit = 0
+    counted = True
+    for record in records:
+        if record["kind"] == "frame":
+            view = record[name]
+            operations[view["status"]] += 1
+            if view["ledger"] is not None:
+                expected_ledger = float(view["ledger"])
+            work = view["gate2"] or {}
+            if work.get("stage2_evaluations") is None or work.get("audit_evaluations") is None:
+                counted = False
+            else:
+                stage2 += work["stage2_evaluations"]
+                audit += work["audit_evaluations"]
+        for event in record["events"]:
+            if event.get("engine") != name:
+                continue
+            if event["type"] == "episode":
+                diagnosed[event.get("channel")] += 1
+            elif event["type"] == "decision" and event.get("emits_notification"):
+                notified[event.get("channel")] += 1
     if losses:
         operations["COMM_LOSS_GAP"] += losses
     reported = {status: int(count) for status, count in sorted(state["op_counts"].items()) if count}
@@ -954,28 +975,19 @@ def _history_failures(host: ObservationHost, records: list[dict], name: str, los
              f"{name} engine's per-status counts {reported} differ from the timeline {expected}")
 
     cusum = state["cusum_state"]
-    ledgers = [record[name]["ledger"] for record in frames if record[name]["ledger"] is not None]
-    expected_ledger = float(ledgers[-1]) if ledgers else 0.0
     _require(float(cusum["frozen_cum_ledger"]).hex() == expected_ledger.hex(), failures,
              f"{name} engine's cumulative ledger {float(cusum['frozen_cum_ledger'])!r} differs from the "
              f"timeline {expected_ledger!r}")
 
-    gate2 = [record[name]["gate2"] or {} for record in frames]
-    if all(item.get("stage2_evaluations") is not None and item.get("audit_evaluations") is not None
-           for item in gate2):
-        stage2 = sum(item["stage2_evaluations"] for item in gate2)
-        audit = sum(item["audit_evaluations"] for item in gate2)
+    if counted:
         _require(int(cusum["cumulative_stage2_eval_frames"]) == stage2, failures,
                  f"{name} engine's cumulative Stage 2 work differs from the timeline")
         _require(int(cusum["cumulative_extra_audit_frames"]) == audit, failures,
                  f"{name} engine's cumulative audit work differs from the timeline")
 
-    events = [event for record in records for event in record["events"] if event.get("engine") == name]
     for channel, key in (("realtime", "lifecycle_realtime_state"), ("retrospective", "lifecycle_retro_v51_state")):
         lifecycle = state[key]
-        episodes = sum(1 for event in events if event["type"] == "episode" and event.get("channel") == channel)
-        notices = sum(1 for event in events if event["type"] == "decision" and event.get("channel") == channel
-                      and event.get("emits_notification"))
+        episodes, notices = diagnosed[channel], notified[channel]
         _require(int(lifecycle["total_diagnosed_episodes"]) == episodes, failures,
                  f"{name} engine's {channel} episode total differs from the timeline")
         _require(int(lifecycle["total_emitted_notifications"]) == notices, failures,
@@ -1037,15 +1049,28 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
                  failures, "preprocessor holds a different previous frame")
     notified = any(event["type"] == "comm_loss" and event["origin"] == "preprocessor"
                    and event["form"] == "explicit_notification"
-                   for record in records[(last + 1 if last is not None else 0):] for event in record["events"])
+                   for record in records if last is None or record["row"] > last for event in record["events"])
     _require(rates["pending_loss"] == notified, failures, "preprocessor outage state differs from the timeline")
 
     for name in ENGINES:
         engine = positions["engines"][name]
-        valid = [record for record in records if record["kind"] == "frame"
-                 and record[name]["valid_index"] is not None]
-        losses = sum(1 for record in records for event in record["events"]
-                     if event["type"] == "comm_loss" and event["origin"] == name)
+        valid_count = losses = 0
+        last_ledger = None
+        clock = host.clocks[name]
+        for record in records:
+            losses += sum(1 for event in record["events"] if event["type"] == "comm_loss" and event["origin"] == name)
+            if record["kind"] != "frame":
+                continue
+            if record[name]["ledger"] is not None:
+                last_ledger = record[name]["ledger"]
+            if record[name]["valid_index"] is not None:
+                k = valid_count
+                if (k >= len(clock) or record[name]["valid_index"] != k or clock.rows[k] != record["row"]
+                        or clock.frame_ids[k] != record["frame_id"]
+                        or not _same_float(clock.timestamps[k], record["timestamp"])):
+                    raise CheckpointRejected("checkpoint members disagree on their position or history",
+                                             [f"{name} valid clock entry {k} does not map to its timeline frame"])
+                valid_count += 1
         if last is None:
             _require(engine["last_frame_id"] is None and engine["last_timestamp"] is None, failures,
                      f"{name} engine has input although the timeline has none")
@@ -1055,29 +1080,19 @@ def verify_state(host: ObservationHost, records: list[dict], *, next_row: int, t
                      f"{int(trace.frame_ids[last])}")
             _require(_same_float(engine["last_timestamp"], trace.timestamps[last]), failures,
                      f"{name} engine timestamp differs from the timeline")
-        _require(engine["cumulative_valid_frames"] == len(valid), failures,
-                 f"{name} engine counted {engine['cumulative_valid_frames']} valid frames, timeline {len(valid)}")
+        _require(engine["cumulative_valid_frames"] == valid_count, failures,
+                 f"{name} engine counted {engine['cumulative_valid_frames']} valid frames, timeline {valid_count}")
         _require(engine["n_comm_loss_events"] == losses, failures,
                  f"{name} engine recorded {engine['n_comm_loss_events']} outage events, timeline {losses}")
-        clock = host.clocks[name]
-        _require(len(clock) == len(valid), failures,
-                 f"{name} valid clock has {len(clock)} entries, timeline {len(valid)}")
-        if len(clock) == len(valid):
-            for k, record in enumerate(valid):
-                if (record[name]["valid_index"] != k or clock.rows[k] != record["row"]
-                        or clock.frame_ids[k] != record["frame_id"]
-                        or not _same_float(clock.timestamps[k], record["timestamp"])):
-                    failures.append(f"{name} valid clock entry {k} does not map to its timeline frame")
-                    break
+        _require(len(clock) == valid_count, failures,
+                 f"{name} valid clock has {len(clock)} entries, timeline {valid_count}")
         _history_failures(host, records, name, losses, failures)
         if name == PHASE2:
             expected_tag = None if last_observable is None else trace.tags[last_observable]
             _require(engine["last_context_tag"] == expected_tag, failures,
                      "phase2 context tag differs from the timeline")
-            ledgers = [record[name]["ledger"] for record in records
-                       if record["kind"] == "frame" and record[name]["ledger"] is not None]
-            if ledgers:
-                _require(float(ledgers[-1]).hex() == engine["frozen_cumulative_ledger_hex"], failures,
+            if last_ledger is not None:
+                _require(float(last_ledger).hex() == engine["frozen_cumulative_ledger_hex"], failures,
                          "phase2 ledger differs from the timeline")
     if failures:
         raise CheckpointRejected("checkpoint members disagree on their position or history", failures)
