@@ -79,12 +79,67 @@ class DiskMap(Mapping):
         return (row[0] for row in self.db.execute("SELECT k FROM items WHERE k<=? ORDER BY k DESC", (target,)))
 
 
+class Admission:
+    """One stop latch across revision issuance and all live generations of a runner."""
+
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.error = None
+
+    def stop(self, exc, *, replace=False):
+        with self.lock:
+            if self.error is None or replace:
+                # Keep only the reason. A traceback could retain an entire reader or session.
+                self.error = RevisionStateError(exc.status, exc.reason, found_last_rev=exc.found_last_rev,
+                                                recorded_max_rev=exc.recorded_max_rev)
+
+    def require_open(self):
+        with self.lock:
+            if self.error is not None:
+                raise RevisionStateError(self.error.status, self.error.reason)
+
+
+class Projection:
+    """A bad shared index revokes its own outstanding pins, even after write-stop."""
+
+    def __init__(self, admission):
+        self.admission = admission
+        self.lock = admission.lock
+        self.damage = None
+
+    def invalidate(self, exc):
+        with self.lock:
+            if self.damage is None:
+                self.damage = str(exc)
+            self.admission.stop(exc)
+
+    def check_pin(self):
+        with self.lock:
+            if self.damage is not None:
+                raise RevisionStateError("STORAGE_IO_ERROR", self.damage)
+
+    @contextmanager
+    def clock_read(self, *, pinned=False):
+        with self.lock:
+            if pinned:
+                self.check_pin()
+            else:
+                self.admission.require_open()
+            try:
+                yield
+            except (sqlite3.Error, TypeError, ValueError, OverflowError) as exc:
+                fault = RevisionStateError("STORAGE_IO_ERROR", f"invalid clock projection: {exc}")
+                self.invalidate(fault)
+                raise fault from exc
+
+
 class Axis(Sequence):
     def __init__(self, clock, col):
         self.clock, self.col = clock, col
 
     def __len__(self):
-        return self.clock.valid[self.clock.engine]
+        with self.clock.projection.lock:
+            return self.clock.valid[self.clock.engine]
 
     def __getitem__(self, i):
         if i < 0:
@@ -103,6 +158,8 @@ class Clock:
     """Only the in-flight batch is ahead of the persisted clock projection."""
 
     def __init__(self, index, engine):
+        self.lock = index.lock
+        self.projection = index.projection
         self.valid, self.engine = index.valid, engine
         self.db, self.key = index.db, index.clock_key
         self.digest = index.clock_hash[engine]
@@ -121,61 +178,92 @@ class Clock:
         return Axis(self, 2)
 
     def __len__(self):
-        return self.valid[self.engine] + len(self.pending)
+        with self.lock:
+            return self.valid[self.engine] + len(self.pending)
 
     def append(self, frame_id, timestamp, row):
-        self.pending.append((int(frame_id), timestamp, row))
-        return len(self) - 1
+        with self.lock:
+            self.projection.admission.require_open()
+            self.pending.append((int(frame_id), timestamp, row))
+            return len(self) - 1
 
     def coordinate(self, i):
-        item = self.db.execute("SELECT fid,t,r,proof FROM clocks WHERE engine=? AND idx=?", (self.engine, i)).fetchone()
-        if item is not None and isinstance(item[3], bytes):
-            coords = item[:3]
-            try:
+        with self.projection.clock_read():
+            item = self.db.execute(
+                "SELECT fid,t,r,proof FROM clocks WHERE engine=? AND idx=?", (self.engine, i)
+            ).fetchone()
+            if item is not None and isinstance(item[3], bytes):
+                coords = item[:3]
                 if hmac.compare_digest(item[3], clock_proof(self.key, self.engine, i, coords)):
                     return coords
-            except (TypeError, ValueError):
-                pass
-        raise RevisionStateError("STORAGE_IO_ERROR", f"invalid {self.engine} clock {i}")
+            raise ValueError(f"invalid {self.engine} clock {i}")
 
     def locate(self, valid_index):
         i = None if valid_index is None else int(valid_index)
         fid = t = row = None
-        if i is not None:
-            base = self.valid[self.engine]
-            if 0 <= i < base:
-                fid, t, row = self.coordinate(i)
-            elif base <= i < len(self):
-                fid, t, row = self.pending[i - base]
+        # The uncommitted RAM tail is diagnostic only; coordinate() gates every
+        # committed lookup. Do not consult a damaged projection for the RAM tail.
+        with self.lock:
+            if i is not None:
+                base = self.valid[self.engine]
+                if 0 <= i < base:
+                    fid, t, row = self.coordinate(i)
+                elif base <= i < len(self):
+                    fid, t, row = self.pending[i - base]
         return {"valid_index": i, "frame_id": fid, "timestamp": t, "row": row}
 
     def state(self):
-        if self.pending:
-            raise ValueError("clock batch not committed")
+        # Freeze the append-only prefix, not the connection, for the duration of a full save.
+        with self.lock:
+            self.projection.admission.require_open()
+            if self.pending:
+                raise ValueError("clock batch not committed")
+            size, expected = len(self), self.digest.digest()
+            with self.projection.clock_read():
+                # Two bounded index seeks also detect NULL/negative and extra tail entries.
+                for order, bound in (("ASC", 0), ("DESC", size - 1)):
+                    edge = self.db.execute(
+                        f"SELECT idx FROM clocks WHERE engine=? ORDER BY idx {order} LIMIT 1",
+                        (self.engine,),
+                    ).fetchone()
+                    if edge != ((bound,) if size else None):
+                        raise ValueError("unexpected clock entry")
         result = {"frame_ids": [], "timestamps": [], "rows": []}
         digest = hashlib.sha256()
-        n = 0
-        for idx, fid, t, row in self.db.execute(
-            "SELECT idx,fid,t,r FROM clocks WHERE engine=? ORDER BY idx", (self.engine,)
-        ):
-            if idx != n:
-                raise RevisionStateError("STORAGE_IO_ERROR", "invalid clock order")
+        for start in range(0, size, 128):
+            stop = min(start + 128, size)
+            with self.projection.clock_read(pinned=True):
+                page = self.db.execute(
+                    "SELECT idx,fid,t,r FROM clocks WHERE engine=? AND idx>=? AND idx<? ORDER BY idx LIMIT 129",
+                    (self.engine, start, stop),
+                ).fetchall()
+                if len(page) != stop - start:
+                    raise ValueError("missing clock entry")
             try:
-                digest.update(dumps((fid, t, row)).encode())
+                for n, (idx, fid, t, row) in enumerate(page, start):
+                    if idx != n:
+                        raise ValueError("invalid clock order")
+                    digest.update(dumps((fid, t, row)).encode())
+                    result["frame_ids"].append(fid)
+                    result["timestamps"].append(t)
+                    result["rows"].append(row)
             except (TypeError, ValueError) as exc:
-                raise RevisionStateError("STORAGE_IO_ERROR", "invalid clock value") from exc
-            result["frame_ids"].append(fid)
-            result["timestamps"].append(t)
-            result["rows"].append(row)
-            n += 1
-        if n != len(self) or digest.digest() != self.digest.digest():
-            raise RevisionStateError("STORAGE_IO_ERROR", f"invalid {self.engine} clock prefix")
+                fault = RevisionStateError("STORAGE_IO_ERROR", f"invalid clock value: {exc}")
+                self.projection.invalidate(fault)
+                raise fault from exc
+        # Finish verification even if another thread stopped writes during hashing.
+        # Never hand the result to a writer after that stop.
+        with self.projection.clock_read(pinned=True):
+            if digest.digest() != expected:
+                raise ValueError(f"invalid {self.engine} clock prefix")
+            self.projection.admission.require_open()
         return result
 
 
 class Index:
-    def __init__(self):
-        self.lock = threading.Lock()
+    def __init__(self, admission=None):
+        self.projection = Projection(admission or Admission())
+        self.lock = self.projection.lock
         self.db = scratch()
         self.db.executescript("""
             CREATE TABLE offsets(kind, i INTEGER, batch, slot, hash, PRIMARY KEY(kind,i));
@@ -189,17 +277,21 @@ class Index:
         self.clocks = {e: Clock(self, e) for e in ENGINES}
 
     def reference(self):
-        return {e: {"count": self.valid[e], "sha256": self.clock_hash[e].hexdigest()} for e in ENGINES}
+        with self.lock:
+            self.projection.admission.require_open()
+            return {e: {"count": self.valid[e], "sha256": self.clock_hash[e].hexdigest()} for e in ENGINES}
 
     def offset(self, kind, i):
         # HTTP/EXPORT workers share the connection. Never hold this lock across a yield.
         with self.lock:
+            self.projection.check_pin()
             return self.db.execute(
                 "SELECT batch,slot,hash FROM offsets WHERE kind=? AND i=?", (kind, i)
             ).fetchone()
 
     def add(self, batch, sha, rows, controls):
         with self.lock:
+            self.projection.admission.require_open()
             self._add(batch, sha, rows, controls)
 
     def _add(self, batch, sha, rows, controls):
@@ -238,12 +330,14 @@ class Log(Sequence):
         self.pending = history.pending[kind]
 
     def append(self, entry):
+        self.history.admission.require_open()
         self.pending.append(entry)
 
     def __len__(self):
         return self.history.index.count[self.kind] + len(self.pending)
 
     def __getitem__(self, i):
+        self.history.admission.require_open()
         if isinstance(i, slice):
             return [self[n] for n in range(*i.indices(len(self)))]
         if i < 0:
@@ -259,17 +353,17 @@ class Log(Sequence):
         return iter(self.snapshot()) if not self.pending else super().__iter__()
 
     def snapshot(self, start=0, end=None):
-        if self.history.failed:
-            raise RevisionStateError("STORAGE_IO_ERROR", "cannot pin a stopped history")
-        # Capture the generation and committed end now, before yielding the first byte.
-        stop = self.history.frontier["head" if self.kind == "records" else "controls"]
-        return self.history.iterate(self.kind, start, min(stop, end) if end is not None else stop)
+        # Admission and capture of the high-water mark have one linearization point.
+        with self.history.index.lock:
+            self.history.admission.require_open()
+            stop = self.history.frontier["head" if self.kind == "records" else "controls"]
+            return self.history.iterate(self.kind, start, min(stop, end) if end is not None else stop)
 
 
 class History:
     """One immutable generation. The runner serialises mutations under the storage lease."""
 
-    def __init__(self, storage, session_id, generation, key):
+    def __init__(self, storage, session_id, generation, key, admission=None):
         self.storage = Path(storage)
         self.root = self.storage.resolve(strict=True)  # lease checks the original alias too
         if any(Path(s).name != s or s in ("", ".", "..") for s in (session_id, generation)):
@@ -277,17 +371,29 @@ class History:
         self.parts = ("sessions", session_id, generation)
         self.key = key
         self.ids = []
-        self.index = Index()
+        self.index = Index(admission)
+        self.admission = self.index.projection.admission
         self.pending = {"records": [], "control": []}
         self.frontier = None
-        self.failed = False
-        # A write abort stops new requests. Only a read fault invalidates already pinned prefixes.
-        self.read_failed = False
         self.staging = False
         self.cache = deque()
         self.bytes_cached = 0
         self.read_only = False
         self.saved_controls = 0
+
+    @property
+    def failed(self):
+        return self.admission.error is not None
+
+    @failed.setter
+    def failed(self, value):
+        # Legacy callers may request a halt. Only a fresh owner can reopen admission.
+        if value:
+            self.admission.stop(RevisionStateError("STORAGE_IO_ERROR", "history halted"))
+
+    @property
+    def read_failed(self):
+        return self.index.projection.damage is not None
 
     @property
     def records(self):
@@ -325,14 +431,15 @@ class History:
             os.close(fd)
 
     def check(self):
+        self.admission.require_open()
         verify_write_lease()
         with self.directory():
             pass
 
     @classmethod
-    def create(cls, storage, session_id, key):
+    def create(cls, storage, session_id, key, admission=None):
         with write_scope(storage):
-            h = cls(storage, session_id, "history-" + uuid.uuid4().hex, key)
+            h = cls(storage, session_id, "history-" + uuid.uuid4().hex, key, admission)
             h.staging = True
             with h.directory(create=True):
                 h.check()
@@ -396,10 +503,14 @@ class History:
         try:
             self.check()
             with write_scope(self.storage) as lease, self.directory() as fd:
-                if self.frontier and json.loads(read_file(fd, "HEAD")) != self.frontier:
-                    raise ValueError("history frontier changed")
-                if seal_key(self.storage) != self.key:
-                    raise ValueError("history key changed")
+                try:
+                    if self.frontier and json.loads(read_file(fd, "HEAD")) != self.frontier:
+                        raise ValueError("history frontier changed")
+                    if seal_key(self.storage) != self.key:
+                        raise ValueError("history key changed")
+                except (ValueError, FileNotFoundError) as exc:
+                    self.index.projection.invalidate(RevisionStateError("STORAGE_IO_ERROR", str(exc)))
+                    raise
                 self._write(fd, f"{number}.jsonl", payload)
                 self.check()
                 os.fsync(fd)
@@ -424,20 +535,24 @@ class History:
                 boundary("before_publish")
                 self.check()
                 self.saved_controls += sum(entry["type"] == "checkpoint_saved" for entry in ctrl)
-                self.frontier = mark
-                rows.clear()
-                ctrl.clear()
+                with self.index.lock:
+                    self.admission.require_open()
+                    self.frontier = mark
+                    rows.clear()
+                    ctrl.clear()
                 boundary("published")
-        except RevisionStateError:
-            self.failed = True
+        except RevisionStateError as exc:
+            self.admission.stop(exc)
             raise
         except (OSError, ValueError, sqlite3.Error, MemoryError, TypeError, KeyError) as exc:
-            self.failed = True
             message = f"history {phase}: {exc}"
             if phase == "indeterminate":
                 lease.mark_indeterminate(message)
-                raise PersistenceIndeterminateError(message) from exc
-            raise RevisionStateError("STORAGE_IO_ERROR", message) from exc
+                fault = PersistenceIndeterminateError(message)
+            else:
+                fault = RevisionStateError("STORAGE_IO_ERROR", message)
+            self.admission.stop(fault)
+            raise fault from exc
 
     def page(self, generation, start, end, limit=256):
         """An internal range request pinned to an immutable high water mark."""
@@ -461,6 +576,7 @@ class History:
         # omitted index entry cannot silently turn a diagnosis into "no events".
         def following(cursor):
             with self.index.lock:
+                self.index.projection.check_pin()
                 return self.index.db.execute(
                     "SELECT r,ordinal FROM events WHERE type=? AND (r,ordinal)>(?,?) AND r<? "
                     "ORDER BY r,ordinal LIMIT 1",
@@ -468,25 +584,32 @@ class History:
                 ).fetchone()
 
         try:
+            pin = self.records.snapshot(start, end)
             item = following((start, -1))
-            for entry in self.records.snapshot(start, end):
+            for entry in pin:
                 for ordinal, event in enumerate(entry["events"]):
                     if event["type"] != event_type:
                         continue
                     if item != (entry["row"], ordinal):
                         raise ValueError("missing or reordered event")
+                    self.index.projection.check_pin()
                     yield entry["row"], ordinal, event
                     item = following(item)
             if item is not None:
                 raise ValueError("unexpected indexed event")
         except (sqlite3.Error, ValueError, KeyError) as exc:
-            self.read_failed = self.failed = True
-            raise RevisionStateError("STORAGE_IO_ERROR", f"event index mismatch: {exc}") from exc
+            fault = RevisionStateError("STORAGE_IO_ERROR", f"event index mismatch: {exc}")
+            self.index.projection.invalidate(fault)
+            raise fault from exc
 
     def read(self, kind, i):
         return next(self.iterate(kind, i, i + 1, recent=True))
 
     def iterate(self, kind, start, end, *, recent=False):
+        self.admission.require_open()
+        return self._iterate(kind, start, end, recent)
+
+    def _iterate(self, kind, start, end, recent):
         """Keyset reads. No cursor or open segment survives a yield."""
         previous = None
         try:
@@ -527,10 +650,12 @@ class History:
                     raise ValueError("invalid control row")
                 if entry["row" if kind == "records" else "index"] != i:
                     raise ValueError("index mismatch")
+                self.index.projection.check_pin()
                 yield entry
         except (sqlite3.Error, OSError, ValueError, KeyError, IndexError, TypeError, RevisionStateError) as exc:
-            self.read_failed = self.failed = True
-            raise RevisionStateError("STORAGE_IO_ERROR", f"history read refused: {exc}") from exc
+            fault = RevisionStateError("STORAGE_IO_ERROR", f"history read refused: {exc}")
+            self.index.projection.invalidate(fault)
+            raise fault from exc
 
     @classmethod
     def recover(cls, storage, session_id, generation):
@@ -572,7 +697,8 @@ def inspect_histories(storage):
             if directory.is_symlink() or not (directory / "HEAD").is_file():
                 raise ValueError("ambiguous history without a committed frontier")
             history = History.recover(storage, directory.parent.name, directory.name)
-            history.index.db.close()
+            with history.index.lock:
+                history.index.db.close()
     except (sqlite3.Error, ValueError, KeyError, TypeError, IndexError, OSError) as exc:
         raise RevisionStateError("STORAGE_IO_ERROR", f"history recovery failed: {exc}") from exc
 

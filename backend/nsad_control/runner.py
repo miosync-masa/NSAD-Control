@@ -188,6 +188,13 @@ class Runner:
         self._rate_window.clear()
 
     # ----------------------------------------------------------------- commands
+    def require_history(self) -> None:
+        """Same admission latch for live replay readers as for direct Log pins."""
+        if self.session and self.session.history:
+            self._sync_lease_health()
+            self.revisions.admission.require_open()
+            self.session.history.admission.require_open()
+
     def require_writable(self) -> None:
         """Verify active directory-inode lease, persistence health, and revision trust."""
         if self.session and self.session.history and self.session.history.failed and self.revisions._error is None:
@@ -453,7 +460,8 @@ class Runner:
                     self.require_writable()
                 except RevisionStateError as exc:
                     self.playing = False
-                    session.log_control("playback_stopped", reason=str(exc))
+                    if not session.history:
+                        session.log_control("playback_stopped", reason=str(exc))
                     self._publish()
                     halted_unhealthy = True
                 else:
@@ -464,7 +472,6 @@ class Runner:
                             self.revisions.latch_error(exc)
                         self.playing = False
                         if session.history:
-                            session.history_failed = True
                             if not isinstance(exc, RevisionStateError):
                                 self.revisions.latch_error(RevisionStateError("STORAGE_IO_ERROR", str(exc)))
                             await self.touch()
@@ -525,7 +532,6 @@ class Runner:
 
     def _halt_history(self, exc):
         self.playing = False
-        self.session.history_failed = True
         if not isinstance(exc, RevisionStateError):
             exc = RevisionStateError("STORAGE_IO_ERROR", str(exc))
         self.revisions.latch_error(exc)
@@ -569,6 +575,12 @@ class Runner:
             "server": self.server_info(),
             "revision_state": self.revisions.describe(),
             "storage_state": self.lease.describe(),
+            "history_access": {
+                "readers": self.readers,
+                "stopped": bool(self.session and self.session.history_failed),
+                "read_fault": (self.session.history.index.projection.damage
+                               if self.session and self.session.history else None),
+            },
             "playback": {**published["playback"], **({} if self.revisions._error is None else {"playing": False}),
                          "effective_rows_per_second": self._effective_rate(),
                          "speeds": list(SPEEDS), "speed_max": SPEED_MAX},

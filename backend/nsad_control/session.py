@@ -48,7 +48,7 @@ from .checkpoints import (
     verify_seal,
     verify_state,
 )
-from .history import DiskMap, History, Index, Plan, RowWindow
+from .history import Admission, DiskMap, History, Index, Plan, RowWindow
 from .incidents import IncidentLedger
 from .jsonsafe import dumps
 from .observer import (
@@ -244,8 +244,17 @@ class RevisionCounter:
         self._floor_issued = -1
         self._recorded_max: int | None = None
         self._status = "FRESH"
-        self._error: RevisionStateError | None = None
+        self.admission = Admission()
         self._refresh_from_disk()
+
+    @property
+    def _error(self):
+        return self.admission.error
+
+    @_error.setter
+    def _error(self, exc):
+        if exc is not None:
+            self.admission.stop(exc)
 
     def _refresh_from_disk(self) -> None:
         if self._error is not None:
@@ -345,7 +354,7 @@ class RevisionCounter:
 
     def latch_error(self, error: RevisionStateError) -> None:
         """Permanently latch a fail-closed ownership or indeterminate-persistence error."""
-        self._error = error
+        self.admission.stop(error, replace=True)
         self._status = error.status
 
     def cleanup_temporaries(self) -> bool:
@@ -378,8 +387,7 @@ class RevisionCounter:
 
     def require_healthy(self) -> None:
         self._refresh_from_disk()
-        if self._error is not None:
-            raise self._error
+        self.admission.require_open()
 
     def describe(self) -> dict[str, Any]:
         self._refresh_from_disk()
@@ -532,7 +540,7 @@ class Session:
         self.pending_continuity: dict[str, float] = {}
         self.restored_from: dict | None = None
         self.history = None
-        self.history_failed = False
+        self._admission = Admission()
         if isinstance(scenario, ReplayScenario):
             self.auto_checkpoints = DiskMap()
             self._auto_fingerprints = DiskMap()
@@ -554,9 +562,14 @@ class Session:
         session.log_control("session_started", scenario=scenario.id)
         return session
 
+    @property
+    def history_failed(self):
+        return self.history is not None and self.history.failed
+
     def bind_revisions(self, counter: RevisionCounter) -> None:
         """Take a fresh, never-reissued revision from the runner's counter."""
         initial_rev = self.rev
+        self._admission = counter.admission
         self._rev_source = counter.next
         self.rev = counter.next(min_rev=initial_rev)
         if (self.control_log and self.control_log[-1]["rev"] == initial_rev
@@ -569,8 +582,9 @@ class Session:
         """Install a new immutable generation only after acceptance and revision allocation."""
         if not isinstance(self.scenario, ReplayScenario):
             return
+        self._admission.require_open()
         if self.history is not None:
-            if self.history.failed or self.history_failed:
+            if self.history_failed:
                 raise RevisionStateError("STORAGE_IO_ERROR", "history halted")
             self.history.check()
             if end is None:
@@ -578,7 +592,7 @@ class Session:
         end = self.next_row if end is None else end
         with write_scope(self.storage):
             ensure_durable_dir(self.session_dir, boundary=self.storage)
-            candidate = History.create(self.storage, self.session_id, self._save_key())
+            candidate = History.create(self.storage, self.session_id, self._save_key(), self._admission)
             meta = self.history_meta()
             for i in range(0, len(self.control_log), 32):
                 candidate.control.pending.extend(self.control_log[i:i+32])
@@ -1180,6 +1194,7 @@ class Session:
         """Move the head to ``target`` by state restoration and recomputation."""
         if isinstance(self.scenario, ReplayScenario):
             self.scenario.require_available()
+        self._admission.require_open()
         target = max(0, min(int(target), self.rows))
         origin = self.next_row
         if target == origin and not self.finished:
