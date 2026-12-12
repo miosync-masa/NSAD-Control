@@ -27,7 +27,7 @@ class IncidentLedger:
         self.origin = origin
         self.sampling_interval = float(sampling_interval)
         self.incidents: dict[str, dict] = {}
-        self._unknown = 0
+        self._unknown = self._raw = self._unconfirmed = self._count = 0
 
     def absorb(self, event: dict, row: int) -> dict:
         """Add one raw event and return the incident it belongs to."""
@@ -47,7 +47,9 @@ class IncidentLedger:
             key = f"{self.origin}:{watermark!r}"
         incident = self.incidents.get(key)
         if incident is None:
-            incident = self.incidents[key] = {
+            self._count += 1
+            self._unconfirmed += 1
+            incident = {
                 "key": key, "origin": self.origin, "watermark": watermark,
                 "raw_events": 0, "notifications": 0, "recovery_rows": 0,
                 "confirmed_resumed": False, "resumed_timestamp": None,
@@ -55,12 +57,15 @@ class IncidentLedger:
                 "dropped_frames_basis": None,
                 "first_row": int(row), "last_row": int(row),
             }
+        self._raw += 1
         incident["raw_events"] += 1
         incident["last_row"] = int(row)
         if duration is not None and (incident["duration"] is None or duration > incident["duration"]):
             incident["duration"] = duration
         if event["form"] == "recovery_row":
             incident["recovery_rows"] += 1
+            if not incident["confirmed_resumed"]:
+                self._unconfirmed -= 1
             incident["confirmed_resumed"] = True
             incident["resumed_timestamp"] = resume
             # NSAD names its own count an estimate (dropped_frames_estimate); keep that label.
@@ -78,13 +83,13 @@ class IncidentLedger:
                 incident["dropped_frames"] = int(incident["duration"] // self.sampling_interval)
                 incident["dropped_frames_is_estimate"] = True
                 incident["dropped_frames_basis"] = "elapsed_time_estimate"
+        self.incidents[key] = incident
         return dict(incident)
 
     def summary(self) -> dict:
-        incidents = list(self.incidents.values())
         return {
             "origin": self.origin,
-            "incident_count": len(incidents),
-            "raw_event_count": sum(i["raw_events"] for i in incidents),
-            "unconfirmed": sum(1 for i in incidents if not i["confirmed_resumed"]),
+            "incident_count": self._count,
+            "raw_event_count": self._raw,
+            "unconfirmed": self._unconfirmed,
         }

@@ -462,7 +462,7 @@ class ObservationHost:
         return {name: clean(self.engines[name].operational_summary()) for name in ENGINES}
 
     # ------------------------------------------------------------ persistence
-    def save(self, directory: Path) -> dict:
+    def save(self, directory: Path, *, clock_ref=None) -> dict:
         """Save the preprocessor and both engines against the same input position."""
         directory.mkdir(parents=True, exist_ok=True)
         digests = {
@@ -471,7 +471,8 @@ class ObservationHost:
         }
         (directory / "rates.pkl").write_bytes(pickle.dumps(self.rates.get_state()))
         state = {
-            "clocks": {name: self.clocks[name].state() for name in ENGINES},
+            **({"clock_ref": clock_ref} if clock_ref is not None else
+               {"clocks": {name: self.clocks[name].state() for name in ENGINES}}),
             "clock_consistent": dict(self.clock_consistent),
         }
         (directory / "adapter.json").write_text(json.dumps(state), encoding="utf-8")
@@ -484,7 +485,7 @@ class ObservationHost:
         return files
 
     @classmethod
-    def load(cls, deployment: Deployment, directory: Path, files: dict) -> ObservationHost:
+    def load(cls, deployment: Deployment, directory: Path, files: dict, *, index=None) -> ObservationHost:
         """Restore from a trusted local directory after checking every file hash."""
         for name, expected in files.items():
             path = directory / name
@@ -506,7 +507,12 @@ class ObservationHost:
         rates.set_state(pickle.loads((directory / "rates.pkl").read_bytes()))
         host = cls(deployment, rates, core, phase2)
         state = json.loads((directory / "adapter.json").read_text(encoding="utf-8"))
-        host.clocks = {name: ValidClock.from_state(state["clocks"][name]) for name in ENGINES}
+        if index is None:
+            host.clocks = {name: ValidClock.from_state(state["clocks"][name]) for name in ENGINES}
+        else:
+            if state.get("clock_ref") != index.reference():
+                raise ValueError("auto clock prefix mismatch")
+            host.clocks = index.clocks
         host.clock_consistent = {name: bool(state["clock_consistent"][name]) for name in ENGINES}
         for name in ENGINES:
             if len(host.clocks[name]) != host._work[name]["valid"]:

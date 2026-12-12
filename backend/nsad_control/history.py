@@ -1,0 +1,569 @@
+"""Replay history. Immutable JSONL batches, authenticated durable frontier, disposable indexes."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import threading
+import uuid
+from collections import deque
+from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
+from pathlib import Path
+
+from .blocks import scratch
+from .checkpoints import seal_key, seal_manifest, verify_seal
+from .jsonsafe import dumps
+from .persistence import (
+    PersistenceIndeterminateError,
+    RevisionStateError,
+    StorageOwnershipError,
+    verify_write_lease,
+    write_scope,
+)
+
+ENGINES = ("core", "phase2")
+FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | os.O_CLOEXEC
+
+
+def identity(fd):
+    st = os.fstat(fd)
+    return st.st_dev, st.st_ino
+
+
+def read_file(fd, name):
+    with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fd), "rb") as f:
+        return f.read()
+
+
+def boundary(point):
+    """Fault injection point."""
+
+
+class DiskMap(Mapping):
+    def __init__(self):
+        self.db = scratch()
+        self.db.execute("CREATE TABLE items(k PRIMARY KEY, data TEXT)")
+
+    def __setitem__(self, key, value):
+        self.db.execute("INSERT OR REPLACE INTO items VALUES(?,?)", (key, dumps(value)))
+
+    def __getitem__(self, key):
+        row = self.db.execute("SELECT data FROM items WHERE k=?", (key,)).fetchone()
+        if row is None:
+            raise KeyError(key)
+        return json.loads(row[0])
+
+    def __delitem__(self, key):
+        self.db.execute("DELETE FROM items WHERE k=?", (key,))
+
+    def pop(self, key, default=None):
+        value = self.get(key, default)
+        del self[key]
+        return value
+
+    def __iter__(self):
+        return (row[0] for row in self.db.execute("SELECT k FROM items ORDER BY k"))
+
+    def __len__(self):
+        return self.db.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+
+    def tail(self, limit):
+        rows = self.db.execute("SELECT k FROM items ORDER BY k DESC LIMIT ?", (limit,))
+        return [k for (k,) in rows][::-1]
+
+    def descending(self, target):
+        return (row[0] for row in self.db.execute("SELECT k FROM items WHERE k<=? ORDER BY k DESC", (target,)))
+
+
+class Axis(Sequence):
+    def __init__(self, db, engine, col):
+        self.db, self.engine, self.col = db, engine, col
+
+    def __len__(self):
+        return self.db.execute("SELECT coalesce(max(idx)+1,0) FROM clocks WHERE engine=?", (self.engine,)).fetchone()[0]
+
+    def __getitem__(self, i):
+        if i < 0:
+            i += len(self)
+        item = self.db.execute("SELECT fid,t,r FROM clocks WHERE engine=? AND idx=?", (self.engine, i)).fetchone()
+        if not item:
+            raise IndexError(i)
+        return item[self.col]
+
+    def __iter__(self):
+        return (
+            r[self.col]
+            for r in self.db.execute("SELECT fid,t,r FROM clocks WHERE engine=? ORDER BY idx", (self.engine,))
+        )
+
+
+class Clock:
+    """Only the in-flight batch is ahead of the persisted clock projection."""
+
+    def __init__(self, index, engine):
+        self.valid, self.engine = index.valid, engine
+        self.frame_ids, self.timestamps, self.rows = (Axis(index.db, engine, i) for i in range(3))
+        self.pending = []
+
+    def __len__(self):
+        return self.valid[self.engine] + len(self.pending)
+
+    def append(self, frame_id, timestamp, row):
+        self.pending.append((int(frame_id), timestamp, row))
+        return len(self) - 1
+
+    def locate(self, valid_index):
+        i = None if valid_index is None else int(valid_index)
+        fid = t = row = None
+        if i is not None:
+            base = self.valid[self.engine]
+            if 0 <= i < base:
+                fid, t, row = self.frame_ids[i], self.timestamps[i], self.rows[i]
+            elif base <= i < len(self):
+                fid, t, row = self.pending[i - base]
+        return {"valid_index": i, "frame_id": fid, "timestamp": t, "row": row}
+
+    def state(self):
+        if self.pending:
+            raise ValueError("clock batch not committed")
+        return {"frame_ids": list(self.frame_ids), "timestamps": list(self.timestamps), "rows": list(self.rows)}
+
+
+class Index:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.db = scratch()
+        self.db.executescript("""
+            CREATE TABLE offsets(kind, i INTEGER, batch, slot, hash, PRIMARY KEY(kind,i));
+            CREATE TABLE clocks(engine, idx INTEGER, fid, t, r, PRIMARY KEY(engine,idx));
+            CREATE TABLE events(type, r INTEGER, ordinal INTEGER, PRIMARY KEY(type,r,ordinal));
+        """)
+        self.count = {"records": 0, "control": 0}
+        self.valid = dict.fromkeys(ENGINES, 0)
+        self.clock_hash = {e: hashlib.sha256() for e in ENGINES}
+        self.clocks = {e: Clock(self, e) for e in ENGINES}
+
+    def reference(self):
+        return {e: {"count": self.valid[e], "sha256": self.clock_hash[e].hexdigest()} for e in ENGINES}
+
+    def offset(self, kind, i):
+        # HTTP/EXPORT workers share the connection. Never hold this lock across a yield.
+        with self.lock:
+            return self.db.execute(
+                "SELECT batch,slot,hash FROM offsets WHERE kind=? AND i=?", (kind, i)
+            ).fetchone()
+
+    def add(self, batch, sha, rows, controls):
+        with self.lock:
+            self._add(batch, sha, rows, controls)
+
+    def _add(self, batch, sha, rows, controls):
+        for kind, entries in (("records", rows), ("control", controls)):
+            for slot, entry in enumerate(entries):
+                i = self.count[kind]
+                if kind == "records":
+                    if entry["row"] != i or entry["seq"] != i:
+                        raise ValueError("non-contiguous history")
+                    for e in ENGINES:
+                        if entry["kind"] == "frame" and entry[e]["valid_index"] is not None:
+                            idx = self.valid[e]
+                            if entry[e]["valid_index"] != idx:
+                                raise ValueError("non-contiguous valid clock")
+                            coords = (entry["frame_id"], entry["timestamp"], i)
+                            self.db.execute("INSERT INTO clocks VALUES(?,?,?,?,?)", (e, idx, *coords))
+                            self.clock_hash[e].update(dumps(coords).encode())
+                            self.valid[e] += 1
+                    self.db.executemany(
+                        "INSERT INTO events VALUES(?,?,?)",
+                        ((event["type"], i, j) for j, event in enumerate(entry["events"])),
+                    )
+                elif entry["index"] != i:
+                    raise ValueError("non-contiguous controls")
+                self.db.execute("INSERT INTO offsets VALUES(?,?,?,?,?)", (kind, i, batch, slot, sha))
+                self.count[kind] += 1
+        self.db.commit()
+        for c in self.clocks.values():
+            c.pending.clear()
+
+
+class Log(Sequence):
+    def __init__(self, history, kind):
+        self.history, self.kind = history, kind
+        self.pending = history.pending[kind]
+
+    def append(self, entry):
+        self.pending.append(entry)
+
+    def __len__(self):
+        return self.history.index.count[self.kind] + len(self.pending)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return [self[n] for n in range(*i.indices(len(self)))]
+        if i < 0:
+            i += len(self)
+        if not 0 <= i < len(self):
+            raise IndexError(i)
+        committed = self.history.index.count[self.kind]
+        if i >= committed:
+            return self.pending[i - committed]
+        return self.history.read(self.kind, i)
+
+    def __iter__(self):
+        return iter(self.snapshot()) if not self.pending else super().__iter__()
+
+    def snapshot(self, start=0, end=None):
+        # Capture the generation and committed end now, before yielding the first byte.
+        stop = self.history.frontier["head" if self.kind == "records" else "controls"]
+        return self.history.iterate(self.kind, start, min(stop, end) if end is not None else stop)
+
+
+class History:
+    """One immutable generation. The runner serialises mutations under the storage lease."""
+
+    def __init__(self, storage, session_id, generation, key):
+        self.storage = Path(storage)
+        self.root = self.storage.resolve(strict=True)  # lease checks the original alias too
+        if any(Path(s).name != s or s in ("", ".", "..") for s in (session_id, generation)):
+            raise ValueError("invalid history path")
+        self.parts = ("sessions", session_id, generation)
+        self.key = key
+        self.ids = []
+        self.index = Index()
+        self.pending = {"records": [], "control": []}
+        self.frontier = None
+        self.failed = False
+        self.cache = deque()
+        self.bytes_cached = 0
+        self.read_only = False
+        self.saved_controls = 0
+
+    @property
+    def records(self):
+        return Log(self, "records")
+
+    @property
+    def control(self):
+        return Log(self, "control")
+
+    @contextmanager
+    def directory(self, create=False):
+        fd = os.open(self.root, FLAGS)
+        try:
+            ids = [identity(fd)]
+            for part in self.parts:
+                if create and part == self.parts[-1]:
+                    verify_write_lease()
+                    os.mkdir(part, 0o700, dir_fd=fd)
+                    os.fsync(fd)
+                child = os.open(part, FLAGS, dir_fd=fd)
+                os.close(fd)
+                fd = child
+                ids.append(identity(fd))
+            if self.ids and ids != self.ids:
+                raise StorageOwnershipError("OWNERSHIP_LOST", "history directory replaced")
+            self.ids = ids
+            yield fd
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            if self.ids and not self.storage.joinpath(*self.parts).is_dir():
+                raise StorageOwnershipError("OWNERSHIP_LOST", "history directory lost") from exc
+            raise
+        finally:
+            os.close(fd)
+
+    def check(self):
+        verify_write_lease()
+        with self.directory():
+            pass
+
+    @classmethod
+    def create(cls, storage, session_id, key):
+        with write_scope(storage):
+            h = cls(storage, session_id, "history-" + uuid.uuid4().hex, key)
+            with h.directory(create=True):
+                h.check()
+            return h
+
+    def _write(self, fd, name, data):
+        self.check()
+        f = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        try:
+            self.check()
+            if os.write(f, data) != len(data):
+                raise OSError("short history write")
+            self.check()
+            os.fsync(f)
+        finally:
+            os.close(f)
+
+    def _remember(self, number, data, sha):
+        self.cache.append((number, data, sha))
+        self.bytes_cached += len(data)
+        while self.bytes_cached > 16 << 20 or len(self.cache) > 32:
+            self.bytes_cached -= len(self.cache.popleft()[1])
+
+    def commit(self, meta):
+        if self.failed or self.read_only:
+            raise RevisionStateError("STORAGE_IO_ERROR", "history halted")
+        rows, ctrl = self.records.pending, self.control.pending
+        count = self.index.count
+        if not rows and not ctrl and self.frontier:
+            return
+        number = 0 if not self.frontier else self.frontier["number"] + 1
+        header = {
+            "number": number,
+            "generation": self.parts[-1],
+            "previous": self.frontier["hash"] if self.frontier else None,
+            "n": len(rows),
+            "head": count["records"] + len(rows),
+            "controls": count["control"] + len(ctrl),
+            **meta,
+        }
+        payload = b"".join(dumps(entry).encode() + b"\n" for entry in (header, *rows, *ctrl))
+        sha = hashlib.sha256(payload).hexdigest()
+        mark = dict(header, hash=sha)
+        mark["seal"] = seal_manifest(mark, self.key)
+        phase = "aborted"
+        try:
+            self.check()
+            with write_scope(self.storage) as lease, self.directory() as fd:
+                if self.frontier and json.loads(read_file(fd, "HEAD")) != self.frontier:
+                    raise ValueError("history frontier changed")
+                if seal_key(self.storage) != self.key:
+                    raise ValueError("history key changed")
+                self._write(fd, f"{number}.jsonl", payload)
+                self.check()
+                os.fsync(fd)
+                boundary("segment")
+                self._write(fd, "HEAD.next", dumps(mark).encode())
+                self.check()
+                os.replace("HEAD.next", "HEAD", src_dir_fd=fd, dst_dir_fd=fd)
+                phase = "indeterminate"
+                boundary("rename")
+                self.check()
+                os.fsync(fd)
+                phase = "durable"
+                boundary("committed")
+                self.check()
+                self.index.add(number, sha, rows, ctrl)
+                boundary("indexed")
+                self.check()
+                boundary("rechecked")
+                self._remember(number, payload, sha)
+                boundary("before_publish")
+                self.check()
+                self.saved_controls += sum(entry["type"] == "checkpoint_saved" for entry in ctrl)
+                self.frontier = mark
+                rows.clear()
+                ctrl.clear()
+                boundary("published")
+        except RevisionStateError:
+            self.failed = True
+            raise
+        except (OSError, ValueError, sqlite3.Error, MemoryError, TypeError, KeyError) as exc:
+            self.failed = True
+            message = f"history {phase}: {exc}"
+            if phase == "indeterminate":
+                lease.mark_indeterminate(message)
+                raise PersistenceIndeterminateError(message) from exc
+            raise RevisionStateError("STORAGE_IO_ERROR", message) from exc
+
+    def page(self, generation, start, end, limit=256):
+        """An internal range request pinned to an immutable high water mark."""
+        if generation != self.parts[-1]:
+            raise RevisionStateError("STALE_HISTORY", "generation changed")
+        if not 0 <= start <= end <= self.frontier["head"] or not 1 <= limit <= 256:
+            raise ValueError("invalid committed range")
+        rows = []
+        size = 0
+        for entry in self.records.snapshot(start, min(end, start + limit)):
+            size += len(dumps(entry).encode())
+            if rows and size > 1 << 20:
+                break
+            rows.append(entry)
+        return {"generation": generation, "head": end, "start": start, "next": start + len(rows), "rows": rows}
+
+    def events(self, generation, event_type, start, end):
+        if generation != self.parts[-1] or not 0 <= start <= end <= self.frontier["head"]:
+            raise RevisionStateError("STALE_HISTORY", "invalid event range")
+        # Cross-check every event in the requested raw interval. In particular an
+        # omitted index entry cannot silently turn a diagnosis into "no events".
+        def following(cursor):
+            with self.index.lock:
+                return self.index.db.execute(
+                    "SELECT r,ordinal FROM events WHERE type=? AND (r,ordinal)>(?,?) AND r<? "
+                    "ORDER BY r,ordinal LIMIT 1",
+                    (event_type, *cursor, end),
+                ).fetchone()
+
+        try:
+            item = following((start, -1))
+            for entry in self.records.snapshot(start, end):
+                for ordinal, event in enumerate(entry["events"]):
+                    if event["type"] != event_type:
+                        continue
+                    if item != (entry["row"], ordinal):
+                        raise ValueError("missing or reordered event")
+                    yield entry["row"], ordinal, event
+                    item = following(item)
+            if item is not None:
+                raise ValueError("unexpected indexed event")
+        except (sqlite3.Error, ValueError, KeyError) as exc:
+            self.failed = True
+            raise RevisionStateError("STORAGE_IO_ERROR", f"event index mismatch: {exc}") from exc
+
+    def read(self, kind, i):
+        return next(self.iterate(kind, i, i + 1, recent=True))
+
+    def iterate(self, kind, start, end, *, recent=False):
+        """Keyset reads. No cursor or open segment survives a yield."""
+        previous = None
+        try:
+            for i in range(start, end):
+                if self.failed or not self.frontier or i >= self.frontier["head" if kind == "records" else "controls"]:
+                    raise ValueError("history not readable")
+                item = self.index.offset(kind, i)
+                if not item:
+                    raise ValueError("missing index entry")
+                number, slot, sha = item
+                if previous != (number, sha):
+                    data = None
+                    if recent:
+                        data = next((b for n, b, h in reversed(self.cache) if n == number and h == sha), None)
+                    if data is None:
+                        with self.directory() as fd:
+                            data = read_file(fd, f"{number}.jsonl")
+                        if hashlib.sha256(data).hexdigest() != sha:
+                            raise ValueError("history checksum mismatch")
+                    lines = data.split(b"\n")
+                    header = json.loads(lines[0])
+                    offset = 1 if kind == "records" else 1 + header["n"]
+                    previous = (number, sha)
+                entry = json.loads(lines[offset + slot])
+                if entry["row" if kind == "records" else "index"] != i:
+                    raise ValueError("index mismatch")
+                yield entry
+        except (sqlite3.Error, OSError, ValueError, KeyError, IndexError, TypeError, RevisionStateError) as exc:
+            self.failed = True
+            raise RevisionStateError("STORAGE_IO_ERROR", f"history read refused: {exc}") from exc
+
+    @classmethod
+    def recover(cls, storage, session_id, generation):
+        """Rebuild only from the authenticated end. Never continue a recovered engine."""
+        with write_scope(storage):
+            h = cls(storage, session_id, generation, seal_key(storage))
+            with h.directory() as fd:
+                mark = json.loads(read_file(fd, "HEAD"))
+                verify_seal(mark, h.key)
+                if mark["session"] != session_id or mark["generation"] != generation or mark["number"] < 0:
+                    raise ValueError("foreign generation")
+                prev = None
+                for number in range(mark["number"] + 1):
+                    raw = read_file(fd, f"{number}.jsonl")
+                    header, *entries = map(json.loads, raw.splitlines())
+                    if any(header[k] != mark[k] for k in ("session", "epoch", "rev", "stream", "reference")):
+                        raise ValueError("history identity changed")
+                    if (header["generation"], header["number"], header["previous"]) != (generation, number, prev):
+                        raise ValueError("broken history chain")
+                    prev = hashlib.sha256(raw).hexdigest()
+                    n = header["n"]
+                    h.index.add(number, prev, entries[:n], entries[n:])
+                    h.saved_controls += sum(entry["type"] == "checkpoint_saved" for entry in entries[n:])
+                    if h.index.count != {"records": header["head"], "control": header["controls"]}:
+                        raise ValueError("broken frontier")
+                if dict(header, hash=prev, seal=mark["seal"]) != mark:
+                    raise ValueError("history authentication failed")
+                h.check()
+                os.fsync(fd)
+                h.read_only = True
+                h.frontier = mark
+                return h
+
+
+def inspect_histories(storage):
+    """Validate cold histories only after the owner and revision checks. No auto-resume."""
+    try:
+        for directory in (storage / "sessions").glob("*/history-*"):
+            if directory.is_symlink() or not (directory / "HEAD").is_file():
+                raise ValueError("ambiguous history without a committed frontier")
+            history = History.recover(storage, directory.parent.name, directory.name)
+            history.index.db.close()
+    except (sqlite3.Error, ValueError, KeyError, TypeError, IndexError, OSError) as exc:
+        raise RevisionStateError("STORAGE_IO_ERROR", f"history recovery failed: {exc}") from exc
+
+
+class Plan:
+    """Disk resident operator intervals and minimum retained prefix per issued revision."""
+
+    def __init__(self, intervals, rev):
+        self.db = scratch()
+        self.db.executescript("""
+            CREATE TABLE loss(a INTEGER,b INTEGER,origin TEXT);
+            CREATE INDEX starts ON loss(a,b);
+            CREATE INDEX ends ON loss(b);
+            CREATE TABLE revisions(rev INTEGER PRIMARY KEY, base INTEGER);
+        """)
+        self.db.executemany("INSERT INTO loss VALUES(?,?,?)", intervals)
+        self.rewind(rev, 0)
+
+    def __iter__(self):
+        return iter(self.db.execute("SELECT a,b,origin FROM loss ORDER BY rowid"))
+
+    def active(self):
+        return bool(self.db.execute("SELECT 1 FROM loss WHERE b IS NULL AND origin='operator' LIMIT 1").fetchone())
+
+    def lost(self, row):
+        return bool(
+            self.db.execute("SELECT 1 FROM loss WHERE a<=? AND (b IS NULL OR b>?) LIMIT 1", (row, row)).fetchone()
+        )
+
+    def append(self, interval):
+        self.db.execute("INSERT INTO loss VALUES(?,?,?)", interval)
+
+    def resume(self, row):
+        self.db.execute("UPDATE loss SET b=? WHERE b IS NULL AND origin='operator'", (row,))
+        self.db.execute("DELETE FROM loss WHERE b<=a")
+
+    def prefix(self, row):
+        # Match P2 json.dumps(sorted(clipped)) byte for byte, including default spaces.
+        sha = hashlib.sha256(b"[")
+        intervals = self.db.execute(
+            "SELECT a,min(coalesce(b,?),?) AS clipped FROM loss WHERE a<? ORDER BY a,clipped", (row, row, row)
+        )
+        for i, pair in enumerate(intervals):
+            if i:
+                sha.update(b", ")
+            sha.update(json.dumps(pair).encode())
+        sha.update(b"]")
+        return sha.hexdigest()
+
+    def rewind(self, rev, base):
+        self.db.execute("INSERT INTO revisions VALUES(?,?)", (rev, base))
+
+    def __contains__(self, rev):
+        return bool(self.db.execute("SELECT 1 FROM revisions WHERE rev=?", (rev,)).fetchone())
+
+    def keep(self, rev, head):
+        return self.db.execute("SELECT coalesce(min(base),?) FROM revisions WHERE rev>?", (head, rev)).fetchone()[0]
+
+
+class RowWindow(Sequence):
+    """Bounded-memory result of a large advance, pinned even if the session rewinds."""
+
+    def __init__(self, log, start, end):
+        self.log = log
+        self.positions = range(start, end)
+
+    def __len__(self):
+        return len(self.positions)
+
+    def __getitem__(self, idx):
+        if isinstance(idx, slice):
+            return [self.log[i] for i in self.positions[idx]]
+        return self.log[self.positions[idx]]
+
+    def __iter__(self):
+        return self.log.snapshot(self.positions.start, self.positions.stop)
