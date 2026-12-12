@@ -1,0 +1,2481 @@
+{
+  "area": "CP3-S2-A05",
+  "elapsed_sec": 0.003,
+  "trials_per_variant": 3,
+  "execution_order": "strictly_alternating_fresh_subprocesses (p2_main_0, stage2_0, p2_main_1, stage2_1, ...)",
+  "all_passed": true,
+  "checks": {
+    "container_bounds_respected": true,
+    "stage2_reduces_end_rss_vs_p2": true,
+    "stage2_reduces_hwm_vs_p2": true,
+    "stage2_reduces_rss_slope_vs_p2": true,
+    "auto_adapter_compact_vs_p2": true,
+    "multiscale_stage2_bounded_vs_p2": true,
+    "i19_envelope_and_no_filtering": true,
+    "ws_max_and_resync_complete": true
+  },
+  "summary_medians": {
+    "direct_end_rss_kB": {
+      "p2_main": 556492.0,
+      "stage2": 298724.0,
+      "delta_kB": -257768.0
+    },
+    "direct_hwm_kB": {
+      "p2_main": 559808.0,
+      "stage2": 388692.0,
+      "delta_kB": -171116.0
+    },
+    "direct_rss_slope_10k_to_end_bytes_per_row": {
+      "p2_main": 10407.1934,
+      "stage2": 2451.1049
+    },
+    "direct_rows_per_sec": {
+      "p2_main": 152.74,
+      "stage2": 167.48
+    },
+    "ws_max_rows_per_sec": {
+      "p2_main": 127.68,
+      "stage2": 134.03
+    },
+    "ws_server_end_rss_kB": {
+      "p2_main": 535220.0,
+      "stage2": 280024.0
+    },
+    "fresh_ws_full_resync_sec": {
+      "p2_main": 3.9332,
+      "stage2": 24.0892
+    },
+    "auto_adapter_json_bytes": {
+      "p2_main": 1590788,
+      "stage2": 277
+    },
+    "auto_fixed_host_bytes": {
+      "p2_main": 1625696,
+      "stage2": 1625888
+    },
+    "midpoint_17166_save_sec": {
+      "p2_main": 2.0176,
+      "stage2": 4.1046
+    },
+    "midpoint_17166_checkpoint_bytes": {
+      "p2_main": 49015306,
+      "stage2": 49015225
+    },
+    "midpoint_17166_cold_restore_sec": {
+      "p2_main": 66.3006,
+      "stage2": 84.0695
+    },
+    "stage2_cold_index_recover_34334_sec": 4.8788
+  },
+  "direct_trials": {
+    "p2_main": [
+      {
+        "variant": "p2_main",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 0.8081,
+        "total_records": 34334,
+        "direct_wall_sec": 224.6294,
+        "direct_rows_per_sec": 152.85,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217600,
+          "VmHWM_kB": 217600,
+          "VmSize_kB": 526060
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 556164,
+          "VmHWM_kB": 559808,
+          "VmSize_kB": 915176
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 247728,
+            "VmHWM_kB": 271848,
+            "VmSize_kB": 653056
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 258552,
+            "VmHWM_kB": 271848,
+            "VmSize_kB": 664040
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 271468,
+            "VmHWM_kB": 271848,
+            "VmSize_kB": 677188
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 287596,
+            "VmHWM_kB": 287940,
+            "VmSize_kB": 693068
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 302648,
+            "VmHWM_kB": 303220,
+            "VmSize_kB": 708124
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 317768,
+            "VmHWM_kB": 318032,
+            "VmSize_kB": 722772
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 331748,
+            "VmHWM_kB": 334780,
+            "VmSize_kB": 736752
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 346636,
+            "VmHWM_kB": 350868,
+            "VmSize_kB": 751640
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 363592,
+            "VmHWM_kB": 365996,
+            "VmSize_kB": 768596
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 427152,
+            "VmHWM_kB": 507760,
+            "VmSize_kB": 786656
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 440316,
+            "VmHWM_kB": 507760,
+            "VmSize_kB": 799332
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 457784,
+            "VmHWM_kB": 507760,
+            "VmSize_kB": 816800
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 473484,
+            "VmHWM_kB": 507760,
+            "VmSize_kB": 832500
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 490420,
+            "VmHWM_kB": 507760,
+            "VmSize_kB": 849432
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 507604,
+            "VmHWM_kB": 510972,
+            "VmSize_kB": 866568
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 525144,
+            "VmHWM_kB": 527668,
+            "VmSize_kB": 884316
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 539592,
+            "VmHWM_kB": 544560,
+            "VmSize_kB": 899364
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 555876,
+            "VmHWM_kB": 558740,
+            "VmSize_kB": 914780
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 556164,
+            "VmHWM_kB": 559808,
+            "VmSize_kB": 915176
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 10216.7297,
+          "kib_per_1k_rows": 9977.2751
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 10398.7654,
+          "kib_per_1k_rows": 10155.0444
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.9365,
+          "p50_ms": 1.7234,
+          "p95_ms": 2.696,
+          "p99_ms": 5.5726,
+          "max_ms": 297.4809
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.248,
+          "p50_ms": 1.0026,
+          "p95_ms": 1.74,
+          "p99_ms": 7.137,
+          "max_ms": 29.1121
+        },
+        "history_commit_ms": {
+          "count": 0,
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "max_ms": 0.0
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.0006,
+          "p50_ms": 0.0005,
+          "p95_ms": 0.0009,
+          "p99_ms": 0.0012,
+          "max_ms": 0.0017
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 0.012,
+          "p50_ms": 0.0098,
+          "p95_ms": 0.0154,
+          "p99_ms": 0.0744,
+          "max_ms": 0.172
+        },
+        "streaming_export": {
+          "wall_sec": 2.8778,
+          "records_lines": 34334,
+          "records_bytes": 94345944,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 556164,
+          "rss_after_kB": 556164,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 556164
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T141033997334Z",
+          "row": 17166,
+          "save_sec": 1.9968,
+          "total_bytes": 49015306,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46716044
+          },
+          "rss_before_kB": 370760,
+          "rss_after_kB": 416748,
+          "hwm_after_kB": 507760
+        },
+        "containers": {
+          "is_stage2": false,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 3216484,
+          "auto_adapter_json_bytes": 1590788,
+          "auto_fixed_host_bytes": 1625696,
+          "auto_files_bytes": {
+            "adapter.json": 1590788,
+            "core.ckpt": 985345,
+            "manifest.json": 5817,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "in_memory_records_len": 34334,
+          "in_memory_control_log_len": 2
+        },
+        "trial": 0
+      },
+      {
+        "variant": "p2_main",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 0.8573,
+        "total_records": 34334,
+        "direct_wall_sec": 226.1793,
+        "direct_rows_per_sec": 151.8,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217780,
+          "VmHWM_kB": 217780,
+          "VmSize_kB": 526056
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 556492,
+          "VmHWM_kB": 560128,
+          "VmSize_kB": 915108
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 247772,
+            "VmHWM_kB": 271784,
+            "VmSize_kB": 653052
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 258652,
+            "VmHWM_kB": 271784,
+            "VmSize_kB": 664044
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 271628,
+            "VmHWM_kB": 271784,
+            "VmSize_kB": 677212
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 286960,
+            "VmHWM_kB": 288092,
+            "VmSize_kB": 692036
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 303036,
+            "VmHWM_kB": 303456,
+            "VmSize_kB": 708120
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 316128,
+            "VmHWM_kB": 318164,
+            "VmSize_kB": 720744
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 331196,
+            "VmHWM_kB": 334956,
+            "VmSize_kB": 735812
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 346040,
+            "VmHWM_kB": 351208,
+            "VmSize_kB": 750608
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 364020,
+            "VmHWM_kB": 366360,
+            "VmSize_kB": 768636
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 426088,
+            "VmHWM_kB": 508256,
+            "VmSize_kB": 785472
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 439628,
+            "VmHWM_kB": 508256,
+            "VmSize_kB": 798252
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 457128,
+            "VmHWM_kB": 508256,
+            "VmSize_kB": 815752
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 472852,
+            "VmHWM_kB": 508256,
+            "VmSize_kB": 831476
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 489808,
+            "VmHWM_kB": 508256,
+            "VmSize_kB": 848300
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 506904,
+            "VmHWM_kB": 511112,
+            "VmSize_kB": 865468
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 523072,
+            "VmHWM_kB": 527980,
+            "VmSize_kB": 882152
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 539744,
+            "VmHWM_kB": 544652,
+            "VmSize_kB": 898396
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 555300,
+            "VmHWM_kB": 558980,
+            "VmSize_kB": 913916
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 556492,
+            "VmHWM_kB": 560128,
+            "VmSize_kB": 915108
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 10210.4138,
+          "kib_per_1k_rows": 9971.1072
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 10416.4602,
+          "kib_per_1k_rows": 10172.3244
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.919,
+          "p50_ms": 1.7022,
+          "p95_ms": 2.6708,
+          "p99_ms": 5.5085,
+          "max_ms": 303.3559
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.2326,
+          "p50_ms": 0.9918,
+          "p95_ms": 1.7374,
+          "p99_ms": 6.9553,
+          "max_ms": 27.4941
+        },
+        "history_commit_ms": {
+          "count": 0,
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "max_ms": 0.0
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.0006,
+          "p50_ms": 0.0006,
+          "p95_ms": 0.001,
+          "p99_ms": 0.0013,
+          "max_ms": 0.0018
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 0.0102,
+          "p50_ms": 0.0097,
+          "p95_ms": 0.0155,
+          "p99_ms": 0.0487,
+          "max_ms": 0.0522
+        },
+        "streaming_export": {
+          "wall_sec": 2.8088,
+          "records_lines": 34334,
+          "records_bytes": 94345969,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 556492,
+          "rss_after_kB": 556492,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 556492
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T142122675470Z",
+          "row": 17166,
+          "save_sec": 2.0481,
+          "total_bytes": 49015311,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46716049
+          },
+          "rss_before_kB": 371132,
+          "rss_after_kB": 417124,
+          "hwm_after_kB": 508256
+        },
+        "containers": {
+          "is_stage2": false,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 3216484,
+          "auto_adapter_json_bytes": 1590788,
+          "auto_fixed_host_bytes": 1625696,
+          "auto_files_bytes": {
+            "adapter.json": 1590788,
+            "core.ckpt": 985345,
+            "manifest.json": 5817,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "in_memory_records_len": 34334,
+          "in_memory_control_log_len": 2
+        },
+        "trial": 1
+      },
+      {
+        "variant": "p2_main",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 0.8066,
+        "total_records": 34334,
+        "direct_wall_sec": 224.789,
+        "direct_rows_per_sec": 152.74,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217700,
+          "VmHWM_kB": 217700,
+          "VmSize_kB": 526080
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 556664,
+          "VmHWM_kB": 559740,
+          "VmSize_kB": 915148
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 247748,
+            "VmHWM_kB": 271740,
+            "VmSize_kB": 653076
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 258504,
+            "VmHWM_kB": 271740,
+            "VmSize_kB": 664060
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 271380,
+            "VmHWM_kB": 271740,
+            "VmSize_kB": 676176
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 288076,
+            "VmHWM_kB": 288076,
+            "VmSize_kB": 693064
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 303212,
+            "VmHWM_kB": 303212,
+            "VmSize_kB": 708128
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 317316,
+            "VmHWM_kB": 317820,
+            "VmSize_kB": 721760
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 331392,
+            "VmHWM_kB": 334824,
+            "VmSize_kB": 735840
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 346284,
+            "VmHWM_kB": 350816,
+            "VmSize_kB": 750728
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 364088,
+            "VmHWM_kB": 366044,
+            "VmSize_kB": 768436
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 425932,
+            "VmHWM_kB": 509308,
+            "VmSize_kB": 784496
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 439776,
+            "VmHWM_kB": 509308,
+            "VmSize_kB": 798264
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 458528,
+            "VmHWM_kB": 509308,
+            "VmSize_kB": 817016
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 473892,
+            "VmHWM_kB": 509308,
+            "VmSize_kB": 832380
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 490936,
+            "VmHWM_kB": 509308,
+            "VmSize_kB": 849420
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 507348,
+            "VmHWM_kB": 511216,
+            "VmSize_kB": 865832
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 523868,
+            "VmHWM_kB": 527512,
+            "VmSize_kB": 883156
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 539488,
+            "VmHWM_kB": 544356,
+            "VmSize_kB": 898328
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 555376,
+            "VmHWM_kB": 558540,
+            "VmSize_kB": 913860
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 556664,
+            "VmHWM_kB": 559740,
+            "VmSize_kB": 915148
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 10208.9863,
+          "kib_per_1k_rows": 9969.7131
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 10407.1934,
+          "kib_per_1k_rows": 10163.2748
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.9199,
+          "p50_ms": 1.7111,
+          "p95_ms": 2.6144,
+          "p99_ms": 5.4923,
+          "max_ms": 309.5724
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.2277,
+          "p50_ms": 0.9894,
+          "p95_ms": 1.7126,
+          "p99_ms": 7.0637,
+          "max_ms": 26.4595
+        },
+        "history_commit_ms": {
+          "count": 0,
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "max_ms": 0.0
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.0007,
+          "p50_ms": 0.0006,
+          "p95_ms": 0.0011,
+          "p99_ms": 0.0022,
+          "max_ms": 0.0023
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 0.0109,
+          "p50_ms": 0.0098,
+          "p95_ms": 0.0154,
+          "p99_ms": 0.0531,
+          "max_ms": 0.0872
+        },
+        "streaming_export": {
+          "wall_sec": 2.8041,
+          "records_lines": 34334,
+          "records_bytes": 94346037,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 556664,
+          "rss_after_kB": 556664,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 556664
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T143256892749Z",
+          "row": 17166,
+          "save_sec": 2.0176,
+          "total_bytes": 49015362,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46716100
+          },
+          "rss_before_kB": 372328,
+          "rss_after_kB": 418284,
+          "hwm_after_kB": 509308
+        },
+        "containers": {
+          "is_stage2": false,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 3216484,
+          "auto_adapter_json_bytes": 1590788,
+          "auto_fixed_host_bytes": 1625696,
+          "auto_files_bytes": {
+            "adapter.json": 1590788,
+            "core.ckpt": 985345,
+            "manifest.json": 5817,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "in_memory_records_len": 34334,
+          "in_memory_control_log_len": 2
+        },
+        "trial": 2
+      }
+    ],
+    "stage2": [
+      {
+        "variant": "stage2",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 3.029,
+        "total_records": 34334,
+        "direct_wall_sec": 199.7568,
+        "direct_rows_per_sec": 171.88,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217816,
+          "VmHWM_kB": 217816,
+          "VmSize_kB": 526080
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 298724,
+          "VmHWM_kB": 388804,
+          "VmSize_kB": 653684
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 230276,
+            "VmHWM_kB": 230276,
+            "VmSize_kB": 633768
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 241112,
+            "VmHWM_kB": 241112,
+            "VmSize_kB": 643304
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 242084,
+            "VmHWM_kB": 242084,
+            "VmSize_kB": 645400
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 243844,
+            "VmHWM_kB": 243844,
+            "VmSize_kB": 647108
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 244468,
+            "VmHWM_kB": 244468,
+            "VmSize_kB": 647600
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 245500,
+            "VmHWM_kB": 245500,
+            "VmSize_kB": 648544
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 246096,
+            "VmHWM_kB": 246096,
+            "VmSize_kB": 648920
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 246592,
+            "VmHWM_kB": 246592,
+            "VmSize_kB": 649240
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 248096,
+            "VmHWM_kB": 248096,
+            "VmSize_kB": 650460
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 298604,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653676
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 298020,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653060
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 298516,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653536
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 298580,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653536
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 298700,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653720
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 298736,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653720
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 299976,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 655040
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 298680,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653684
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 298724,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653684
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 298724,
+            "VmHWM_kB": 388804,
+            "VmSize_kB": 653684
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 2440.4933,
+          "kib_per_1k_rows": 2383.2943
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 2451.1049,
+          "kib_per_1k_rows": 2393.6572
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.9365,
+          "p50_ms": 1.7349,
+          "p95_ms": 2.7253,
+          "p99_ms": 5.5745,
+          "max_ms": 14.6945
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.2346,
+          "p50_ms": 0.9926,
+          "p95_ms": 1.7456,
+          "p99_ms": 7.1284,
+          "max_ms": 30.2849
+        },
+        "history_commit_ms": {
+          "count": 2167,
+          "mean_ms": 14.2845,
+          "p50_ms": 22.8423,
+          "p95_ms": 28.2823,
+          "p99_ms": 32.5268,
+          "max_ms": 65.13
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.5748,
+          "p50_ms": 0.5711,
+          "p95_ms": 0.7345,
+          "p99_ms": 0.904,
+          "max_ms": 0.9097
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 26.5086,
+          "p50_ms": 25.9563,
+          "p95_ms": 29.0796,
+          "p99_ms": 32.3969,
+          "max_ms": 123.0658
+        },
+        "streaming_export": {
+          "wall_sec": 9.625,
+          "records_lines": 34334,
+          "records_bytes": 94345912,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 302196,
+          "rss_after_kB": 302196,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 302196
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T141544953559Z",
+          "row": 17166,
+          "save_sec": 4.1046,
+          "total_bytes": 49015225,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46715963
+          },
+          "rss_before_kB": 248356,
+          "rss_after_kB": 297700,
+          "hwm_after_kB": 388804
+        },
+        "containers": {
+          "is_stage2": true,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 1626165,
+          "auto_adapter_json_bytes": 277,
+          "auto_fixed_host_bytes": 1625888,
+          "auto_files_bytes": {
+            "adapter.json": 277,
+            "core.ckpt": 985345,
+            "manifest.json": 6009,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "input_blocks": {
+            "length": 34333,
+            "cache_rows": 29,
+            "cache_rows_cap": 256,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "sqlite_bytes": 5926912,
+            "envelope": {
+              "tag_count": 6,
+              "max_utf8_bytes": 30,
+              "u_max": 0,
+              "l_max": 0,
+              "tag_envelope": "unspecified"
+            }
+          },
+          "history": {
+            "cache_batches": 32,
+            "cache_batches_cap": 32,
+            "bytes_cached": 2196978,
+            "bytes_cached_cap": 16777216,
+            "pending_records": 0,
+            "pending_control": 0,
+            "auto_checkpoints_is_disk_map": true,
+            "outages_is_sqlite_plan": true,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "index_sqlite_bytes": 9981952,
+            "clocks_table_rows": 68385,
+            "events_table_rows": 8485,
+            "offsets_table_rows": 34336,
+            "segment_files_count": 1206,
+            "segment_total_bytes": 94841642,
+            "generation": "history-a47ba03ac0384210b161bdb40c2d7738",
+            "session_id": "replay-m_384-longest-20261212T141404496365Z"
+          }
+        },
+        "trial": 0
+      },
+      {
+        "variant": "stage2",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 3.1231,
+        "total_records": 34334,
+        "direct_wall_sec": 210.9003,
+        "direct_rows_per_sec": 162.8,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217940,
+          "VmHWM_kB": 217940,
+          "VmSize_kB": 526100
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 291796,
+          "VmHWM_kB": 381556,
+          "VmSize_kB": 654008
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 230380,
+            "VmHWM_kB": 230380,
+            "VmSize_kB": 633836
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 240844,
+            "VmHWM_kB": 240844,
+            "VmSize_kB": 643432
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 242004,
+            "VmHWM_kB": 242004,
+            "VmSize_kB": 645364
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 243764,
+            "VmHWM_kB": 243764,
+            "VmSize_kB": 647084
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 244224,
+            "VmHWM_kB": 244224,
+            "VmSize_kB": 647420
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 245396,
+            "VmHWM_kB": 245396,
+            "VmSize_kB": 648420
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 246224,
+            "VmHWM_kB": 246224,
+            "VmSize_kB": 649112
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 246456,
+            "VmHWM_kB": 246456,
+            "VmSize_kB": 649264
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 248112,
+            "VmHWM_kB": 248112,
+            "VmSize_kB": 650760
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 290568,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 652808
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 291008,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 653228
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 291328,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 653468
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 291392,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 653468
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 291712,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 653920
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 291748,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 653920
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 292032,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 654184
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 293000,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 655256
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 291792,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 654008
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 291796,
+            "VmHWM_kB": 381556,
+            "VmSize_kB": 654008
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 2136.3036,
+          "kib_per_1k_rows": 2086.234
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 2140.6039,
+          "kib_per_1k_rows": 2090.4335
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 2.0185,
+          "p50_ms": 1.8079,
+          "p95_ms": 2.8976,
+          "p99_ms": 5.8298,
+          "max_ms": 17.3498
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.2746,
+          "p50_ms": 1.0258,
+          "p95_ms": 1.8128,
+          "p99_ms": 7.2351,
+          "max_ms": 31.722
+        },
+        "history_commit_ms": {
+          "count": 2167,
+          "mean_ms": 15.5051,
+          "p50_ms": 24.767,
+          "p95_ms": 31.3373,
+          "p99_ms": 34.7239,
+          "max_ms": 67.6531
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.5943,
+          "p50_ms": 0.5817,
+          "p95_ms": 0.7703,
+          "p99_ms": 0.9283,
+          "max_ms": 0.9635
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 27.4897,
+          "p50_ms": 27.1158,
+          "p95_ms": 30.6249,
+          "p99_ms": 35.1305,
+          "max_ms": 125.0229
+        },
+        "streaming_export": {
+          "wall_sec": 9.8111,
+          "records_lines": 34334,
+          "records_bytes": 94346019,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 295300,
+          "rss_after_kB": 295300,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 295300
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T142657823568Z",
+          "row": 17166,
+          "save_sec": 4.3575,
+          "total_bytes": 49015192,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46715930
+          },
+          "rss_before_kB": 248228,
+          "rss_after_kB": 290552,
+          "hwm_after_kB": 381556
+        },
+        "containers": {
+          "is_stage2": true,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 1626165,
+          "auto_adapter_json_bytes": 277,
+          "auto_fixed_host_bytes": 1625888,
+          "auto_files_bytes": {
+            "adapter.json": 277,
+            "core.ckpt": 985345,
+            "manifest.json": 6009,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "input_blocks": {
+            "length": 34333,
+            "cache_rows": 29,
+            "cache_rows_cap": 256,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "sqlite_bytes": 5926912,
+            "envelope": {
+              "tag_count": 6,
+              "max_utf8_bytes": 30,
+              "u_max": 0,
+              "l_max": 0,
+              "tag_envelope": "unspecified"
+            }
+          },
+          "history": {
+            "cache_batches": 32,
+            "cache_batches_cap": 32,
+            "bytes_cached": 2196954,
+            "bytes_cached_cap": 16777216,
+            "pending_records": 0,
+            "pending_control": 0,
+            "auto_checkpoints_is_disk_map": true,
+            "outages_is_sqlite_plan": true,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "index_sqlite_bytes": 9981952,
+            "clocks_table_rows": 68385,
+            "events_table_rows": 8485,
+            "offsets_table_rows": 34336,
+            "segment_files_count": 1206,
+            "segment_total_bytes": 94841749,
+            "generation": "history-cc8380dc8c0a4467833f0addeddd443c",
+            "session_id": "replay-m_384-longest-20261212T142511644013Z"
+          }
+        },
+        "trial": 1
+      },
+      {
+        "variant": "stage2",
+        "replay_id": "replay-m_384-longest",
+        "init_sec": 3.3078,
+        "total_records": 34334,
+        "direct_wall_sec": 205.0043,
+        "direct_rows_per_sec": 167.48,
+        "mem_boot_kB": {
+          "VmRSS_kB": 218240,
+          "VmHWM_kB": 218240,
+          "VmSize_kB": 526160
+        },
+        "mem_end_kB": {
+          "VmRSS_kB": 299636,
+          "VmHWM_kB": 388692,
+          "VmSize_kB": 654336
+        },
+        "rss_samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 230528,
+            "VmHWM_kB": 230528,
+            "VmSize_kB": 633884
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 240964,
+            "VmHWM_kB": 240964,
+            "VmSize_kB": 643220
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 242348,
+            "VmHWM_kB": 242348,
+            "VmSize_kB": 645392
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 244004,
+            "VmHWM_kB": 244004,
+            "VmSize_kB": 647076
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 244380,
+            "VmHWM_kB": 244380,
+            "VmSize_kB": 647332
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 245592,
+            "VmHWM_kB": 245592,
+            "VmSize_kB": 648340
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 246308,
+            "VmHWM_kB": 246308,
+            "VmSize_kB": 649036
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 246728,
+            "VmHWM_kB": 246728,
+            "VmSize_kB": 649276
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 248056,
+            "VmHWM_kB": 248056,
+            "VmSize_kB": 650388
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 298744,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653544
+          },
+          {
+            "row": 20000,
+            "VmRSS_kB": 298748,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653544
+          },
+          {
+            "row": 22000,
+            "VmRSS_kB": 298868,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653544
+          },
+          {
+            "row": 24000,
+            "VmRSS_kB": 298936,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653700
+          },
+          {
+            "row": 26000,
+            "VmRSS_kB": 299048,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653700
+          },
+          {
+            "row": 28000,
+            "VmRSS_kB": 299088,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653700
+          },
+          {
+            "row": 30000,
+            "VmRSS_kB": 299288,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 653964
+          },
+          {
+            "row": 32000,
+            "VmRSS_kB": 299600,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 654336
+          },
+          {
+            "row": 34000,
+            "VmRSS_kB": 299636,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 654336
+          },
+          {
+            "row": 34334,
+            "VmRSS_kB": 299636,
+            "VmHWM_kB": 388692,
+            "VmSize_kB": 654336
+          }
+        ],
+        "rss_slope_from_4k": {
+          "min_row": 4000,
+          "points": 17,
+          "bytes_per_row": 2458.9939,
+          "kib_per_1k_rows": 2401.3612
+        },
+        "rss_slope_from_10k": {
+          "min_row": 10000,
+          "points": 14,
+          "bytes_per_row": 2474.4858,
+          "kib_per_1k_rows": 2416.49
+        },
+        "core_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.957,
+          "p50_ms": 1.7477,
+          "p95_ms": 2.8099,
+          "p99_ms": 5.62,
+          "max_ms": 16.3339
+        },
+        "phase2_step_ms": {
+          "count": 34333,
+          "mean_ms": 1.2492,
+          "p50_ms": 1.0038,
+          "p95_ms": 1.7938,
+          "p99_ms": 7.1293,
+          "max_ms": 27.1218
+        },
+        "history_commit_ms": {
+          "count": 2167,
+          "mean_ms": 15.1588,
+          "p50_ms": 24.1401,
+          "p95_ms": 30.5037,
+          "p99_ms": 33.7606,
+          "max_ms": 59.8895
+        },
+        "random_1row_read_ms": {
+          "count": 100,
+          "mean_ms": 0.63,
+          "p50_ms": 0.6179,
+          "p95_ms": 0.9348,
+          "p99_ms": 1.1677,
+          "max_ms": 1.2673
+        },
+        "random_256row_page_read_ms": {
+          "count": 100,
+          "mean_ms": 28.8355,
+          "p50_ms": 27.6693,
+          "p95_ms": 34.1221,
+          "p99_ms": 40.3808,
+          "max_ms": 134.2818
+        },
+        "streaming_export": {
+          "wall_sec": 10.0881,
+          "records_lines": 34334,
+          "records_bytes": 94345948,
+          "events_lines": 8487,
+          "events_bytes": 18892399,
+          "rss_before_kB": 303092,
+          "rss_after_kB": 303092,
+          "rss_delta_kB": 0,
+          "peak_rss_during_export_kB": 303092
+        },
+        "midpoint_save": {
+          "checkpoint_id": "replay-m_384-longest-r017166-20261212T143818168210Z",
+          "row": 17166,
+          "save_sec": 4.0774,
+          "total_bytes": 49015240,
+          "files_bytes": {
+            "adapter.json": 775196,
+            "control.jsonl": 144,
+            "core.ckpt": 930881,
+            "manifest.json": 6108,
+            "phase2.ckpt": 586441,
+            "rates.pkl": 492,
+            "timeline.jsonl": 46715978
+          },
+          "rss_before_kB": 248252,
+          "rss_after_kB": 297752,
+          "hwm_after_kB": 388692
+        },
+        "containers": {
+          "is_stage2": true,
+          "core_engine_state_memory_bytes": 257456,
+          "phase2_engine_state_memory_bytes": 349602,
+          "published_checkpoints_count": 1,
+          "auto_marks_count": 171,
+          "latest_auto_mark": "00034200",
+          "auto_checkpoint_total_bytes": 1626165,
+          "auto_adapter_json_bytes": 277,
+          "auto_fixed_host_bytes": 1625888,
+          "auto_files_bytes": {
+            "adapter.json": 277,
+            "core.ckpt": 985345,
+            "manifest.json": 6009,
+            "phase2.ckpt": 634042,
+            "rates.pkl": 492
+          },
+          "input_blocks": {
+            "length": 34333,
+            "cache_rows": 29,
+            "cache_rows_cap": 256,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "sqlite_bytes": 5926912,
+            "envelope": {
+              "tag_count": 6,
+              "max_utf8_bytes": 30,
+              "u_max": 0,
+              "l_max": 0,
+              "tag_envelope": "unspecified"
+            }
+          },
+          "history": {
+            "cache_batches": 32,
+            "cache_batches_cap": 32,
+            "bytes_cached": 2196952,
+            "bytes_cached_cap": 16777216,
+            "pending_records": 0,
+            "pending_control": 0,
+            "auto_checkpoints_is_disk_map": true,
+            "outages_is_sqlite_plan": true,
+            "pragma_cache_size": -4096,
+            "pragma_temp_store": 1,
+            "pragma_mmap_size": 0,
+            "index_sqlite_bytes": 9981952,
+            "clocks_table_rows": 68385,
+            "events_table_rows": 8485,
+            "offsets_table_rows": 34336,
+            "segment_files_count": 1206,
+            "segment_total_bytes": 94841678,
+            "generation": "history-6da3d9c92505462f9441812079792309",
+            "session_id": "replay-m_384-longest-20261212T143637576773Z"
+          }
+        },
+        "trial": 2
+      }
+    ]
+  },
+  "cold_restore_trials": {
+    "p2_main": [
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T141033997334Z",
+        "restored_next_row": 17166,
+        "restore_sec": 66.1404,
+        "boot_plus_restore_sec": 67.5204,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217556,
+          "VmHWM_kB": 217556,
+          "VmSize_kB": 526068
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 484072,
+          "VmHWM_kB": 572904,
+          "VmSize_kB": 851720
+        },
+        "trial": 0
+      },
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T142122675470Z",
+        "restored_next_row": 17166,
+        "restore_sec": 66.6717,
+        "boot_plus_restore_sec": 67.9995,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217752,
+          "VmHWM_kB": 217752,
+          "VmSize_kB": 526040
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 481228,
+          "VmHWM_kB": 573092,
+          "VmSize_kB": 847596
+        },
+        "trial": 1
+      },
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T143256892749Z",
+        "restored_next_row": 17166,
+        "restore_sec": 66.3006,
+        "boot_plus_restore_sec": 67.734,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217564,
+          "VmHWM_kB": 217564,
+          "VmSize_kB": 526048
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 484036,
+          "VmHWM_kB": 572840,
+          "VmSize_kB": 849652
+        },
+        "trial": 2
+      }
+    ],
+    "stage2": [
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T141544953559Z",
+        "restored_next_row": 17166,
+        "restore_sec": 80.6257,
+        "boot_plus_restore_sec": 86.7723,
+        "mem_boot_kB": {
+          "VmRSS_kB": 218072,
+          "VmHWM_kB": 218072,
+          "VmSize_kB": 526192
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 377580,
+          "VmHWM_kB": 575524,
+          "VmSize_kB": 743716
+        },
+        "trial": 0
+      },
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T142657823568Z",
+        "restored_next_row": 17166,
+        "restore_sec": 84.0695,
+        "boot_plus_restore_sec": 90.2537,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217696,
+          "VmHWM_kB": 217696,
+          "VmSize_kB": 526200
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 375244,
+          "VmHWM_kB": 575504,
+          "VmSize_kB": 741652
+        },
+        "trial": 1
+      },
+      {
+        "checkpoint_id": "replay-m_384-longest-r017166-20261212T143818168210Z",
+        "restored_next_row": 17166,
+        "restore_sec": 85.7651,
+        "boot_plus_restore_sec": 92.3331,
+        "mem_boot_kB": {
+          "VmRSS_kB": 217804,
+          "VmHWM_kB": 217804,
+          "VmSize_kB": 526204
+        },
+        "mem_after_kB": {
+          "VmRSS_kB": 376608,
+          "VmHWM_kB": 575488,
+          "VmSize_kB": 743020
+        },
+        "trial": 2
+      }
+    ]
+  },
+  "stage2_cold_recover_trials": [
+    {
+      "session_id": "replay-m_384-longest-20261212T141404496365Z",
+      "generation": "history-a47ba03ac0384210b161bdb40c2d7738",
+      "recovered_head": 34334,
+      "recovered_controls": 2,
+      "recover_sec": 4.6425,
+      "mem_boot_kB": {
+        "VmRSS_kB": 217368,
+        "VmHWM_kB": 217368,
+        "VmSize_kB": 526060
+      },
+      "mem_after_kB": {
+        "VmRSS_kB": 224292,
+        "VmHWM_kB": 224292,
+        "VmSize_kB": 532092
+      },
+      "trial": 0
+    },
+    {
+      "session_id": "replay-m_384-longest-20261212T142511644013Z",
+      "generation": "history-cc8380dc8c0a4467833f0addeddd443c",
+      "recovered_head": 34334,
+      "recovered_controls": 2,
+      "recover_sec": 5.076,
+      "mem_boot_kB": {
+        "VmRSS_kB": 217728,
+        "VmHWM_kB": 217728,
+        "VmSize_kB": 525976
+      },
+      "mem_after_kB": {
+        "VmRSS_kB": 224680,
+        "VmHWM_kB": 224680,
+        "VmSize_kB": 532112
+      },
+      "trial": 1
+    },
+    {
+      "session_id": "replay-m_384-longest-20261212T143637576773Z",
+      "generation": "history-6da3d9c92505462f9441812079792309",
+      "recovered_head": 34334,
+      "recovered_controls": 2,
+      "recover_sec": 4.8788,
+      "mem_boot_kB": {
+        "VmRSS_kB": 217836,
+        "VmHWM_kB": 217836,
+        "VmSize_kB": 526100
+      },
+      "mem_after_kB": {
+        "VmRSS_kB": 224796,
+        "VmHWM_kB": 224796,
+        "VmSize_kB": 532268
+      },
+      "trial": 2
+    }
+  ],
+  "ws_max_trials": {
+    "p2_main": [
+      {
+        "variant": "p2_main",
+        "session_id": "replay-m_384-longest-20261212T144219408868Z",
+        "ws_max_wall_sec": 271.8206,
+        "ws_max_rows_per_sec": 126.31,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 3.9332,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 535644,
+          "VmHWM_kB": 536156,
+          "VmSize_kB": 998148
+        },
+        "trial": 0
+      },
+      {
+        "variant": "p2_main",
+        "session_id": "replay-m_384-longest-20261212T145249486311Z",
+        "ws_max_wall_sec": 268.9035,
+        "ws_max_rows_per_sec": 127.68,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 3.984,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 534884,
+          "VmHWM_kB": 535388,
+          "VmSize_kB": 997960
+        },
+        "trial": 1
+      },
+      {
+        "variant": "p2_main",
+        "session_id": "replay-m_384-longest-20261212T150234783178Z",
+        "ws_max_wall_sec": 262.9311,
+        "ws_max_rows_per_sec": 130.58,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 3.8795,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 535220,
+          "VmHWM_kB": 535944,
+          "VmSize_kB": 998984
+        },
+        "trial": 2
+      }
+    ],
+    "stage2": [
+      {
+        "variant": "stage2",
+        "session_id": "replay-m_384-longest-20261212T144729495596Z",
+        "ws_max_wall_sec": 256.1611,
+        "ws_max_rows_per_sec": 134.03,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 24.0892,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 279088,
+          "VmHWM_kB": 280620,
+          "VmSize_kB": 767480
+        },
+        "trial": 0
+      },
+      {
+        "variant": "stage2",
+        "session_id": "replay-m_384-longest-20261212T145738331773Z",
+        "ws_max_wall_sec": 256.0136,
+        "ws_max_rows_per_sec": 134.11,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 23.8744,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 280024,
+          "VmHWM_kB": 281536,
+          "VmSize_kB": 768440
+        },
+        "trial": 1
+      },
+      {
+        "variant": "stage2",
+        "session_id": "replay-m_384-longest-20261212T150740543649Z",
+        "ws_max_wall_sec": 262.0359,
+        "ws_max_rows_per_sec": 131.03,
+        "ws_received_records": 34334,
+        "fresh_ws_full_resync_sec": 24.3206,
+        "fresh_ws_resync_records": 34334,
+        "server_mem_end_kB": {
+          "VmRSS_kB": 280124,
+          "VmHWM_kB": 282148,
+          "VmSize_kB": 768536
+        },
+        "trial": 2
+      }
+    ]
+  },
+  "multiscale_trials": {
+    "p2_main": [
+      {
+        "variant": "p2_main",
+        "scale_rows": 2000,
+        "total_records": 2001,
+        "wall_sec": 6.9884,
+        "rows_per_sec": 286.33,
+        "rss_at_1k_kB": 232712,
+        "rss_end_kB": 238956,
+        "hwm_end_kB": 238956,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 3,
+          "bytes_per_row": 6390.6559,
+          "kib_per_1k_rows": 6240.8749
+        },
+        "envelope": null,
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 226208,
+            "VmHWM_kB": 226208,
+            "VmSize_kB": 668452
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 232712,
+            "VmHWM_kB": 232712,
+            "VmSize_kB": 675072
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 238956,
+            "VmHWM_kB": 238956,
+            "VmSize_kB": 682184
+          },
+          {
+            "row": 2001,
+            "VmRSS_kB": 238956,
+            "VmHWM_kB": 238956,
+            "VmSize_kB": 682184
+          }
+        ]
+      },
+      {
+        "variant": "p2_main",
+        "scale_rows": 6000,
+        "total_records": 6001,
+        "wall_sec": 21.2464,
+        "rows_per_sec": 282.45,
+        "rss_at_1k_kB": 236948,
+        "rss_end_kB": 268112,
+        "hwm_end_kB": 268112,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 7,
+          "bytes_per_row": 6470.2147,
+          "kib_per_1k_rows": 6318.5691
+        },
+        "envelope": null,
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 231384,
+            "VmHWM_kB": 231384,
+            "VmSize_kB": 671648
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 236948,
+            "VmHWM_kB": 236948,
+            "VmSize_kB": 676768
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 242256,
+            "VmHWM_kB": 242256,
+            "VmSize_kB": 683224
+          },
+          {
+            "row": 3000,
+            "VmRSS_kB": 248412,
+            "VmHWM_kB": 248412,
+            "VmSize_kB": 689328
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 254848,
+            "VmHWM_kB": 254848,
+            "VmSize_kB": 695348
+          },
+          {
+            "row": 5000,
+            "VmRSS_kB": 261452,
+            "VmHWM_kB": 261452,
+            "VmSize_kB": 702388
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 268112,
+            "VmHWM_kB": 268112,
+            "VmSize_kB": 708452
+          },
+          {
+            "row": 6001,
+            "VmRSS_kB": 268112,
+            "VmHWM_kB": 268112,
+            "VmSize_kB": 708452
+          }
+        ]
+      },
+      {
+        "variant": "p2_main",
+        "scale_rows": 18000,
+        "total_records": 18001,
+        "wall_sec": 71.4082,
+        "rows_per_sec": 252.09,
+        "rss_at_1k_kB": 252024,
+        "rss_end_kB": 358332,
+        "hwm_end_kB": 358332,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 19,
+          "bytes_per_row": 6532.0607,
+          "kib_per_1k_rows": 6378.9655
+        },
+        "envelope": null,
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 247908,
+            "VmHWM_kB": 247908,
+            "VmSize_kB": 682284
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 252024,
+            "VmHWM_kB": 252024,
+            "VmSize_kB": 686380
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 256168,
+            "VmHWM_kB": 256168,
+            "VmSize_kB": 690476
+          },
+          {
+            "row": 3000,
+            "VmRSS_kB": 261524,
+            "VmHWM_kB": 261524,
+            "VmSize_kB": 696620
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 267076,
+            "VmHWM_kB": 267076,
+            "VmSize_kB": 701740
+          },
+          {
+            "row": 5000,
+            "VmRSS_kB": 272756,
+            "VmHWM_kB": 272756,
+            "VmSize_kB": 707884
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 278340,
+            "VmHWM_kB": 278340,
+            "VmSize_kB": 713004
+          },
+          {
+            "row": 7000,
+            "VmRSS_kB": 284068,
+            "VmHWM_kB": 284068,
+            "VmSize_kB": 719148
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 290240,
+            "VmHWM_kB": 290240,
+            "VmSize_kB": 724664
+          },
+          {
+            "row": 9000,
+            "VmRSS_kB": 296924,
+            "VmHWM_kB": 296924,
+            "VmSize_kB": 731972
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 302512,
+            "VmHWM_kB": 303028,
+            "VmSize_kB": 737156
+          },
+          {
+            "row": 11000,
+            "VmRSS_kB": 310424,
+            "VmHWM_kB": 310424,
+            "VmSize_kB": 745448
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 317344,
+            "VmHWM_kB": 317344,
+            "VmSize_kB": 752716
+          },
+          {
+            "row": 13000,
+            "VmRSS_kB": 324088,
+            "VmHWM_kB": 324088,
+            "VmSize_kB": 758892
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 329940,
+            "VmHWM_kB": 330308,
+            "VmSize_kB": 765176
+          },
+          {
+            "row": 15000,
+            "VmRSS_kB": 337588,
+            "VmHWM_kB": 337588,
+            "VmSize_kB": 772336
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 344568,
+            "VmHWM_kB": 344568,
+            "VmSize_kB": 779628
+          },
+          {
+            "row": 17000,
+            "VmRSS_kB": 350576,
+            "VmHWM_kB": 351024,
+            "VmSize_kB": 785848
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 358332,
+            "VmHWM_kB": 358332,
+            "VmSize_kB": 793128
+          },
+          {
+            "row": 18001,
+            "VmRSS_kB": 358332,
+            "VmHWM_kB": 358332,
+            "VmSize_kB": 793128
+          }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "variant": "stage2",
+        "scale_rows": 2000,
+        "total_records": 2001,
+        "wall_sec": 8.67,
+        "rows_per_sec": 230.79,
+        "rss_at_1k_kB": 232500,
+        "rss_end_kB": 233260,
+        "hwm_end_kB": 233260,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 3,
+          "bytes_per_row": 777.8505,
+          "kib_per_1k_rows": 759.6196
+        },
+        "envelope": {
+          "tag_count": 16,
+          "max_utf8_bytes": 32,
+          "u_max": 64,
+          "l_max": 64,
+          "tag_envelope": "within"
+        },
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 227508,
+            "VmHWM_kB": 227508,
+            "VmSize_kB": 668864
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 232500,
+            "VmHWM_kB": 232500,
+            "VmSize_kB": 673740
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 233260,
+            "VmHWM_kB": 233260,
+            "VmSize_kB": 674564
+          },
+          {
+            "row": 2001,
+            "VmRSS_kB": 233260,
+            "VmHWM_kB": 233260,
+            "VmSize_kB": 674564
+          }
+        ]
+      },
+      {
+        "variant": "stage2",
+        "scale_rows": 6000,
+        "total_records": 6001,
+        "wall_sec": 26.5746,
+        "rows_per_sec": 225.82,
+        "rss_at_1k_kB": 233508,
+        "rss_end_kB": 234848,
+        "hwm_end_kB": 234848,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 7,
+          "bytes_per_row": 219.7229,
+          "kib_per_1k_rows": 214.5732
+        },
+        "envelope": {
+          "tag_count": 16,
+          "max_utf8_bytes": 32,
+          "u_max": 64,
+          "l_max": 64,
+          "tag_envelope": "within"
+        },
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 229020,
+            "VmHWM_kB": 229020,
+            "VmSize_kB": 670932
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 233508,
+            "VmHWM_kB": 233508,
+            "VmSize_kB": 674396
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 234308,
+            "VmHWM_kB": 234308,
+            "VmSize_kB": 675252
+          },
+          {
+            "row": 3000,
+            "VmRSS_kB": 234692,
+            "VmHWM_kB": 234692,
+            "VmSize_kB": 675396
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 234780,
+            "VmHWM_kB": 234780,
+            "VmSize_kB": 675396
+          },
+          {
+            "row": 5000,
+            "VmRSS_kB": 234804,
+            "VmHWM_kB": 234804,
+            "VmSize_kB": 675396
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 234848,
+            "VmHWM_kB": 234848,
+            "VmSize_kB": 675548
+          },
+          {
+            "row": 6001,
+            "VmRSS_kB": 234848,
+            "VmHWM_kB": 234848,
+            "VmSize_kB": 675548
+          }
+        ]
+      },
+      {
+        "variant": "stage2",
+        "scale_rows": 18000,
+        "total_records": 18001,
+        "wall_sec": 85.689,
+        "rows_per_sec": 210.07,
+        "rss_at_1k_kB": 238456,
+        "rss_end_kB": 241096,
+        "hwm_end_kB": 241096,
+        "slope_from_1k": {
+          "min_row": 1000,
+          "points": 19,
+          "bytes_per_row": 121.9418,
+          "kib_per_1k_rows": 119.0838
+        },
+        "envelope": {
+          "tag_count": 16,
+          "max_utf8_bytes": 32,
+          "u_max": 64,
+          "l_max": 64,
+          "tag_envelope": "within"
+        },
+        "samples": [
+          {
+            "row": 0,
+            "VmRSS_kB": 235544,
+            "VmHWM_kB": 235544,
+            "VmSize_kB": 675308
+          },
+          {
+            "row": 1000,
+            "VmRSS_kB": 238456,
+            "VmHWM_kB": 238456,
+            "VmSize_kB": 676824
+          },
+          {
+            "row": 2000,
+            "VmRSS_kB": 239184,
+            "VmHWM_kB": 239184,
+            "VmSize_kB": 677672
+          },
+          {
+            "row": 3000,
+            "VmRSS_kB": 239632,
+            "VmHWM_kB": 239632,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 4000,
+            "VmRSS_kB": 239652,
+            "VmHWM_kB": 239652,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 5000,
+            "VmRSS_kB": 239664,
+            "VmHWM_kB": 239664,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 6000,
+            "VmRSS_kB": 239676,
+            "VmHWM_kB": 239676,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 7000,
+            "VmRSS_kB": 239788,
+            "VmHWM_kB": 239788,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 8000,
+            "VmRSS_kB": 239904,
+            "VmHWM_kB": 239904,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 9000,
+            "VmRSS_kB": 239924,
+            "VmHWM_kB": 239924,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 10000,
+            "VmRSS_kB": 239928,
+            "VmHWM_kB": 239928,
+            "VmSize_kB": 678056
+          },
+          {
+            "row": 11000,
+            "VmRSS_kB": 240256,
+            "VmHWM_kB": 240256,
+            "VmSize_kB": 678628
+          },
+          {
+            "row": 12000,
+            "VmRSS_kB": 240292,
+            "VmHWM_kB": 240292,
+            "VmSize_kB": 678628
+          },
+          {
+            "row": 13000,
+            "VmRSS_kB": 240440,
+            "VmHWM_kB": 240440,
+            "VmSize_kB": 678628
+          },
+          {
+            "row": 14000,
+            "VmRSS_kB": 240476,
+            "VmHWM_kB": 240476,
+            "VmSize_kB": 678764
+          },
+          {
+            "row": 15000,
+            "VmRSS_kB": 240512,
+            "VmHWM_kB": 240512,
+            "VmSize_kB": 678764
+          },
+          {
+            "row": 16000,
+            "VmRSS_kB": 240848,
+            "VmHWM_kB": 240848,
+            "VmSize_kB": 679112
+          },
+          {
+            "row": 17000,
+            "VmRSS_kB": 241076,
+            "VmHWM_kB": 241076,
+            "VmSize_kB": 679380
+          },
+          {
+            "row": 18000,
+            "VmRSS_kB": 241096,
+            "VmHWM_kB": 241096,
+            "VmSize_kB": 679380
+          },
+          {
+            "row": 18001,
+            "VmRSS_kB": 241096,
+            "VmHWM_kB": 241096,
+            "VmSize_kB": 679380
+          }
+        ]
+      }
+    ]
+  },
+  "i19_tag_envelope_cases": {
+    "within_u64_l64": {
+      "u_max_env": "64",
+      "l_max_env": "64",
+      "eval_rows": 256,
+      "canonical_records": 257,
+      "exact_tags_preserved_no_drop_no_rename": true,
+      "blocks_envelope": {
+        "tag_count": 64,
+        "max_utf8_bytes": 64,
+        "u_max": 64,
+        "l_max": 64,
+        "tag_envelope": "within"
+      },
+      "meta_input_envelope": null,
+      "phase2_state_memory_bytes": 125876,
+      "phase2_unseen_tag_counts_keys": 62,
+      "phase2_hold_rows": 248,
+      "pass": true
+    },
+    "outside_u65": {
+      "u_max_env": "64",
+      "l_max_env": "64",
+      "eval_rows": 260,
+      "canonical_records": 261,
+      "exact_tags_preserved_no_drop_no_rename": true,
+      "blocks_envelope": {
+        "tag_count": 65,
+        "max_utf8_bytes": 16,
+        "u_max": 64,
+        "l_max": 64,
+        "tag_envelope": "outside"
+      },
+      "meta_input_envelope": null,
+      "phase2_state_memory_bytes": 126964,
+      "phase2_unseen_tag_counts_keys": 63,
+      "phase2_hold_rows": 252,
+      "pass": true
+    },
+    "outside_l65": {
+      "u_max_env": "64",
+      "l_max_env": "64",
+      "eval_rows": 128,
+      "canonical_records": 129,
+      "exact_tags_preserved_no_drop_no_rename": true,
+      "blocks_envelope": {
+        "tag_count": 4,
+        "max_utf8_bytes": 65,
+        "u_max": 64,
+        "l_max": 64,
+        "tag_envelope": "outside"
+      },
+      "meta_input_envelope": null,
+      "phase2_state_memory_bytes": 126270,
+      "phase2_unseen_tag_counts_keys": 2,
+      "phase2_hold_rows": 64,
+      "pass": true
+    },
+    "outside_novel_1500_tags": {
+      "u_max_env": "64",
+      "l_max_env": "64",
+      "eval_rows": 1502,
+      "canonical_records": 1503,
+      "exact_tags_preserved_no_drop_no_rename": true,
+      "blocks_envelope": {
+        "tag_count": 1502,
+        "max_utf8_bytes": 22,
+        "u_max": 64,
+        "l_max": 64,
+        "tag_envelope": "outside"
+      },
+      "meta_input_envelope": null,
+      "phase2_state_memory_bytes": 125876,
+      "phase2_unseen_tag_counts_keys": 1500,
+      "phase2_hold_rows": 1500,
+      "pass": true
+    },
+    "unspecified_envelope": {
+      "u_max_env": "0",
+      "l_max_env": "0",
+      "eval_rows": 128,
+      "canonical_records": 129,
+      "exact_tags_preserved_no_drop_no_rename": true,
+      "blocks_envelope": {
+        "tag_count": 8,
+        "max_utf8_bytes": 12,
+        "u_max": 0,
+        "l_max": 0,
+        "tag_envelope": "unspecified"
+      },
+      "meta_input_envelope": null,
+      "phase2_state_memory_bytes": 126480,
+      "phase2_unseen_tag_counts_keys": 6,
+      "phase2_hold_rows": 96,
+      "pass": true
+    }
+  },
+  "deferred_stage_notes": {
+    "manual_checkpoint_timeline_jsonl": "Manual checkpoint timeline.jsonl remains full-history in Stage 2 (~57.5 MB at row 17,166); bounded/streaming manual checkpoint format is scheduled for Stage 4.",
+    "sqlite_derived_index_footprint": "Derived SQLite index (offsets/events/clocks) uses bounded page cache (-4096 KiB, temp_store=FILE, mmap_size=0) in RAM while on-disk size scales O(N) with committed rows (~5.3 MB at 34,334 rows).",
+    "legacy_ws_cold_resync_slice_reads": "Legacy /ws full-history resync calls Log.__getitem__(slice), issuing 1-row History.read() calls outside the 32-batch cache; Stage 3 /ws/v2 bounded tail sync replaces full-history browser bootstrap."
+  }
+}
