@@ -65,6 +65,7 @@ from .persistence import (
     PersistenceAbortedError,
     PersistenceIndeterminateError,
     RevisionStateError,
+    StorageLease,
     create_temp_file_durable,
     ensure_durable_dir,
     fsync_dir_strict,
@@ -231,7 +232,7 @@ class RevisionCounter:
       mutating operations are refused with :class:`RevisionStateError`.
     """
 
-    def __init__(self, storage: Path) -> None:
+    def __init__(self, storage: Path, *, lease: StorageLease | None = None) -> None:
         self.storage = storage
         self.path = storage / "state" / "revision.json"
         self.marker_path = storage / "state" / ".revision-initialized"
@@ -244,7 +245,7 @@ class RevisionCounter:
         self._floor_issued = -1
         self._recorded_max: int | None = None
         self._status = "FRESH"
-        self.admission = Admission()
+        self.admission = Admission(self._verify_reader, lease)
         self._refresh_from_disk()
 
     @property
@@ -256,11 +257,19 @@ class RevisionCounter:
         if exc is not None:
             self.admission.stop(exc)
 
-    def _refresh_from_disk(self) -> None:
+    def _verify_reader(self) -> None:
+        # The sole issuer already checked historical manifests at startup and issuance.
+        # Recheck the live file against that floor without a per-read history scan.
+        self._refresh_from_disk(live_read=True)
+
+    def _refresh_from_disk(self, *, live_read: bool = False) -> None:
         if self._error is not None:
             return
-        recorded = _recorded_max_rev(self.storage)
-        self._recorded_max = recorded if recorded >= 0 else None
+        if live_read:
+            recorded = self._recorded_max if self._recorded_max is not None else -1
+        else:
+            recorded = _recorded_max_rev(self.storage)
+            self._recorded_max = recorded if recorded >= 0 else None
         required_floor = max(recorded, self._floor_issued)
         pending = _bootstrap_is_pending(self.marker_path)
         if pending and (
@@ -323,6 +332,8 @@ class RevisionCounter:
                 )
                 self._status = self._error.status
                 return
+            if live_read:
+                return  # never publish a concurrently staged issuance from a reader
             self.value = last_rev
             self._floor_issued = max(self._floor_issued, last_rev)
             self._provisional = -1

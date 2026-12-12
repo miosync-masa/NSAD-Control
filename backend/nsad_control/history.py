@@ -82,9 +82,37 @@ class DiskMap(Mapping):
 class Admission:
     """One stop latch across revision issuance and all live generations of a runner."""
 
-    def __init__(self):
+    def __init__(self, verify_revision=None, lease=None):
         self.lock = threading.RLock()
         self.error = None
+        self.verify_revision = verify_revision
+        self.lease = lease
+
+    def check_owner(self):
+        # Existing pins can outlive a write failure, but never a displaced root.
+        with self.lock:
+            if self.error and self.error.status == "OWNERSHIP_LOST":
+                raise StorageOwnershipError(self.error.status, self.error.reason)
+            if self.lease is not None and self.lease.persistence_healthy:
+                try:
+                    self.lease.verify_still_valid()
+                except StorageOwnershipError as exc:
+                    self.stop(exc, replace=True)
+                    raise
+
+    def require_read(self):
+        """Check live evidence at each new admission, independently of status polling."""
+        with self.lock:
+            self.require_open()
+            self.check_owner()
+            if self.lease is not None and not self.lease.persistence_healthy:
+                self.stop(PersistenceIndeterminateError(self.lease.reason or "persistence indeterminate"))
+                self.require_open()
+            if self.verify_revision is not None:
+                self.verify_revision()
+                # A rename during the revision read takes priority over a missing file.
+                self.check_owner()
+                self.require_open()
 
     def stop(self, exc, *, replace=False):
         with self.lock:
@@ -115,6 +143,7 @@ class Projection:
 
     def check_pin(self):
         with self.lock:
+            self.admission.check_owner()
             if self.damage is not None:
                 raise RevisionStateError("STORAGE_IO_ERROR", self.damage)
 
@@ -124,7 +153,7 @@ class Projection:
             if pinned:
                 self.check_pin()
             else:
-                self.admission.require_open()
+                self.admission.require_read()
             try:
                 yield
             except (sqlite3.Error, TypeError, ValueError, OverflowError) as exc:
@@ -337,9 +366,12 @@ class Log(Sequence):
         return self.history.index.count[self.kind] + len(self.pending)
 
     def __getitem__(self, i):
-        self.history.admission.require_open()
+        self.history.admission.require_read()
         if isinstance(i, slice):
-            return [self[n] for n in range(*i.indices(len(self)))]
+            return [self._item(n) for n in range(*i.indices(len(self)))]
+        return self._item(i)
+
+    def _item(self, i):
         if i < 0:
             i += len(self)
         if not 0 <= i < len(self):
@@ -347,7 +379,7 @@ class Log(Sequence):
         committed = self.history.index.count[self.kind]
         if i >= committed:
             return self.pending[i - committed]
-        return self.history.read(self.kind, i)
+        return next(self.history._iterate(self.kind, i, i + 1, recent=True))
 
     def __iter__(self):
         return iter(self.snapshot()) if not self.pending else super().__iter__()
@@ -355,9 +387,9 @@ class Log(Sequence):
     def snapshot(self, start=0, end=None):
         # Admission and capture of the high-water mark have one linearization point.
         with self.history.index.lock:
-            self.history.admission.require_open()
+            self.history.admission.require_read()
             stop = self.history.frontier["head" if self.kind == "records" else "controls"]
-            return self.history.iterate(self.kind, start, min(stop, end) if end is not None else stop)
+            return self.history._iterate(self.kind, start, min(stop, end) if end is not None else stop, False)
 
 
 class History:
@@ -405,7 +437,10 @@ class History:
 
     @contextmanager
     def directory(self, create=False):
-        fd = os.open(self.root, FLAGS)
+        try:
+            fd = os.open(self.root, FLAGS)
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            raise StorageOwnershipError("OWNERSHIP_LOST", "history root lost") from exc
         try:
             ids = [identity(fd)]
             for part in self.parts:
@@ -606,7 +641,7 @@ class History:
         return next(self.iterate(kind, i, i + 1, recent=True))
 
     def iterate(self, kind, start, end, *, recent=False):
-        self.admission.require_open()
+        self.admission.require_read()
         return self._iterate(kind, start, end, recent)
 
     def _iterate(self, kind, start, end, recent):
@@ -652,7 +687,11 @@ class History:
                     raise ValueError("index mismatch")
                 self.index.projection.check_pin()
                 yield entry
+        except StorageOwnershipError as exc:
+            self.admission.stop(exc, replace=True)
+            raise
         except (sqlite3.Error, OSError, ValueError, KeyError, IndexError, TypeError, RevisionStateError) as exc:
+            self.admission.check_owner()
             fault = RevisionStateError("STORAGE_IO_ERROR", f"history read refused: {exc}")
             self.index.projection.invalidate(fault)
             raise fault from exc

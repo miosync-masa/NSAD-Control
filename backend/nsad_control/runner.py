@@ -85,7 +85,7 @@ class Runner:
                 startup_sync_failed = True
         else:
             storage = self.storage = Path(self.lease.canonical_path)
-            self.revisions = RevisionCounter(storage)
+            self.revisions = RevisionCounter(storage, lease=self.lease)
             if self.revisions.healthy:
                 try:
                     with write_scope(storage, lease=self.lease):
@@ -191,9 +191,7 @@ class Runner:
     def require_history(self) -> None:
         """Same admission latch for live replay readers as for direct Log pins."""
         if self.session and self.session.history:
-            self._sync_lease_health()
-            self.revisions.admission.require_open()
-            self.session.history.admission.require_open()
+            self.session.history.admission.require_read()
 
     def require_writable(self) -> None:
         """Verify active directory-inode lease, persistence health, and revision trust."""
@@ -213,7 +211,7 @@ class Runner:
             raise
 
     def _sync_lease_health(self) -> None:
-        if self.lease.owned and self.lease.persistence_healthy and not self.lock.locked():
+        if self.lease.owned and self.lease.persistence_healthy:
             try:
                 self.lease.verify_still_valid(self.storage)
             except StorageOwnershipError as exc:
