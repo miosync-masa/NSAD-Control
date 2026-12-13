@@ -1,0 +1,159 @@
+{
+  "area": "STATIC-AND-TESTS-CLOSURE",
+  "elapsed_sec": 471.01,
+  "all_passed": true,
+  "checks": {
+    "git_lineage_verified": true,
+    "frozen_boundaries_zero_diff": true,
+    "wheel_provenance_84_files_verified": true,
+    "pr26_probe_hashes_unmodified": true,
+    "no_research_runtime_imports": true,
+    "backend_pytest_passed": true,
+    "backend_ruff_clean": true,
+    "frontend_vitest_passed": true,
+    "frontend_build_passed": true
+  },
+  "environment": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "kernel": "6.18.65",
+    "python": "3.13.18",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "cpu_count": 2,
+    "standard_route_executed": true,
+    "eligible_for_real_optimized": false,
+    "standard_provenance_status": "VERIFIED",
+    "optimized_probe_execution_info": {
+      "path": "Standard",
+      "reason": "unverified environment",
+      "environment": {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+        "libraries": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "numba": "0.68.1",
+          "llvmlite": "0.50.0"
+        },
+        "pools": [
+          {
+            "internal_api": "openblas",
+            "version": "0.3.31.dev",
+            "num_threads": 1,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openblas",
+            "version": "0.3.34.237.2",
+            "num_threads": 1,
+            "architecture": "Haswell",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openmp",
+            "version": null,
+            "num_threads": 1,
+            "architecture": null,
+            "threading_layer": null
+          }
+        ],
+        "array_api_dispatch": false
+      }
+    }
+  },
+  "git_audit_boundary": {
+    "baseline_main": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
+    "prior_audited_head": "8f5822ce6df86767fb192b0f2ef6ec7a537f85aa",
+    "target_head": "aa53c505c4c86dbde49af10c3750b16989845c45",
+    "commits_in_range": [
+      "aa53c505c4c86dbde49af10c3750b16989845c45",
+      "480f8e95d52807d3429f6c1a16419b954e98f3b5",
+      "8f5822ce6df86767fb192b0f2ef6ec7a537f85aa",
+      "2d66884c4949acb1b2038fead6cf11ffecaf8925",
+      "b5a3cc2021a3b11046ddbff7f6ed19bf5105cc61",
+      "46b4a52660fa02f129aa6f3ee06e1ad193b19d96",
+      "d5dc4311a5ff38fd86222bde06b8c13db474a126",
+      "aa3534ba3d6bc032e91fef557dcb300803b63a47"
+    ],
+    "has_product_commit_b5a3cc2": true,
+    "has_closure_commit_480f8e9": true,
+    "changed_files_vs_prior_head": [
+      "backend/nsad_control/history.py",
+      "backend/nsad_control/session.py",
+      "backend/tests/test_stage2_closure.py",
+      "docs/qa/control-p3-1/stage2-closure.json",
+      "docs/qa/control-p3-1/stage2-closure.md"
+    ],
+    "frozen_diffs_vs_baseline": {
+      "vendor": [],
+      "deploy": [],
+      "backend/nsad_control/provenance.py": [],
+      "backend/nsad_control/scenarios.py": [],
+      "backend/nsad_control/preprocess.py": [],
+      "docs/qa/independent-control-p1-1": [],
+      "docs/qa/independent-control-p2": [],
+      "audit/control-p1-1": [],
+      "audit/control-p2": []
+    },
+    "working_tree_product_modifications": []
+  },
+  "wheel_provenance": {
+    "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "wheel_sha256_matches_pin": true,
+    "installed_wheel_files_verified": 84,
+    "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3"
+  },
+  "pr26_unmodified_probes": {
+    "all_matched": true,
+    "probes": {
+      "probe_a01_canonical_and_index.py": {
+        "expected_sha256": "39d7ff8ecd66db105b183785522bff80c407be6c4f6dfeeeb2ec3bffd1e2ee90",
+        "actual_sha256": "39d7ff8ecd66db105b183785522bff80c407be6c4f6dfeeeb2ec3bffd1e2ee90",
+        "matched": true
+      },
+      "probe_a02_durability_and_ownership.py": {
+        "expected_sha256": "7a832244cacdf824cfc202d83c13d6effd78ead31ae30ba2c2b1a1366a56a2ce",
+        "actual_sha256": "7a832244cacdf824cfc202d83c13d6effd78ead31ae30ba2c2b1a1366a56a2ce",
+        "matched": true
+      },
+      "probe_a03_generations_and_transitions.py": {
+        "expected_sha256": "3235b9a1cbcd99d559264195e178d3c1dd86448857f4d4d6139e228162474bec",
+        "actual_sha256": "3235b9a1cbcd99d559264195e178d3c1dd86448857f4d4d6139e228162474bec",
+        "matched": true
+      },
+      "probe_a04_wheel_equivalence.py": {
+        "expected_sha256": "09ee30ad62f7074a3528b1f443274ec253a9f20ecbc46ac714584ae2d8c7b379",
+        "actual_sha256": "09ee30ad62f7074a3528b1f443274ec253a9f20ecbc46ac714584ae2d8c7b379",
+        "matched": true
+      },
+      "probe_a05_memory_and_perf.py": {
+        "expected_sha256": "9cc9e04ccb12ed70bc74033f849219ed87a4b6e52d082294217fa170b1653036",
+        "actual_sha256": "9cc9e04ccb12ed70bc74033f849219ed87a4b6e52d082294217fa170b1653036",
+        "matched": true
+      },
+      "probe_a06_concurrency_and_leaks.py": {
+        "expected_sha256": "7c7f52e20d6ae1987dda9895e6f28aa17d24259dcce17f46d5c0189b38676b0e",
+        "actual_sha256": "7c7f52e20d6ae1987dda9895e6f28aa17d24259dcce17f46d5c0189b38676b0e",
+        "matched": true
+      }
+    }
+  },
+  "runtime_import_hygiene": {
+    "files_scanned": 17,
+    "forbidden_imports": [],
+    "clean": true
+  },
+  "test_suites": {
+    "backend_pytest_returncode": 0,
+    "backend_pytest_passed": 235,
+    "backend_pytest_failed": 0,
+    "backend_ruff_returncode": 0,
+    "frontend_vitest_returncode": 0,
+    "frontend_vitest_passed": 7,
+    "frontend_build_returncode": 0
+  }
+}

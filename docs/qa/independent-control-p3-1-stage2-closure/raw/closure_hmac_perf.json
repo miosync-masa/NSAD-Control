@@ -1,0 +1,268 @@
+{
+  "area": "CP3-S2-CLOSURE-F02-HMAC-PERF",
+  "elapsed_sec": 197.07,
+  "trials_per_variant": 3,
+  "all_passed": true,
+  "checks": {
+    "alternating_trials_completed": true,
+    "hmac_proof_column_verified_in_aa53c50": true,
+    "per_coord_storage_overhead_within_expected_sqlite_btree_envelope": true,
+    "single_query_p50_under_500us": true,
+    "auto_save_clock_reference_remains_o1_under_100us": true,
+    "manual_clock_state_scan_under_2000ms_at_34k_rows": true
+  },
+  "summary_medians": {
+    "total_clock_coordinates": 68385,
+    "clocks_only_db_bytes": {
+      "before_8f5822c": 3514368,
+      "after_aa53c50": 5828608,
+      "delta_bytes": 2314240,
+      "delta_bytes_per_coord": 33.841
+    },
+    "full_index_db_bytes": {
+      "before_8f5822c": 7335936,
+      "after_aa53c50": 9650176,
+      "delta_bytes": 2314240
+    },
+    "single_random_locate_p50_us": {
+      "before_8f5822c": 21.504,
+      "after_aa53c50": 19.184
+    },
+    "single_random_locate_p99_us": {
+      "before_8f5822c": 65.053,
+      "after_aa53c50": 71.608
+    },
+    "single_sequential_locate_p50_us": {
+      "before_8f5822c": 20.507,
+      "after_aa53c50": 17.468
+    },
+    "index_add_34334_records_ms": {
+      "before_8f5822c": 1182.997,
+      "after_aa53c50": 1926.338
+    },
+    "clock_state_68385_coords_ms": {
+      "before_8f5822c": 216.316,
+      "after_aa53c50": 358.648
+    },
+    "index_reference_auto_o1_us": {
+      "before_8f5822c": 1.935,
+      "after_aa53c50": 1.902
+    },
+    "real_m384_4096_rows_advance_rows_per_sec": {
+      "before_8f5822c": 181.39,
+      "after_aa53c50": 179.54
+    },
+    "real_m384_4096_rows_auto_save_ms": {
+      "before_8f5822c": 225.528,
+      "after_aa53c50": 216.88
+    },
+    "real_m384_4096_rows_manual_save_ms": {
+      "before_8f5822c": 1082.308,
+      "after_aa53c50": 1092.284
+    }
+  },
+  "trials": {
+    "before_8f5822c": [
+      {
+        "trial": 0,
+        "label": "before_8f5822c",
+        "has_hmac_proof_column": false,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 7335936,
+        "clocks_only_db_bytes": 3514368,
+        "clocks_only_bytes_per_coord": 51.391,
+        "index_add_34334_records_ms": 1187.94,
+        "index_add_us_per_coord": 17.371,
+        "random_locate_us": {
+          "mean": 23.697,
+          "p50": 21.717,
+          "p95": 29.014,
+          "p99": 65.736
+        },
+        "sequential_locate_us": {
+          "mean": 22.313,
+          "p50": 20.518,
+          "p95": 26.583,
+          "p99": 60.419
+        },
+        "clock_state_68385_coords_median_ms": 216.316,
+        "index_reference_auto_o1_us": 1.948,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.6497,
+          "advance_rows_per_sec": 180.84,
+          "auto_save_ms": 225.528,
+          "manual_save_ms": 1078.528
+        }
+      },
+      {
+        "trial": 1,
+        "label": "before_8f5822c",
+        "has_hmac_proof_column": false,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 7335936,
+        "clocks_only_db_bytes": 3514368,
+        "clocks_only_bytes_per_coord": 51.391,
+        "index_add_34334_records_ms": 1182.997,
+        "index_add_us_per_coord": 17.299,
+        "random_locate_us": {
+          "mean": 23.166,
+          "p50": 21.417,
+          "p95": 28.066,
+          "p99": 63.957
+        },
+        "sequential_locate_us": {
+          "mean": 23.627,
+          "p50": 20.429,
+          "p95": 26.837,
+          "p99": 70.163
+        },
+        "clock_state_68385_coords_median_ms": 220.373,
+        "index_reference_auto_o1_us": 1.864,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.5815,
+          "advance_rows_per_sec": 181.39,
+          "auto_save_ms": 219.928,
+          "manual_save_ms": 1082.308
+        }
+      },
+      {
+        "trial": 2,
+        "label": "before_8f5822c",
+        "has_hmac_proof_column": false,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 7335936,
+        "clocks_only_db_bytes": 3514368,
+        "clocks_only_bytes_per_coord": 51.391,
+        "index_add_34334_records_ms": 1169.043,
+        "index_add_us_per_coord": 17.095,
+        "random_locate_us": {
+          "mean": 23.324,
+          "p50": 21.504,
+          "p95": 28.408,
+          "p99": 65.053
+        },
+        "sequential_locate_us": {
+          "mean": 22.599,
+          "p50": 20.507,
+          "p95": 26.835,
+          "p99": 63.431
+        },
+        "clock_state_68385_coords_median_ms": 213.499,
+        "index_reference_auto_o1_us": 1.935,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.4329,
+          "advance_rows_per_sec": 182.59,
+          "auto_save_ms": 229.85,
+          "manual_save_ms": 1088.408
+        }
+      }
+    ],
+    "after_aa53c50": [
+      {
+        "trial": 0,
+        "label": "after_aa53c50",
+        "has_hmac_proof_column": true,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 9650176,
+        "clocks_only_db_bytes": 5828608,
+        "clocks_only_bytes_per_coord": 85.232,
+        "index_add_34334_records_ms": 1939.894,
+        "index_add_us_per_coord": 28.367,
+        "random_locate_us": {
+          "mean": 22.307,
+          "p50": 19.184,
+          "p95": 30.807,
+          "p99": 75.037
+        },
+        "sequential_locate_us": {
+          "mean": 19.062,
+          "p50": 17.269,
+          "p95": 25.12,
+          "p99": 59.488
+        },
+        "clock_state_68385_coords_median_ms": 352.28,
+        "index_reference_auto_o1_us": 1.822,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.6754,
+          "advance_rows_per_sec": 180.64,
+          "auto_save_ms": 216.88,
+          "manual_save_ms": 1088.533
+        }
+      },
+      {
+        "trial": 1,
+        "label": "after_aa53c50",
+        "has_hmac_proof_column": true,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 9650176,
+        "clocks_only_db_bytes": 5828608,
+        "clocks_only_bytes_per_coord": 85.232,
+        "index_add_34334_records_ms": 1926.338,
+        "index_add_us_per_coord": 28.169,
+        "random_locate_us": {
+          "mean": 22.09,
+          "p50": 19.153,
+          "p95": 29.684,
+          "p99": 71.608
+        },
+        "sequential_locate_us": {
+          "mean": 19.205,
+          "p50": 17.493,
+          "p95": 26.565,
+          "p99": 58.539
+        },
+        "clock_state_68385_coords_median_ms": 358.648,
+        "index_reference_auto_o1_us": 1.915,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.9805,
+          "advance_rows_per_sec": 178.24,
+          "auto_save_ms": 215.284,
+          "manual_save_ms": 1092.284
+        }
+      },
+      {
+        "trial": 2,
+        "label": "after_aa53c50",
+        "has_hmac_proof_column": true,
+        "total_clock_coordinates": 68385,
+        "core_valid_coordinates": 34296,
+        "phase2_valid_coordinates": 34089,
+        "full_index_db_bytes": 9650176,
+        "clocks_only_db_bytes": 5828608,
+        "clocks_only_bytes_per_coord": 85.232,
+        "index_add_34334_records_ms": 1919.781,
+        "index_add_us_per_coord": 28.073,
+        "random_locate_us": {
+          "mean": 22.04,
+          "p50": 19.21,
+          "p95": 30.504,
+          "p99": 70.641
+        },
+        "sequential_locate_us": {
+          "mean": 19.279,
+          "p50": 17.468,
+          "p95": 25.667,
+          "p99": 59.569
+        },
+        "clock_state_68385_coords_median_ms": 360.094,
+        "index_reference_auto_o1_us": 1.902,
+        "real_m384_4096_rows": {
+          "advance_sec": 22.8137,
+          "advance_rows_per_sec": 179.54,
+          "auto_save_ms": 225.675,
+          "manual_save_ms": 1107.007
+        }
+      }
+    ]
+  }
+}
