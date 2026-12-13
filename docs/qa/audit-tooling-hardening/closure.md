@@ -51,3 +51,13 @@ AMD EPYC 9V74 の実 Optimized 選択時の修正前 129/130、修正後 134/134
 - [P2 への返信](https://github.com/miosync-masa/NSAD-Control/pull/25#discussion_r4903834323) に修正と[入れ子の型検証](../independent-control-p25/raw/nested_types.json)を記録した。型違反は終了 2、同型の値不一致は終了 1、無変更の対照は終了 0。
 
 両スレッドは返信後に解決し、GitHub で解決済みを確認した。[監査時の記録](../independent-control-p25/raw/review_threads.json) は当時の未解決状態を保持する。
+
+## 静的検査の比較基準
+
+Ruff 0.17.6 の `ruff check . --output-format=concise` を各ツリーのルートで実行した。
+基準 main は 157 件、#25 監査対象 HEAD は 86 件、#25 統合後と #31 統合後はともに 164 件。
+統合後の指摘集合は基準 main と #25 HEAD の指摘集合の和集合に完全一致し、統合作業に起因する追加は 0 件だった。
+一方、**基準 main 単独との比較では 7 件増加しており、この比較での非増加は未達**。
+内訳は #25 の集計・診断・試験コードにある EXE001 が 3 件、RUF100 が 3 件、SIM102 が 1 件。
+独立監査が比較した F04・F05 修正対象 4 ファイルの 6 件は維持され、backend での CI 用 Ruff は 0 件。
+本閉鎖では承認された実装と監査証拠を変更しない。
