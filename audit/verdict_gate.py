@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
-"""Shared independent audit gate evaluator and verdict derivation engine.
+"""Shared independent audit gate evaluator and recursive strict verdict engine.
 
 Contract:
 - Never hardcodes an overall ``GO`` verdict or ``0`` exit code.
-- Evaluates every mandatory audit check against typed raw JSON evidence.
+- Evaluates every mandatory audit check against recursively type-checked raw JSON evidence.
+- Enforces strict recursive container & scalar validation (no Python coercive equality):
+    * ``bool`` vs ``int`` confusion (e.g. ``1`` for ``true``) -> ``EvidenceSchemaError``
+    * ``int`` vs ``float`` confusion (e.g. ``1.0`` for ``1`` or ``2275`` for ``2275.0``) -> ``EvidenceSchemaError``
+    * non-finite JSON constants (``NaN``, ``Infinity``, ``-Infinity``) -> ``EvidenceSchemaError``
+    * missing required keys or unexpected extra keys in objects -> ``EvidenceSchemaError``
+    * invalid array elements or nested malformed types -> ``EvidenceSchemaError``
+- Separates CPU eligibility, execution-route selection (``execution_info``), developer
+  reference records, and actual completed independent audit execution.
 - Distinguishes:
-    * ``PASS``: mandatory check verified against typed raw evidence.
+    * ``PASS``: mandatory check verified against recursively typed raw evidence.
     * ``FAIL``: mandatory assertion failed, cross-evidence contradiction found,
       or ``critical``/``major`` finding recorded -> overall ``NO-GO`` (exit 1).
-    * ``INDETERMINATE``: missing raw file, malformed JSON, missing field,
-      invalid value type (e.g. ``bool`` vs ``int``), or required item unexecuted
+    * ``INDETERMINATE``: missing raw file, malformed JSON, missing/extra key,
+      invalid value or nested element type, or required item unexecuted
       -> overall ``INDETERMINATE`` (exit 2 unless another check is ``FAIL``).
     * ``UNEXECUTED``: item belonging to the broader route/environment matrix
-      that was not executed in this audit run; excluded from ``approved_scope``
-      (and causes ``INDETERMINATE`` if promoted to required via CLI flags).
+      that was not independently executed in full; excluded from ``approved_scope``
+      and ``approved_routes`` (and causes ``INDETERMINATE`` when required via CLI).
     * ``OUT_OF_SCOPE``: item explicitly outside the phase/PR specification,
       kept separate from ``UNEXECUTED`` items.
 """
@@ -25,7 +33,7 @@ import hashlib
 import importlib.metadata
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -55,28 +63,142 @@ def is_strict_int(value: Any) -> bool:
     return type(value) is int
 
 
-def is_strict_number(value: Any) -> bool:
-    return type(value) in (int, float) and math.isfinite(float(value))
+def is_strict_float(value: Any) -> bool:
+    return type(value) is float and math.isfinite(value)
+
+
+def is_strict_str(value: Any) -> bool:
+    return type(value) is str
 
 
 def sha256_path(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def require_dict(value: Any, label: str, *, non_empty: bool = False) -> dict[str, Any]:
-    if not isinstance(value, dict):
+def _reject_nonfinite_json_constant(token: str) -> Any:
+    raise EvidenceSchemaError(f"non-finite JSON constant {token!r} is forbidden")
+
+
+def validate_well_formed_json_tree(value: Any, label: str) -> None:
+    """Recursively verify that a parsed JSON tree has only strict finite JSON types."""
+    val_type = type(value)
+    if value is None or val_type in (bool, int, str):
+        return
+    if val_type is float:
+        if not math.isfinite(value):
+            raise EvidenceSchemaError(f"{label}: expected finite float, got {value!r}")
+        return
+    if val_type is list:
+        for idx, item in enumerate(value):
+            validate_well_formed_json_tree(item, f"{label}[{idx}]")
+        return
+    if val_type is dict:
+        for key, sub in value.items():
+            if type(key) is not str or not key:
+                raise EvidenceSchemaError(f"{label}: expected non-empty str object key, got {key!r}")
+            validate_well_formed_json_tree(sub, f"{label}.{key}")
+        return
+    raise EvidenceSchemaError(f"{label}: unsupported value type {val_type.__name__}")
+
+
+def load_strict_json_object(raw_text: str, label: str) -> dict[str, Any]:
+    """Parse JSON text strictly (forbidding NaN/Infinity) and require a top-level object."""
+    try:
+        parsed = json.loads(raw_text, parse_constant=_reject_nonfinite_json_constant)
+    except json.JSONDecodeError as exc:
+        raise EvidenceSchemaError(
+            f"{label}: malformed JSON at line {exc.lineno} col {exc.colno} ({exc.msg})"
+        ) from exc
+    if type(parsed) is not dict:
+        raise EvidenceSchemaError(f"{label}: top-level JSON value must be an object, got {type(parsed).__name__}")
+    validate_well_formed_json_tree(parsed, label)
+    return parsed
+
+
+def require_dict(
+    value: Any,
+    label: str,
+    *,
+    non_empty: bool = False,
+    required_keys: Iterable[str] | None = None,
+    optional_keys: Iterable[str] | None = None,
+) -> dict[str, Any]:
+    if type(value) is not dict:
         raise EvidenceSchemaError(f"{label}: expected JSON object (dict), got {type(value).__name__}")
+    for key in value:
+        if type(key) is not str or not key:
+            raise EvidenceSchemaError(f"{label}: expected non-empty str key, got {key!r}")
     if non_empty and not value:
         raise EvidenceSchemaError(f"{label}: expected non-empty JSON object")
+    if required_keys is not None:
+        req = tuple(required_keys)
+        missing = [k for k in req if k not in value]
+        if missing:
+            raise EvidenceSchemaError(f"{label}: missing required keys {missing!r}")
+        allowed = set(req) | set(optional_keys or ())
+        extra = [k for k in value if k not in allowed]
+        if extra:
+            raise EvidenceSchemaError(f"{label}: unexpected extra keys {extra!r}")
+    elif optional_keys is not None:
+        allowed = set(optional_keys)
+        extra = [k for k in value if k not in allowed]
+        if extra:
+            raise EvidenceSchemaError(f"{label}: unexpected extra keys {extra!r}")
     return value
 
 
-def require_list(value: Any, label: str, *, non_empty: bool = False) -> list[Any]:
-    if not isinstance(value, list):
+def require_list(
+    value: Any,
+    label: str,
+    *,
+    non_empty: bool = False,
+    elem_validator: Callable[[Any, str], Any] | None = None,
+) -> list[Any]:
+    if type(value) is not list:
         raise EvidenceSchemaError(f"{label}: expected JSON array (list), got {type(value).__name__}")
     if non_empty and not value:
         raise EvidenceSchemaError(f"{label}: expected non-empty JSON array")
+    if elem_validator is not None:
+        for idx, item in enumerate(value):
+            elem_validator(item, f"{label}[{idx}]")
     return value
+
+
+def require_typed_map[T](
+    value: Any,
+    label: str,
+    value_validator: Callable[[Any, str], T],
+    *,
+    non_empty: bool = False,
+    exact_keys: Iterable[str] | None = None,
+    allowed_keys: Iterable[str] | None = None,
+) -> dict[str, T]:
+    obj = require_dict(
+        value,
+        label,
+        non_empty=non_empty,
+        required_keys=exact_keys,
+        optional_keys=allowed_keys if exact_keys is None else None,
+    )
+    out: dict[str, T] = {}
+    for key, sub in obj.items():
+        out[key] = value_validator(sub, f"{label}.{key}")
+    return out
+
+
+def require_typed_list[T](
+    value: Any,
+    label: str,
+    elem_validator: Callable[[Any, str], T],
+    *,
+    non_empty: bool = False,
+    expected_len: int | None = None,
+) -> list[T]:
+    arr = require_list(value, label, non_empty=non_empty)
+    out = [elem_validator(item, f"{label}[{idx}]") for idx, item in enumerate(arr)]
+    if expected_len is not None and len(out) != expected_len:
+        raise EvidenceFailureError(f"{label}: expected array length {expected_len}, got {len(out)}")
+    return out
 
 
 def require_bool(value: Any, label: str) -> bool:
@@ -93,18 +215,26 @@ def require_int(value: Any, label: str, *, min_value: int | None = None) -> int:
     return value
 
 
-def require_number(value: Any, label: str) -> float:
-    if not is_strict_number(value):
-        raise EvidenceSchemaError(f"{label}: expected finite number, got {type(value).__name__} ({value!r})")
-    return float(value)
+def require_float(value: Any, label: str, *, min_value: float | None = None) -> float:
+    if not is_strict_float(value):
+        raise EvidenceSchemaError(f"{label}: expected strict finite float, got {type(value).__name__} ({value!r})")
+    if min_value is not None and value < min_value:
+        raise EvidenceSchemaError(f"{label}: expected float >= {min_value}, got {value}")
+    return value
 
 
 def require_str(value: Any, label: str, *, non_empty: bool = True) -> str:
-    if not isinstance(value, str):
+    if not is_strict_str(value):
         raise EvidenceSchemaError(f"{label}: expected str, got {type(value).__name__}")
     if non_empty and not value.strip():
         raise EvidenceSchemaError(f"{label}: expected non-empty str")
     return value
+
+
+def require_optional_str(value: Any, label: str, *, non_empty: bool = True) -> str | None:
+    if value is None:
+        return None
+    return require_str(value, label, non_empty=non_empty)
 
 
 def get_path(obj: Any, keys: tuple[str, ...], root_label: str) -> Any:
@@ -120,17 +250,135 @@ def get_path(obj: Any, keys: tuple[str, ...], root_label: str) -> Any:
 
 
 def assert_true(cond: bool, message: str) -> None:
+    if not is_strict_bool(cond):
+        raise EvidenceSchemaError(f"assert_true predicate must be strict bool, got {type(cond).__name__} ({cond!r})")
     if not cond:
         raise EvidenceFailureError(message)
 
 
-def assert_equal(actual: Any, expected: Any, label: str) -> None:
-    if type(actual) is bool or type(expected) is bool:
-        if type(actual) is not type(expected) or actual != expected:
-            raise EvidenceFailureError(f"{label}: expected {expected!r}, got {actual!r}")
+def validate_strict_container_types(actual: Any, expected: Any, label: str) -> None:
+    """Recursively verify exact runtime types, dict key sets, and array element types."""
+    if type(actual) is not type(expected):
+        raise EvidenceSchemaError(
+            f"{label}: expected strict type {type(expected).__name__}, got {type(actual).__name__} ({actual!r})"
+        )
+    if type(expected) is float:
+        if not math.isfinite(actual) or not math.isfinite(expected):
+            raise EvidenceSchemaError(f"{label}: expected finite float, got {actual!r}")
+        return
+    if type(expected) is dict:
+        for key in actual:
+            if type(key) is not str or not key:
+                raise EvidenceSchemaError(f"{label}: expected non-empty str key, got {key!r}")
+        missing = [k for k in expected if k not in actual]
+        extra = [k for k in actual if k not in expected]
+        if missing or extra:
+            raise EvidenceSchemaError(
+                f"{label}: dictionary key mismatch (missing={missing!r}, unexpected={extra!r})"
+            )
+        for key, exp_val in expected.items():
+            validate_strict_container_types(actual[key], exp_val, f"{label}.{key}")
+        return
+    if type(expected) in (list, tuple):
+        if len(actual) == len(expected):
+            for idx, (act_el, exp_el) in enumerate(zip(actual, expected, strict=True)):
+                validate_strict_container_types(act_el, exp_el, f"{label}[{idx}]")
+            return
+        if expected:
+            elem_types = {type(x) for x in expected}
+            if len(elem_types) == 1:
+                exemplar = expected[0]
+                for idx, act_el in enumerate(actual):
+                    validate_strict_container_types(act_el, exemplar, f"{label}[{idx}]")
+            else:
+                for idx in range(min(len(actual), len(expected))):
+                    validate_strict_container_types(actual[idx], expected[idx], f"{label}[{idx}]")
+        return
+    if type(expected) in (set, frozenset):
+        if expected:
+            elem_types = {type(x) for x in expected}
+            if len(elem_types) == 1:
+                exp_t = next(iter(elem_types))
+                for act_el in actual:
+                    if type(act_el) is not exp_t:
+                        raise EvidenceSchemaError(
+                            f"{label}: expected set element of strict type {exp_t.__name__}, "
+                            f"got {type(act_el).__name__} ({act_el!r})"
+                        )
+
+
+def _assert_strict_values_equal(actual: Any, expected: Any, label: str) -> None:
+    if type(expected) is dict:
+        for key, exp_val in expected.items():
+            _assert_strict_values_equal(actual[key], exp_val, f"{label}.{key}")
+        return
+    if type(expected) in (list, tuple):
+        if len(actual) != len(expected):
+            raise EvidenceFailureError(
+                f"{label}: expected length {len(expected)} ({expected!r}), got length {len(actual)} ({actual!r})"
+            )
+        for idx, (act_el, exp_el) in enumerate(zip(actual, expected, strict=True)):
+            _assert_strict_values_equal(act_el, exp_el, f"{label}[{idx}]")
         return
     if actual != expected:
         raise EvidenceFailureError(f"{label}: expected {expected!r}, got {actual!r}")
+
+
+def assert_equal(actual: Any, expected: Any, label: str) -> None:
+    """Recursively enforce strict type/key/element identity before comparing values."""
+    validate_strict_container_types(actual, expected, label)
+    _assert_strict_values_equal(actual, expected, label)
+
+
+def validate_execution_info(value: Any, label: str) -> dict[str, Any]:
+    """Recursively validate an NSAD ``execution_info`` dictionary."""
+    info = require_dict(value, label, required_keys=("path", "reason", "environment"))
+    path = require_str(info["path"], f"{label}.path")
+    if path not in ("Standard", "Optimized"):
+        raise EvidenceSchemaError(f"{label}.path: expected 'Standard' or 'Optimized', got {path!r}")
+    require_str(info["reason"], f"{label}.reason", non_empty=False)
+    env = require_dict(
+        info["environment"],
+        f"{label}.environment",
+        required_keys=("python", "machine", "system", "cpu", "libraries", "pools", "array_api_dispatch"),
+    )
+    for sk in ("python", "machine", "system", "cpu"):
+        require_str(env[sk], f"{label}.environment.{sk}")
+    require_typed_map(env["libraries"], f"{label}.environment.libraries", require_str, non_empty=True)
+    require_bool(env["array_api_dispatch"], f"{label}.environment.array_api_dispatch")
+
+    def _validate_pool(pool_val: Any, pool_label: str) -> dict[str, Any]:
+        pool = require_dict(
+            pool_val,
+            pool_label,
+            required_keys=("internal_api", "version", "num_threads", "architecture", "threading_layer"),
+        )
+        require_str(pool["internal_api"], f"{pool_label}.internal_api")
+        require_optional_str(pool["version"], f"{pool_label}.version")
+        require_int(pool["num_threads"], f"{pool_label}.num_threads", min_value=1)
+        require_optional_str(pool["architecture"], f"{pool_label}.architecture")
+        require_optional_str(pool["threading_layer"], f"{pool_label}.threading_layer")
+        return pool
+
+    require_typed_list(env["pools"], f"{label}.environment.pools", _validate_pool)
+    return info
+
+
+def validate_findings_payload(raw_findings: Any, label: str = "findings_json") -> dict[str, list[dict[str, Any]]]:
+    """Recursively validate a findings override payload ``{critical, major, minor, observations}``."""
+    buckets = ("critical", "major", "minor", "observations")
+    obj = require_dict(raw_findings, label, required_keys=buckets)
+
+    def _validate_finding_item(item: Any, item_label: str) -> dict[str, Any]:
+        fdict = require_dict(item, item_label, non_empty=True)
+        if "id" not in fdict:
+            raise EvidenceSchemaError(f"{item_label}: missing required key 'id'")
+        require_str(fdict["id"], f"{item_label}.id")
+        for fk, fv in fdict.items():
+            require_str(fv, f"{item_label}.{fk}")
+        return fdict
+
+    return {b: require_typed_list(obj[b], f"{label}.{b}", _validate_finding_item) for b in buckets}
 
 
 class RawEvidenceStore:
@@ -163,15 +411,10 @@ class RawEvidenceStore:
             self._errors[resolved] = msg
             raise EvidenceSchemaError(msg) from exc
         try:
-            parsed = json.loads(raw_text)
-        except json.JSONDecodeError as exc:
-            msg = f"{tag}: malformed JSON at line {exc.lineno} col {exc.colno} ({exc.msg})"
-            self._errors[resolved] = msg
-            raise EvidenceSchemaError(msg) from exc
-        if not isinstance(parsed, dict):
-            msg = f"{tag}: top-level JSON value must be an object, got {type(parsed).__name__}"
-            self._errors[resolved] = msg
-            raise EvidenceSchemaError(msg)
+            parsed = load_strict_json_object(raw_text, tag)
+        except EvidenceSchemaError as exc:
+            self._errors[resolved] = str(exc)
+            raise
         self._cache[resolved] = parsed
         return parsed
 
@@ -193,14 +436,27 @@ def verify_local_wheel_provenance(
     pin_file = (pin_path or (repo_root / "deploy" / "nsad_pin.json")).resolve()
     if not pin_file.is_file():
         raise EvidenceSchemaError(f"nsad_pin.json missing at {pin_file}")
-    try:
-        pin = json.loads(pin_file.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise EvidenceSchemaError(f"nsad_pin.json malformed JSON: {exc}") from exc
-    pin_obj = require_dict(pin, "nsad_pin.json")
-    pin_sha = require_str(pin_obj.get("wheel_sha256"), "nsad_pin.json.wheel_sha256")
-    pin_commit = require_str(pin_obj.get("source_commit"), "nsad_pin.json.source_commit")
-    wheel_name = require_str(pin_obj.get("wheel_filename"), "nsad_pin.json.wheel_filename")
+    pin_obj = load_strict_json_object(pin_file.read_text(encoding="utf-8"), "nsad_pin.json")
+    require_dict(
+        pin_obj,
+        "nsad_pin.json",
+        required_keys=(
+            "source_repository",
+            "source_commit",
+            "source_label",
+            "frozen_tag",
+            "frozen_tag_commit",
+            "distribution",
+            "version",
+            "wheel_filename",
+            "wheel_sha256",
+        ),
+    )
+    for pk, pv in pin_obj.items():
+        require_str(pv, f"nsad_pin.json.{pk}")
+    pin_sha = pin_obj["wheel_sha256"]
+    pin_commit = pin_obj["source_commit"]
+    wheel_name = pin_obj["wheel_filename"]
     assert_equal(pin_sha, EXPECTED_WHEEL_SHA256, "nsad_pin.json.wheel_sha256")
     assert_equal(pin_commit, EXPECTED_NSAD_SOURCE_COMMIT, "nsad_pin.json.source_commit")
 
@@ -218,18 +474,15 @@ def verify_local_wheel_provenance(
     direct_url_raw = dist.read_text("direct_url.json")
     if not direct_url_raw:
         raise EvidenceSchemaError(f"{distribution_name}: missing PEP 610 direct_url.json")
-    try:
-        direct_info = json.loads(direct_url_raw)
-    except json.JSONDecodeError as exc:
-        raise EvidenceSchemaError(f"{distribution_name}: malformed direct_url.json: {exc}") from exc
-    archive_info = require_dict(direct_info, "direct_url.json").get("archive_info") or {}
-    hashes = require_dict(archive_info, "direct_url.archive_info").get("hashes") or {}
+    direct_info = load_strict_json_object(direct_url_raw, f"{distribution_name}.direct_url.json")
+    archive_info = require_dict(direct_info.get("archive_info"), "direct_url.archive_info")
+    hashes = require_dict(archive_info.get("hashes") or {}, "direct_url.archive_info.hashes")
     installed_sha = hashes.get("sha256")
-    if not isinstance(installed_sha, str):
+    if not is_strict_str(installed_sha):
         legacy = archive_info.get("hash", "")
-        if isinstance(legacy, str) and legacy.startswith("sha256="):
+        if is_strict_str(legacy) and legacy.startswith("sha256="):
             installed_sha = legacy.split("=", 1)[1]
-    if not isinstance(installed_sha, str) or not installed_sha:
+    if not is_strict_str(installed_sha) or not installed_sha:
         raise EvidenceSchemaError(f"{distribution_name}: sha256 missing in direct_url.json")
     assert_equal(installed_sha, EXPECTED_WHEEL_SHA256, "PEP 610 installed wheel SHA-256")
 
@@ -446,8 +699,8 @@ def compare_with_historical_evidence(
     historical_path: Path,
 ) -> dict[str, Any]:
     """Compare newly derived verdict & scope against unmodified historical evidence.json."""
-    hist_raw = json.loads(historical_path.read_text(encoding="utf-8"))
-    hist_verdict = hist_raw.get("verdict") or {}
+    hist_raw = load_strict_json_object(historical_path.read_text(encoding="utf-8"), "historical_evidence.json")
+    hist_verdict = require_dict(hist_raw.get("verdict") or {}, "historical_evidence.verdict")
     new_verdict = new_evidence["verdict"]
     return {
         "historical_evidence_path": str(historical_path),

@@ -138,4 +138,4 @@ rm -rf "$EXT4_WORK"
 .venv/bin/python -m pytest -o addopts='' -q audit/test_summarizer_contracts.py
 ```
 
-実 `Optimized` 経路は適格 CPU（AMD EPYC 9V74）でのみ成立する。非適格 CPU 上での `Standard` フォールバックは `Optimized` 合格として計上しない。
+実 `Optimized` 経路は適格 CPU（AMD EPYC 9V74 等）でのみ選択される。非適格 CPU 上での `Standard` フォールバックはもちろん、適格 CPU であること・エンジン生成時の `execution_info` 経路選択・開発者提出の `Optimized` 記録だけでは `approved_routes` に `Optimized` を追加しない（独立した必須試験スイート全体の完了証拠 `--optimized-raw-dir` が未提出の状態で `--require-route Optimized` を指定した場合、非 `GO`・非ゼロ終了コード `2` を返す）。

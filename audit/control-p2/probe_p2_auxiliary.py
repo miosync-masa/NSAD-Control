@@ -87,8 +87,12 @@ print(json.dumps({"core": core.execution_info, "phase2": p2.execution_info}))
             "core_execution_info": core_info,
             "phase2_execution_info": p2_info,
             "genuine_optimized_eligible": eligible,
+            "route_selected_without_fallback": eligible,
+            "independent_optimized_audit_completed": False,
             "qa_verdict_for_optimized_on_this_host": (
-                "EXECUTED_GENUINE_OPTIMIZED" if eligible else "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED"
+                "ELIGIBLE_ROUTE_SELECTED_ONLY_AUDIT_NOT_EXECUTED"
+                if eligible
+                else "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED"
             ),
         },
         "developer_submitted_epyc_optimized_record_consistency": {
@@ -99,7 +103,16 @@ print(json.dumps({"core": core.execution_info, "phase2": p2.execution_info}))
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"written": str(args.output), "genuine_optimized_eligible": eligible}))
+    print(
+        json.dumps(
+            {
+                "written": str(args.output),
+                "genuine_optimized_eligible": eligible,
+                "route_selected_without_fallback": eligible,
+                "independent_optimized_audit_completed": False,
+            }
+        )
+    )
     return 0
 
 

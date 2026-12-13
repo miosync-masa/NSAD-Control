@@ -1,9 +1,69 @@
 {
   "base_main": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
+  "prior_pr25_head": "62af1c1edf04783f002dee2dbaa3d61b2428662c",
+  "latest_main_verified_mergeable": {
+    "latest_main_commit": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
+    "stage2_frozen_tag": "control-p3.1-stage2",
+    "stage2_frozen_tag_commit": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
+    "clean_three_way_merge": true,
+    "overlapping_paths_with_stage2_main": 0,
+    "stage2_audit_manifest_files_verified": 86
+  },
   "protected_assets_modified": 0,
   "unmodified_raw_file_counts": {
     "control_p1_1_raw_files": 21,
     "control_p2_raw_files": 27
+  },
+  "codex_review_closure": {
+    "P1_optimized_approval_scope": {
+      "status": "CLOSED",
+      "separated_dimensions": [
+        "host_cpu_eligible",
+        "route_selection_verified_without_fallback",
+        "developer_epyc_9v74_record_consistency_verified",
+        "independent_audit_completed"
+      ],
+      "codex_counterexample_before_62af1c1": {
+        "require_route_optimized_verdict": "GO",
+        "require_route_optimized_exit_code": 0,
+        "approved_routes": [
+          "Standard",
+          "Optimized"
+        ]
+      },
+      "codex_counterexample_after_fix": {
+        "default_standard_verdict": "GO",
+        "default_standard_exit_code": 0,
+        "default_standard_approved_routes": [
+          "Standard"
+        ],
+        "require_route_optimized_verdict": "INDETERMINATE",
+        "require_route_optimized_exit_code": 2,
+        "require_route_optimized_approved_routes": []
+      }
+    },
+    "P2_recursive_strict_container_typing": {
+      "status": "CLOSED",
+      "enforced_checks": [
+        "bool_vs_int_strict_separation",
+        "int_vs_float_strict_separation",
+        "recursive_nested_type_and_nonfinite_json_rejection",
+        "missing_and_unexpected_extra_dict_key_rejection",
+        "recursive_array_element_schema_validation"
+      ],
+      "codex_counterexample_before_62af1c1": {
+        "mutated_field": "qa_f3_h_http_and_perf.json:checkpoint_midpoint_17166.restored_from.identity_match={\"core\": 1, \"phase2\": 1}",
+        "verdict": "GO",
+        "exit_code": 0
+      },
+      "codex_counterexample_after_fix": {
+        "mutated_field": "qa_f3_h_http_and_perf.json:checkpoint_midpoint_17166.restored_from.identity_match={\"core\": 1, \"phase2\": 1}",
+        "verdict": "INDETERMINATE",
+        "exit_code": 2,
+        "approved_routes": [],
+        "rejected_check_id": "p2.qa_f3_h_midpoint_restore_and_http"
+      }
+    }
   },
   "reevaluation_comparison": {
     "control_p1_1": {
@@ -30,7 +90,7 @@
         "major_findings": 0,
         "minor_findings": 0
       },
-      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 および CLI 試験 5 項目の文字列をハードコードしていた。新集計器は raw JSON 21 ファイル＋固定 wheel 84 ファイル実測照合の計 26 必須ゲートから GO（exit 0）を導出し、raw/ に記録のない CLI 静的試験（ext4-static-and-tests.json 不在分）は捏造せず unexecuted_items に分離した。"
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 および CLI 試験 5 項目の文字列をハードコードしていた。新集計器は raw JSON 21 ファイル＋固定 wheel 84 ファイル実測照合の計 26 必須ゲートを再帰的厳格型検査の上で評価して GO（exit 0）を導出し、raw/ に記録のない CLI 静的試験（ext4-static-and-tests.json 不在分）は捏造せず unexecuted_items に分離した。"
     },
     "control_p2": {
       "historical_evidence_path": "/home/antigravity/miosync-masa/NSAD-Control/docs/qa/independent-control-p2/evidence.json",
@@ -56,17 +116,20 @@
         "major_findings": 0,
         "minor_findings": 1
       },
-      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 をハードコードしていた。新集計器は raw JSON 27 ファイル＋EPYC 記録相互整合＋固定 wheel 84 ファイル実測照合の計 21 必須複合ゲートから GO（exit 0）と Minor 1 件（CP2-MIN-01）を導出し、未実施項目 4 件と適用範囲外 4 件を分離して承認経路を Standard のみに限定した。"
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 をハードコードしていた。新集計器は raw JSON 27 ファイル＋EPYC 記録相互整合＋固定 wheel 84 ファイル実測照合の計 21 必須複合ゲートを再帰的厳格型検査の上で評価して GO（exit 0）と Minor 1 件（CP2-MIN-01）を導出し、CPU 適格性・execution_info 選択・開発者実測・独立監査完了を分離して承認経路を Standard のみに厳格限定した。"
     }
   },
   "auditor_self_verification": {
     "test_suite": "audit/test_summarizer_contracts.py",
-    "pytest_summary": "59 passed in 7.66s",
+    "pytest_summary": "102 passed in 12.80s",
+    "baseline_preserved_tests": 59,
+    "new_p1_p2_closure_tests": 43,
     "p11_single_failure_mutations_verified": 26,
     "p2_single_failure_mutations_verified": 21,
     "missing_file_negative_cases_verified": 50,
     "corrupted_and_non_object_json_cases_verified": 10,
-    "strict_type_confusion_cases_verified": 3,
+    "p1_optimized_scope_and_anti_spoofing_cases_verified": 12,
+    "p2_recursive_bool_int_float_nested_key_element_cases_verified": 40,
     "mandatory_unexecuted_and_major_finding_cases_verified": 5,
     "readme_cli_contracts_verified": [
       "audit/control-p1-1/README.md",
