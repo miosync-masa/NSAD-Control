@@ -1,0 +1,109 @@
+{
+ "cases": {
+  "baseline": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "failed_checks": [],
+   "failed_detail": [],
+   "indeterminate_checks": [],
+   "indeterminate_detail": [],
+   "overall": "GO",
+   "rc": 0
+  },
+  "nested_bool_as_float": {
+   "approved_routes": [],
+   "failed_checks": [],
+   "failed_detail": [],
+   "indeterminate_checks": [
+    "p2.qa_f3_h_midpoint_restore_and_http",
+    "p2.cross_evidence_consistency"
+   ],
+   "indeterminate_detail": [
+    "f3h.rf.identity_match.core: expected strict type bool, got float (1.0)",
+    "prerequisite raw evidence missing for cross-evidence consistency check"
+   ],
+   "overall": "INDETERMINATE",
+   "rc": 2
+  },
+  "nested_bool_as_int": {
+   "approved_routes": [],
+   "failed_checks": [],
+   "failed_detail": [],
+   "indeterminate_checks": [
+    "p2.qa_f3_h_midpoint_restore_and_http",
+    "p2.cross_evidence_consistency"
+   ],
+   "indeterminate_detail": [
+    "f3h.rf.identity_match.core: expected strict type bool, got int (1)",
+    "prerequisite raw evidence missing for cross-evidence consistency check"
+   ],
+   "overall": "INDETERMINATE",
+   "rc": 2
+  },
+  "nested_bool_as_string": {
+   "approved_routes": [],
+   "failed_checks": [],
+   "failed_detail": [],
+   "indeterminate_checks": [
+    "p2.qa_f3_h_midpoint_restore_and_http",
+    "p2.cross_evidence_consistency"
+   ],
+   "indeterminate_detail": [
+    "f3h.rf.identity_match.core: expected strict type bool, got str ('true')",
+    "prerequisite raw evidence missing for cross-evidence consistency check"
+   ],
+   "overall": "INDETERMINATE",
+   "rc": 2
+  },
+  "nested_bool_false": {
+   "approved_routes": [],
+   "failed_checks": [
+    "p2.qa_f3_h_midpoint_restore_and_http"
+   ],
+   "failed_detail": [
+    "f3h.rf.identity_match.core: expected True, got False"
+   ],
+   "indeterminate_checks": [
+    "p2.cross_evidence_consistency"
+   ],
+   "indeterminate_detail": [
+    "prerequisite raw evidence missing for cross-evidence consistency check"
+   ],
+   "overall": "NO-GO",
+   "rc": 1
+  },
+  "nested_bool_mixed": {
+   "approved_routes": [],
+   "failed_checks": [],
+   "failed_detail": [],
+   "indeterminate_checks": [
+    "p2.qa_f3_h_midpoint_restore_and_http",
+    "p2.cross_evidence_consistency"
+   ],
+   "indeterminate_detail": [
+    "f3h.rf.identity_match.phase2: expected strict type bool, got int (1)",
+    "prerequisite raw evidence missing for cross-evidence consistency check"
+   ],
+   "overall": "INDETERMINATE",
+   "rc": 2
+  }
+ },
+ "field_exists": true,
+ "original_value": {
+  "core": true,
+  "phase2": true
+ },
+ "verdict": {
+  "an_explicit_false_is_refused": true,
+  "baseline_is_go": true,
+  "every_coerced_substitution_names_the_field": true,
+  "every_coerced_substitution_refused": true,
+  "refusal_classes": {
+   "nested_bool_as_float": "INDETERMINATE",
+   "nested_bool_as_int": "INDETERMINATE",
+   "nested_bool_as_string": "INDETERMINATE",
+   "nested_bool_mixed": "INDETERMINATE"
+  }
+ }
+}

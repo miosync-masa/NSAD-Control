@@ -1,0 +1,88 @@
+Found 86 errors.
+[*] 42 fixable with `--fix` (13 unsafe fixes available with `--fix --unsafe-fixes`).
+audit/control-p1-1/probe_p11_independent.py:31:68: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-1/summarize.py:27:35: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/crash_model_audit.py:161:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+audit/control-p1-d33/crash_model_audit.py:166:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+audit/control-p1-d33/crash_model_audit.py:171:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+audit/control-p1-d33/crash_model_audit.py:176:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+audit/control-p1-d33/crash_model_audit.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p1-d33/crash_model_audit.py:32:8: F401 [*] `copy` imported but unused
+audit/control-p1-d33/crash_model_audit.py:48:44: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/crash_model_audit.py:49:44: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/crash_model_audit.py:50:42: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/crash_model_audit.py:62:12: C408 Unnecessary `dict()` call (rewrite as a literal)
+audit/control-p1-d33/faultsrv.py:134:17: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/faultsrv.py:134:1: I001 [*] Import block is un-sorted or un-formatted
+audit/control-p1-d33/faultsrv.py:136:42: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/faultsrv.py:137:41: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p1-d33/harness.py:39:20: SIM115 Use a context manager for opening files
+audit/control-p1-d33/harness.py:5:8: F401 [*] `fcntl` imported but unused
+audit/control-p1-d33/harness.py:90:20: BLE001 Do not catch blind exception: `Exception`
+audit/control-p1-d33/probe_ext4.py:17:8: F401 [*] `time` imported but unused
+audit/control-p1-d33/probe_ext4.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p1-d33/probe_ext4_scripted.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+audit/control-p1-d33/probe_locked_ui.py:28:16: PLW1510 `subprocess.run` without explicit `check` argument
+audit/control-p1-d33/probe_locked_ui.py:5:14: F401 [*] `os` imported but unused
+audit/control-p1-d33/probe_locked_ui.py:5:1: I001 [*] Import block is un-sorted or un-formatted
+audit/control-p1-d33/probe_r01.py:16:8: F401 [*] `threading` imported but unused
+audit/control-p1-d33/probe_r01.py:206:16: BLE001 Do not catch blind exception: `Exception`
+audit/control-p1-d33/probe_r02.py:184:16: BLE001 Do not catch blind exception: `Exception`
+audit/control-p1-d33/probe_rootmove_inflight.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p1-d33/probe_rootmove_sweep.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p1-d33/route_check.py:1:14: F401 [*] `sys` imported but unused
+audit/control-p1-d33/route_check.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+audit/control-p1-d33/summarize.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/fetch_and_scan_parent.py:276:5: SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+audit/control-p2/independent_alibaba_audit.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/independent_alibaba_audit.py:292:21: C401 Unnecessary generator (rewrite as a set comprehension)
+audit/control-p2/independent_alibaba_audit.py:304:23: RUF046 [*] Value being cast to `int` is already an integer
+audit/control-p2/independent_alibaba_audit.py:308:33: RUF046 [*] Value being cast to `int` is already an integer
+audit/control-p2/independent_alibaba_audit.py:309:36: RUF046 [*] Value being cast to `int` is already an integer
+audit/control-p2/independent_alibaba_audit.py:592:13: PLR1730 [*] Replace `if` statement with `last_start = max(last_start, s_t)`
+audit/control-p2/independent_wheel_oracle.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/probe_p2_adversarial.py:144:9: I001 [*] Import block is un-sorted or un-formatted
+audit/control-p2/probe_p2_adversarial.py:181:18: PLW1510 `subprocess.run` without explicit `check` argument
+audit/control-p2/probe_p2_adversarial.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/probe_p2_adversarial.py:27:45: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p2/probe_p2_adversarial.py:28:58: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p2/probe_p2_adversarial.py:29:78: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p2/probe_p2_adversarial.py:434:12: PLW1510 `subprocess.run` without explicit `check` argument
+audit/control-p2/probe_p2_adversarial.py:446:21: RUF059 Unpacked variable `meta` is never used
+audit/control-p2/probe_p2_adversarial.py:516:15: PLW1510 `subprocess.run` without explicit `check` argument
+audit/control-p2/probe_p2_adversarial.py:523:13: ISC004 Unparenthesized implicit string concatenation in collection
+audit/control-p2/probe_p2_adversarial.py:676:9: RUF059 Unpacked variable `e1` is never used
+audit/control-p2/probe_p2_adversarial.py:677:9: RUF059 Unpacked variable `e2` is never used
+audit/control-p2/probe_p2_auxiliary.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/probe_p2_auxiliary.py:32:63: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/control-p2/probe_p2_http_and_perf.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/summarize.py:1:1: EXE001 Shebang is present but file is not executable
+audit/control-p2/summarize.py:28:35: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+audit/test_summarizer_contracts.py:1:1: EXE001 Shebang is present but file is not executable
+audit/verdict_gate.py:1:1: EXE001 Shebang is present but file is not executable
+audit/verdict_gate.py:321:5: SIM102 Use a single `if` statement instead of nested `if` statements
+scripts/cp1_concurrency_harness.py:1:1: EXE001 Shebang is present but file is not executable
+scripts/cp1_concurrency_harness.py:440:17: S110 `try`-`except`-`pass` detected, consider logging the exception
+scripts/cp1_concurrency_harness.py:440:24: BLE001 Do not catch blind exception: `Exception`
+scripts/cp1_concurrency_harness.py:513:30: RUF059 Unpacked variable `body_after_swap` is never used
+scripts/cp1_concurrency_harness.py:84:16: BLE001 Do not catch blind exception: `Exception`
+scripts/cp1_fault_injection_harness.py:1:1: EXE001 Shebang is present but file is not executable
+scripts/cp1_fault_injection_harness.py:47:40: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/cp1_fault_injection_harness.py:48:49: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/cp1_fault_injection_harness.py:48:8: PLR0402 [*] Use `from nsad_control import persistence` in lieu of alias
+scripts/cp1_fault_injection_harness.py:49:42: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/cp1_fault_injection_harness.py:50:69: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/cp1_fault_injection_harness.py:606:17: ISC004 Unparenthesized implicit string concatenation in collection
+scripts/cp1_fault_injection_harness.py:73:16: BLE001 Do not catch blind exception: `Exception`
+scripts/cp1_fault_injection_harness.py:73:9: S110 `try`-`except`-`pass` detected, consider logging the exception
+scripts/gate2_work_scan.py:22:44: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/gate2_work_scan.py:23:47: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/gate2_work_scan.py:24:43: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/gate2_work_scan.py:34:22: C408 Unnecessary `dict()` call (rewrite as a literal)
+scripts/qa2_resealed_mix.py:15:1: I001 [*] Import block is un-sorted or un-formatted
+scripts/qa2_state_machine_scan.py:14:1: I001 [*] Import block is un-sorted or un-formatted
+scripts/scenario_report.py:13:8: F401 [*] `json` imported but unused
+scripts/scenario_report.py:1:1: EXE001 Shebang is present but file is not executable
+scripts/scenario_report.py:20:42: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/scenario_report.py:21:47: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+scripts/scenario_report.py:22:43: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)

@@ -1,0 +1,48 @@
+{
+ "integration": {
+  "conflict_free": true,
+  "conflict_report_lines": [],
+  "head": "0e8dfb0a7036132ce2de616e4b0a3bd29be99e24",
+  "main": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
+  "merged_tree": "747d78c2e9c9d9e6aa49a5c9af35329fac0de086",
+  "rc": 0
+ },
+ "stage2_manifest": {
+  "listed": 86,
+  "not_ok": [],
+  "ok": 86,
+  "path": "docs/qa/control-p3-1/stage2-audit.sha256",
+  "rc": 0
+ },
+ "static_checks": {
+  "identical_base_fix": true,
+  "identical_base_head": true,
+  "on_changed_python_files": [
+   "audit/control-p1-1/summarize.py:27:35: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)",
+   "audit/control-p2/summarize.py:1:1: EXE001 Shebang is present but file is not executable",
+   "audit/control-p2/summarize.py:28:35: RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)",
+   "audit/test_summarizer_contracts.py:1:1: EXE001 Shebang is present but file is not executable",
+   "audit/verdict_gate.py:1:1: EXE001 Shebang is present but file is not executable",
+   "audit/verdict_gate.py:321:5: SIM102 Use a single `if` statement instead of nested `if` statements"
+  ],
+  "on_changed_python_files_count": 6,
+  "ruff": {
+   "base": {
+    "count": 86
+   },
+   "fix": {
+    "count": 86
+   },
+   "head": {
+    "count": 86
+   }
+  }
+ },
+ "verdict": {
+  "integration_conflict_free": true,
+  "ruff_findings_on_changed_files": 6,
+  "ruff_unchanged_across_the_fix": true,
+  "stage2_manifest_all_ok": true,
+  "stage2_manifest_files": 86
+ }
+}

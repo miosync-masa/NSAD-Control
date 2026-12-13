@@ -1,0 +1,46 @@
+{
+ "threads": [
+  {
+   "comment_ids": [
+    4895881859
+   ],
+   "line": null,
+   "outdated": true,
+   "path": "audit/control-p2/summarize.py",
+   "resolved": false
+  },
+  {
+   "comment_ids": [
+    4895881870
+   ],
+   "line": 348,
+   "outdated": false,
+   "path": "audit/verdict_gate.py",
+   "resolved": false
+  }
+ ],
+ "unresolved": [
+  {
+   "comment_ids": [
+    4895881859
+   ],
+   "line": null,
+   "outdated": true,
+   "path": "audit/control-p2/summarize.py",
+   "resolved": false
+  },
+  {
+   "comment_ids": [
+    4895881870
+   ],
+   "line": 348,
+   "outdated": false,
+   "path": "audit/verdict_gate.py",
+   "resolved": false
+  }
+ ],
+ "verdict": {
+  "threads": 2,
+  "unresolved_count": 2
+ }
+}

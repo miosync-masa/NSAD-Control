@@ -1,0 +1,102 @@
+{
+ "runs": {
+  "backend_suite_head_1thread": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "counts": {
+    "passed": 161
+   },
+   "failed": 0,
+   "passed": 161,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/src",
+   "summary_line": "161 passed, 1 warning in 502.46s (0:08:22)",
+   "targets": [
+    "backend/tests"
+   ]
+  },
+  "contract_suite_base_1thread": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "counts": {
+    "passed": 130
+   },
+   "failed": 0,
+   "passed": 130,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/base",
+   "summary_line": "============================= 130 passed in 25.76s =============================",
+   "targets": [
+    "audit/test_summarizer_contracts.py"
+   ]
+  },
+  "contract_suite_head_1thread": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "counts": {
+    "passed": 134
+   },
+   "failed": 0,
+   "passed": 134,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/src",
+   "summary_line": "============================= 134 passed in 24.58s =============================",
+   "targets": [
+    "audit/test_summarizer_contracts.py"
+   ]
+  },
+  "contract_suite_head_2threads": {
+   "OPENBLAS_NUM_THREADS": "2",
+   "counts": {
+    "passed": 134
+   },
+   "failed": 0,
+   "passed": 134,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/src",
+   "summary_line": "============================= 134 passed in 24.39s =============================",
+   "targets": [
+    "audit/test_summarizer_contracts.py"
+   ]
+  },
+  "contract_suite_integration_1thread": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "counts": {
+    "passed": 134
+   },
+   "failed": 0,
+   "passed": 134,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/merge",
+   "summary_line": "============================= 134 passed in 27.28s =============================",
+   "targets": [
+    "audit/test_summarizer_contracts.py"
+   ]
+  },
+  "stage2_suites_integration_1thread": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "counts": {
+    "passed": 251
+   },
+   "failed": 0,
+   "passed": 251,
+   "rc": 0,
+   "repo": "/tmp/claude-0/s/951302699919/scratchpad/p25/merge",
+   "summary_line": "======================== 251 passed, 1 warning in 6.55s ========================",
+   "targets": [
+    "audit/control-p3-1-stage2/test_stage2_summarizer.py",
+    "audit/control-p3-1-stage2-closure/test_closure_summarizer.py",
+    "audit/control-p3-1-stage2-f05-f06/test_f05_f06_summarizer.py",
+    "audit/control-p3-1-stage2-f07/test_f07_summarizer.py"
+   ]
+  }
+ },
+ "verdict": {
+  "backend_count": 161,
+  "backend_green": true,
+  "base_contract_suite_count": 130,
+  "base_contract_suite_rc": 0,
+  "head_contract_suite_count": 134,
+  "head_contract_suite_passes_at_both_thread_counts": true,
+  "integration_contract_suite_count": 134,
+  "stage2_count": 251,
+  "stage2_green": true
+ }
+}

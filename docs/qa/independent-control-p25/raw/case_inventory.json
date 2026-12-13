@@ -1,0 +1,72 @@
+{
+ "cli_case_ids": {
+  "base": 25,
+  "first": "CLI-01",
+  "head": 25,
+  "last": "CLI-25"
+ },
+ "ids": {
+  "base": [
+   "CLI-01",
+   "CLI-02",
+   "CLI-03",
+   "CLI-04",
+   "CLI-05",
+   "CLI-06",
+   "CLI-07",
+   "CLI-08",
+   "CLI-09",
+   "CLI-10",
+   "CLI-11",
+   "CLI-12",
+   "CLI-13",
+   "CLI-14",
+   "CLI-15",
+   "CLI-16",
+   "CLI-17",
+   "CLI-18",
+   "CLI-19",
+   "CLI-20",
+   "CLI-21",
+   "CLI-22",
+   "CLI-23",
+   "CLI-24",
+   "CLI-25"
+  ],
+  "head": [
+   "CLI-01",
+   "CLI-02",
+   "CLI-03",
+   "CLI-04",
+   "CLI-05",
+   "CLI-06",
+   "CLI-07",
+   "CLI-08",
+   "CLI-09",
+   "CLI-10",
+   "CLI-11",
+   "CLI-12",
+   "CLI-13",
+   "CLI-14",
+   "CLI-15",
+   "CLI-16",
+   "CLI-17",
+   "CLI-18",
+   "CLI-19",
+   "CLI-20",
+   "CLI-21",
+   "CLI-22",
+   "CLI-23",
+   "CLI-24",
+   "CLI-25"
+  ]
+ },
+ "suite": "audit/test_summarizer_contracts.py",
+ "verdict": {
+  "base_count": 25,
+  "handover_figure": 35,
+  "handover_figure_matches_inventory": false,
+  "head_count": 25,
+  "inventory_unchanged_across_the_fix": true
+ }
+}

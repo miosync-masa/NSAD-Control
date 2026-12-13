@@ -1,0 +1,590 @@
+{
+ "all_as_expected": true,
+ "cases": 14,
+ "detail": {
+  "A :: case": {
+   "description": "A both Optimized on an eligible runtime",
+   "expectation": "standard_only"
+  },
+  "A :: control-p1-1": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": true,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": true,
+   "route_selection_verified_without_fallback": true,
+   "selected_execution_paths": {
+    "core": "Optimized",
+    "phase2": "Optimized"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "Core・Phase 2 ともに Optimized を選択。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "A :: control-p2": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": true,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": true,
+   "route_selection_verified_without_fallback": true,
+   "selected_execution_paths": {
+    "core": "Optimized",
+    "phase2": "Optimized"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "Core・Phase 2 ともに Optimized を選択。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "B :: case": {
+   "description": "B unintended fallback while the runtime is eligible",
+   "expectation": "refused"
+  },
+  "B :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "B :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "C :: case": {
+   "description": "C one-sided switch, core only, eligible runtime",
+   "expectation": "refused"
+  },
+  "C :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "C :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "D :: case": {
+   "description": "D one-sided switch, phase2 only, eligible runtime",
+   "expectation": "refused"
+  },
+  "D :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "D :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "E :: case": {
+   "description": "E Optimized paths claimed on an ineligible runtime",
+   "expectation": "refused"
+  },
+  "E :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "E :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "F :: case": {
+   "description": "F one-sided switch on an ineligible runtime",
+   "expectation": "refused"
+  },
+  "F :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "F :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "G :: case": {
+   "description": "G legitimate fallback, CPU eligible, runtime not",
+   "expectation": "standard_only"
+  },
+  "G :: control-p1-1": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": false,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU は適格、実行環境は非適格のため Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "G :: control-p2": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": false,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU は適格、実行環境は非適格のため Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "H :: case": {
+   "description": "H legitimate fallback, CPU ineligible",
+   "expectation": "standard_only"
+  },
+  "H :: control-p1-1": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": false,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": false,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": false,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU は非適格のため Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "H :: control-p2": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": false,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": false,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": false,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU は非適格のため Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "I :: case": {
+   "description": "I contradictory eligibility, CPU false but composite true",
+   "expectation": "refused"
+  },
+  "I :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "I :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "J :: case": {
+   "description": "J runtime field disagrees with the composite",
+   "expectation": "refused"
+  },
+  "J :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "J :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "K :: case": {
+   "description": "K recorded no-fallback flag contradicts the paths",
+   "expectation": "refused"
+  },
+  "K :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "K :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "L :: case": {
+   "description": "L recorded independent completion must not promote",
+   "expectation": "standard_only"
+  },
+  "L :: control-p1-1": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": true,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": true,
+   "recorded_runtime_environment_eligible": true,
+   "route_selection_verified_without_fallback": true,
+   "selected_execution_paths": {
+    "core": "Optimized",
+    "phase2": "Optimized"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "Core・Phase 2 ともに Optimized を選択。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "L :: control-p2": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": true,
+   "host_runtime_eligible": true,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": true,
+   "recorded_independent_optimized_audit_completed": true,
+   "recorded_runtime_environment_eligible": true,
+   "route_selection_verified_without_fallback": true,
+   "selected_execution_paths": {
+    "core": "Optimized",
+    "phase2": "Optimized"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "Core・Phase 2 ともに Optimized を選択。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "M :: case": {
+   "description": "M fallback host claiming Optimized execution",
+   "expectation": "refused"
+  },
+  "M :: control-p1-1": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "M :: control-p2": {
+   "approved_routes": [],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": null,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "NO-GO",
+   "rc": 1,
+   "recorded_cpu_model_eligible": "<absent>",
+   "recorded_independent_optimized_audit_completed": "<absent>",
+   "recorded_runtime_environment_eligible": "<absent>",
+   "route_selection_verified_without_fallback": null,
+   "selected_execution_paths": null,
+   "stderr_tail": [],
+   "unexecuted_detail": "有効なホスト経路診断なし。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "N :: case": {
+   "description": "N legacy record without any CPU measurement",
+   "expectation": "standard_only"
+  },
+  "N :: control-p1-1": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": null,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": null,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU 単独の適格性は未記録、Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  },
+  "N :: control-p2": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "as_expected": true,
+   "host_cpu_eligible": null,
+   "host_runtime_eligible": false,
+   "independent_audit_completed": false,
+   "independently_executed": false,
+   "overall": "GO",
+   "rc": 0,
+   "recorded_cpu_model_eligible": null,
+   "recorded_independent_optimized_audit_completed": null,
+   "recorded_runtime_environment_eligible": null,
+   "route_selection_verified_without_fallback": false,
+   "selected_execution_paths": {
+    "core": "Standard",
+    "phase2": "Standard"
+   },
+   "stderr_tail": [],
+   "unexecuted_detail": "CPU 単独の適格性は未記録、Standard にフォールバック。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
+  }
+ },
+ "runs": 28,
+ "unexpected": []
+}
