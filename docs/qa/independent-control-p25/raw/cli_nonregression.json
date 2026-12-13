@@ -1,0 +1,148 @@
+{
+ "after": {
+  "p1_1.compare_existing": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p1_1.plain": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p1_1.require_optimized": {
+   "approved_routes": [],
+   "overall": "INDETERMINATE",
+   "rc": 2,
+   "required_passed": 26,
+   "required_total": 27
+  },
+  "p1_1.require_standard": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p2.compare_existing": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  },
+  "p2.plain": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  },
+  "p2.require_optimized": {
+   "approved_routes": [],
+   "overall": "INDETERMINATE",
+   "rc": 2,
+   "required_passed": 21,
+   "required_total": 22
+  },
+  "p2.require_standard": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  }
+ },
+ "before": {
+  "p1_1.compare_existing": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p1_1.plain": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p1_1.require_optimized": {
+   "approved_routes": [],
+   "overall": "INDETERMINATE",
+   "rc": 2,
+   "required_passed": 26,
+   "required_total": 27
+  },
+  "p1_1.require_standard": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 26,
+   "required_total": 26
+  },
+  "p2.compare_existing": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  },
+  "p2.plain": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  },
+  "p2.require_optimized": {
+   "approved_routes": [],
+   "overall": "INDETERMINATE",
+   "rc": 2,
+   "required_passed": 21,
+   "required_total": 22
+  },
+  "p2.require_standard": {
+   "approved_routes": [
+    "Standard"
+   ],
+   "overall": "GO",
+   "rc": 0,
+   "required_passed": 21,
+   "required_total": 21
+  }
+ },
+ "differences": [],
+ "verdict": {
+  "cases": 8,
+  "every_case_decided": true,
+  "verdicts_preserved": true
+ }
+}

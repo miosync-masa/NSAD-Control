@@ -1,0 +1,284 @@
+{
+ "anchor_errors": [],
+ "mutants": {
+  "M01": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 24 passed in 0.81s",
+   "weakens": "strict boolean check accepts truthy substitutes"
+  },
+  "M02": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 37 passed in 0.88s",
+   "weakens": "an accepted case needs only one of its conditions"
+  },
+  "M03": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 38 passed in 0.86s",
+   "weakens": "an accepted case no longer has to disclaim the Optimized audit"
+  },
+  "M04": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 39 passed in 0.92s",
+   "weakens": "a refusal needs only a non-zero exit"
+  },
+  "M05": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 7 passed in 0.46s",
+   "weakens": "the gate expectation no longer has to match the probe's"
+  },
+  "M06": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 6 passed in 0.48s",
+   "weakens": "a case classified differently from the specification passes"
+  },
+  "M07": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 41 passed in 1.03s",
+   "weakens": "a case that was never run passes"
+  },
+  "M08": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 42 passed in 0.93s",
+   "weakens": "the recorded fallback reason no longer has to carry the attribution"
+  },
+  "M09": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 5 passed in 0.30s",
+   "weakens": "the matrix may disagree with its own specification"
+  },
+  "M10": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 43 passed in 1.05s",
+   "weakens": "a partial matrix counts as complete"
+  },
+  "M11": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 10 passed in 0.55s",
+   "weakens": "a widened approval scope passes"
+  },
+  "M11b": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 10 passed in 0.54s",
+   "weakens": "the scope gate sees only the runs already classified as Standard-only"
+  },
+  "M12": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 44 passed in 1.13s",
+   "weakens": "the case claiming a completed Optimized audit need not be exercised"
+  },
+  "M13": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 8 passed in 0.46s",
+   "weakens": "a coerced container that exits zero counts as refused"
+  },
+  "M14": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 8 passed in 0.43s",
+   "weakens": "an accepted coerced container passes"
+  },
+  "M15": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 9 passed in 0.51s",
+   "weakens": "a refusal that names nothing passes"
+  },
+  "M16": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 45 passed in 1.12s",
+   "weakens": "an explicitly wrong boolean may be refused as anything"
+  },
+  "M17": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 46 passed in 1.14s",
+   "weakens": "the probe need not leave the unmodified tree at GO"
+  },
+  "M18": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 47 passed in 1.23s",
+   "weakens": "a suite that exited non-zero passes"
+  },
+  "M19": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 12 passed in 0.64s",
+   "weakens": "a suite with failing tests passes"
+  },
+  "M20": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 11 passed in 0.60s",
+   "weakens": "a suite count short of the reported figure passes"
+  },
+  "M20b": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 55 passed in 1.46s",
+   "weakens": "a suite that collected nothing counts as green"
+  },
+  "M21": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 48 passed in 1.26s",
+   "weakens": "the two thread counts may disagree"
+  },
+  "M22": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 13 passed in 0.72s",
+   "weakens": "a changed historical verdict passes"
+  },
+  "M23": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 49 passed in 1.38s",
+   "weakens": "the required gate counts may drift"
+  },
+  "M24": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 14 passed in 0.69s",
+   "weakens": "a wheel that is not the pinned one passes"
+  },
+  "M25": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 50 passed in 1.24s",
+   "weakens": "a short installed-file count passes"
+  },
+  "M26": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 51 passed in 1.35s",
+   "weakens": "a short manifest passes"
+  },
+  "M27": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 15 passed in 0.74s",
+   "weakens": "a touched protected path passes"
+  },
+  "M27b": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 52 passed in 1.49s",
+   "weakens": "a change outside the declared scope passes"
+  },
+  "M28": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 53 passed in 1.47s",
+   "weakens": "a moved official tag passes"
+  },
+  "M29": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 4 passed in 0.28s",
+   "weakens": "a conflicting merge passes"
+  },
+  "M30": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 17 passed in 0.82s",
+   "weakens": "a failing check run passes"
+  },
+  "M31": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 54 passed in 1.48s",
+   "weakens": "new static findings pass"
+  },
+  "M32": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed in 0.12s",
+   "weakens": "the case-inventory gate is satisfied by the inventory this audit found"
+  },
+  "M33": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed in 0.14s",
+   "weakens": "an ineligible host counts as having reproduced the Optimized figures"
+  },
+  "M34": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed in 0.16s",
+   "weakens": "a non-draft pull request counts as a draft"
+  },
+  "M35": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed in 0.13s",
+   "weakens": "unresolved review threads count as resolved"
+  },
+  "M36": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 2 passed in 0.21s",
+   "weakens": "a gate may fail with no declared finding"
+  },
+  "M37": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 21 passed in 0.82s",
+   "weakens": "a Major finding no longer forces a NO-GO"
+  },
+  "M38": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 16 passed in 0.80s",
+   "weakens": "a finding whose gates all pass is accepted"
+  },
+  "M39": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 18 passed in 0.91s",
+   "weakens": "duplicate gate ids are accepted"
+  },
+  "M40": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 22 passed in 0.86s",
+   "weakens": "a gate that raises stops the audit instead of failing"
+  },
+  "M41": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed, 2 passed in 0.20s",
+   "weakens": "a missing evidence file is not recorded as missing"
+  },
+  "M42": {
+   "killed": true,
+   "pytest_rc": 1,
+   "summary": "1 failed in 0.14s",
+   "weakens": "a conditional verdict reports a clean exit"
+  }
+ },
+ "survivors": [],
+ "verdict": {
+  "all_killed": true,
+  "anchor_errors": [],
+  "applied": 45,
+  "killed": 45,
+  "mutants": 45,
+  "survivors": []
+ }
+}

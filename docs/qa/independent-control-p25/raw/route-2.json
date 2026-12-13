@@ -1,0 +1,200 @@
+{
+  "host_cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "requested_Optimized_result": {
+    "core_execution_info": {
+      "path": "Standard",
+      "reason": "unverified environment",
+      "environment": {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "libraries": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "numba": "0.68.1",
+          "llvmlite": "0.50.0"
+        },
+        "pools": [
+          {
+            "internal_api": "openblas",
+            "version": "0.3.31.dev",
+            "num_threads": 2,
+            "architecture": "SkylakeX",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openblas",
+            "version": "0.3.34.237.2",
+            "num_threads": 2,
+            "architecture": "SkylakeX",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openmp",
+            "version": null,
+            "num_threads": 1,
+            "architecture": null,
+            "threading_layer": null
+          }
+        ],
+        "array_api_dispatch": false
+      }
+    },
+    "phase2_execution_info": {
+      "path": "Standard",
+      "reason": "unverified environment",
+      "environment": {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "libraries": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "numba": "0.68.1",
+          "llvmlite": "0.50.0"
+        },
+        "pools": [
+          {
+            "internal_api": "openblas",
+            "version": "0.3.31.dev",
+            "num_threads": 2,
+            "architecture": "SkylakeX",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openblas",
+            "version": "0.3.34.237.2",
+            "num_threads": 2,
+            "architecture": "SkylakeX",
+            "threading_layer": "pthreads"
+          },
+          {
+            "internal_api": "openmp",
+            "version": null,
+            "num_threads": 1,
+            "architecture": null,
+            "threading_layer": null
+          }
+        ],
+        "array_api_dispatch": false
+      }
+    },
+    "cpu_model_eligible": false,
+    "runtime_environment_eligible": false,
+    "genuine_optimized_eligible": false,
+    "route_selected_without_fallback": false,
+    "independent_optimized_audit_completed": false,
+    "qa_verdict_for_optimized_on_this_host": "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED",
+    "standard_control_result": {
+      "core_execution_info": {
+        "path": "Standard",
+        "reason": "requested Standard",
+        "environment": {
+          "python": "3.13.18",
+          "machine": "x86_64",
+          "system": "Linux",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "libraries": {
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "scikit-learn": "1.9.1",
+            "numba": "0.68.1",
+            "llvmlite": "0.50.0"
+          },
+          "pools": [
+            {
+              "internal_api": "openblas",
+              "version": "0.3.31.dev",
+              "num_threads": 2,
+              "architecture": "SkylakeX",
+              "threading_layer": "pthreads"
+            },
+            {
+              "internal_api": "openblas",
+              "version": "0.3.34.237.2",
+              "num_threads": 2,
+              "architecture": "SkylakeX",
+              "threading_layer": "pthreads"
+            },
+            {
+              "internal_api": "openmp",
+              "version": null,
+              "num_threads": 1,
+              "architecture": null,
+              "threading_layer": null
+            }
+          ],
+          "array_api_dispatch": false
+        }
+      },
+      "phase2_execution_info": {
+        "path": "Standard",
+        "reason": "requested Standard",
+        "environment": {
+          "python": "3.13.18",
+          "machine": "x86_64",
+          "system": "Linux",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "libraries": {
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "scikit-learn": "1.9.1",
+            "numba": "0.68.1",
+            "llvmlite": "0.50.0"
+          },
+          "pools": [
+            {
+              "internal_api": "openblas",
+              "version": "0.3.31.dev",
+              "num_threads": 2,
+              "architecture": "SkylakeX",
+              "threading_layer": "pthreads"
+            },
+            {
+              "internal_api": "openblas",
+              "version": "0.3.34.237.2",
+              "num_threads": 2,
+              "architecture": "SkylakeX",
+              "threading_layer": "pthreads"
+            },
+            {
+              "internal_api": "openmp",
+              "version": null,
+              "num_threads": 1,
+              "architecture": null,
+              "threading_layer": null
+            }
+          ],
+          "array_api_dispatch": false
+        }
+      },
+      "standard_selected_on_both": true
+    },
+    "synthetic_engine_verification": {
+      "reference_rows": 2200,
+      "evaluation_rows": 32,
+      "core_reference_sufficient": true,
+      "phase2_reference_sufficient": true,
+      "core_valid_frames": 32,
+      "phase2_valid_frames": 32,
+      "core_flush_completed": true,
+      "phase2_flush_completed": true
+    }
+  },
+  "developer_submitted_epyc_optimized_record_consistency": {
+    "submitted_optimized_keys": [
+      "by_tag",
+      "chromium",
+      "direct_oracle",
+      "measurement",
+      "tag_swap_pairs"
+    ],
+    "submitted_optimized_summary": {},
+    "submitted_standard_summary": {}
+  }
+}

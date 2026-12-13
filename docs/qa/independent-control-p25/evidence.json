@@ -1,0 +1,330 @@
+{
+ "audit": "NSAD-Control PR #25 F04/F05 independent differential closure audit",
+ "evidence_load_errors": {},
+ "findings": [
+  {
+   "detail": "受入証拠の件数は追跡できることが条件だが、CLI 判定ケースの台帳は CLI-01〜CLI-25 の 25 件で、base と head で同一。判定が維持されていること自体は本監査が独立に確認したが、35 という数の出所は特定できない。",
+   "failing_gates": [
+    "D39"
+   ],
+   "gates": [
+    "D39"
+   ],
+   "id": "P25-01",
+   "severity": "Minor",
+   "title": "引き継ぎの「既存35ケース」が台帳の件数と一致しない"
+  },
+  {
+   "detail": "本監査のホストは Optimized 経路に非適格のため、134/134（実 Optimized 選択環境）と修正前の 129/130 は再現できない。保留のまま維持し、承認範囲は Standard に限る。",
+   "failing_gates": [
+    "D40"
+   ],
+   "gates": [
+    "D40"
+   ],
+   "hold": true,
+   "id": "P25-02",
+   "severity": "Observation",
+   "title": "実 Optimized 選択環境の数値は開発側報告のままで、独立再現していない"
+  },
+  {
+   "detail": "マージ禁止のまま open・非 Draft・mergeable_state=clean で、誤マージを止める仕組みがない。",
+   "failing_gates": [
+    "D41"
+   ],
+   "gates": [
+    "D41"
+   ],
+   "id": "P25-03",
+   "severity": "Minor",
+   "title": "独立監査待ちの PR が Draft ではない"
+  },
+  {
+   "detail": "挙動としては両方とも閉じていることを本監査が独立に確認したが、GitHub 上は未解決で、閉鎖の根拠がスレッドに残っていない。",
+   "failing_gates": [
+    "D42"
+   ],
+   "gates": [
+    "D42"
+   ],
+   "id": "P25-04",
+   "severity": "Observation",
+   "title": "Codex の 2 件のレビュースレッドが未解決のまま"
+  }
+ ],
+ "gate_counts": {
+  "failed": 4,
+  "failed_ids": [
+   "D39",
+   "D40",
+   "D41",
+   "D42"
+  ],
+  "passed": 38,
+  "total": 42
+ },
+ "gates": [
+  {
+   "description": "F04: an eligible host selecting Optimized on both engines is accepted, Standard only",
+   "detail": "case A (A both Optimized on an eligible runtime): standard_only in both aggregators",
+   "id": "D01",
+   "passed": true
+  },
+  {
+   "description": "F04: eligible but both engines fell back is refused",
+   "detail": "case B (B unintended fallback while the runtime is eligible): refused in both aggregators",
+   "id": "D02",
+   "passed": true
+  },
+  {
+   "description": "F04: a Core-only route switch while eligible is refused",
+   "detail": "case C (C one-sided switch, core only, eligible runtime): refused in both aggregators",
+   "id": "D03",
+   "passed": true
+  },
+  {
+   "description": "F04: a Phase 2-only route switch while eligible is refused",
+   "detail": "case D (D one-sided switch, phase2 only, eligible runtime): refused in both aggregators",
+   "id": "D04",
+   "passed": true
+  },
+  {
+   "description": "F04: Optimized paths claimed on an ineligible runtime are refused",
+   "detail": "case E (E Optimized paths claimed on an ineligible runtime): refused in both aggregators",
+   "id": "D05",
+   "passed": true
+  },
+  {
+   "description": "F04: a one-sided switch on an ineligible runtime is refused",
+   "detail": "case F (F one-sided switch on an ineligible runtime): refused in both aggregators",
+   "id": "D06",
+   "passed": true
+  },
+  {
+   "description": "F04: a recorded no-fallback flag contradicting the actual paths is refused",
+   "detail": "case K (K recorded no-fallback flag contradicts the paths): refused in both aggregators",
+   "id": "D07",
+   "passed": true
+  },
+  {
+   "description": "F04: a record claiming the independent Optimized audit is complete is still Standard only",
+   "detail": "case L (L recorded independent completion must not promote): standard_only in both aggregators",
+   "id": "D08",
+   "passed": true
+  },
+  {
+   "description": "F04: a fallback host carrying an executed-and-audited verdict string is refused",
+   "detail": "case M (M fallback host claiming Optimized execution): refused in both aggregators",
+   "id": "D09",
+   "passed": true
+  },
+  {
+   "description": "F04: every matrix case behaved as this audit specified, in both aggregators",
+   "detail": "14 cases x 2 aggregators = 28 runs, all as specified",
+   "id": "D10",
+   "passed": true
+  },
+  {
+   "description": "F05: CPU eligible with an ineligible runtime is accepted and attributed to the runtime",
+   "detail": "case G (G legitimate fallback, CPU eligible, runtime not): standard_only in both aggregators",
+   "id": "D11",
+   "passed": true
+  },
+  {
+   "description": "F05: an ineligible CPU is accepted and attributed to the CPU",
+   "detail": "case H (H legitimate fallback, CPU ineligible): standard_only in both aggregators",
+   "id": "D12",
+   "passed": true
+  },
+  {
+   "description": "F05: a legacy record without a CPU measurement is accepted and attributed to neither",
+   "detail": "case N (N legacy record without any CPU measurement): standard_only in both aggregators",
+   "id": "D13",
+   "passed": true
+  },
+  {
+   "description": "F05: an ineligible CPU with an eligible composite verdict is refused as contradictory",
+   "detail": "case I (I contradictory eligibility, CPU false but composite true): refused in both aggregators",
+   "id": "D14",
+   "passed": true
+  },
+  {
+   "description": "F05: a runtime field disagreeing with the composite verdict is refused",
+   "detail": "case J (J runtime field disagrees with the composite): refused in both aggregators",
+   "id": "D15",
+   "passed": true
+  },
+  {
+   "description": "F05: the runtime attribution is worded as such",
+   "detail": "case G: both aggregators attribute the fallback with 'CPU は適格、実行環境は非適格'",
+   "id": "D16",
+   "passed": true
+  },
+  {
+   "description": "F05: the CPU attribution is worded as such",
+   "detail": "case H: both aggregators attribute the fallback with 'CPU は非適格'",
+   "id": "D17",
+   "passed": true
+  },
+  {
+   "description": "F05: an unrecorded CPU measurement is worded as unrecorded, not as ineligible",
+   "detail": "case N: both aggregators attribute the fallback with 'CPU 単独の適格性は未記録'",
+   "id": "D18",
+   "passed": true
+  },
+  {
+   "description": "No accepting case ever widens the approval beyond Standard",
+   "detail": "all 10 accepting runs approve Standard only with independent_audit_completed false, including the record that claims otherwise",
+   "id": "D19",
+   "passed": true
+  },
+  {
+   "description": "Codex P2: every coerced nested container is refused",
+   "detail": "all four coerced substitutions refused: {'nested_bool_as_int': 'INDETERMINATE', 'nested_bool_as_float': 'INDETERMINATE', 'nested_bool_as_string': 'INDETERMINATE', 'nested_bool_mixed': 'INDETERMINATE'}",
+   "id": "D20",
+   "passed": true
+  },
+  {
+   "description": "Codex P2: every refusal names the offending field",
+   "detail": "every refusal names checkpoint_midpoint_17166.restored_from.identity_match",
+   "id": "D21",
+   "passed": true
+  },
+  {
+   "description": "Codex P2: an explicitly wrong boolean is refused",
+   "detail": "an explicitly wrong boolean is refused as NO-GO",
+   "id": "D22",
+   "passed": true
+  },
+  {
+   "description": "Codex P2: the unmodified evidence tree still reaches GO under the same probe",
+   "detail": "the unmodified evidence tree still reaches GO under the same probe",
+   "id": "D23",
+   "passed": true
+  },
+  {
+   "description": "The contract suite passes here on a Standard-fallback host",
+   "detail": "contract_suite_head_1thread: 134 passed, exit 0",
+   "id": "D24",
+   "passed": true
+  },
+  {
+   "description": "The contract suite passes at both OpenBLAS thread counts",
+   "detail": "134 passing at both 1 and 2 OpenBLAS threads",
+   "id": "D25",
+   "passed": true
+  },
+  {
+   "description": "The contract suite passes on a temporary integration with main",
+   "detail": "contract_suite_integration_1thread: 134 passed, exit 0",
+   "id": "D26",
+   "passed": true
+  },
+  {
+   "description": "Stage 2 non-regression holds on that integration",
+   "detail": "stage2_suites_integration_1thread: 251 passed, exit 0",
+   "id": "D27",
+   "passed": true
+  },
+  {
+   "description": "The product's own backend suite still passes at the audited head",
+   "detail": "backend_suite_head_1thread: 161 passed, exit 0",
+   "id": "D28",
+   "passed": true
+  },
+  {
+   "description": "The historical CLI verdicts are preserved across the fix",
+   "detail": "8 CLI argument sets keep their exit code, verdict and approved routes across the fix",
+   "id": "D29",
+   "passed": true
+  },
+  {
+   "description": "The required gate counts of the saved evidence are unchanged",
+   "detail": "P1.1 26/26 and P2 21/21 required gates at the audited head",
+   "id": "D30",
+   "passed": true
+  },
+  {
+   "description": "The pinned wheel matches its pin and verifies file by file",
+   "detail": "pinned wheel SHA-256 matches and 84 installed files verify",
+   "id": "D31",
+   "passed": true
+  },
+  {
+   "description": "The Stage 2 evidence manifest still verifies",
+   "detail": "Stage 2 evidence manifest verifies 86/86",
+   "id": "D32",
+   "passed": true
+  },
+  {
+   "description": "No protected path was touched",
+   "detail": "11 changed paths, all under audit/ or docs/qa/audit-tooling-hardening/",
+   "id": "D33",
+   "passed": true
+  },
+  {
+   "description": "The official Stage 2 tag is untouched",
+   "detail": "control-p3.1-stage2 still points at main (7ce2dfb)",
+   "id": "D34",
+   "passed": true
+  },
+  {
+   "description": "The branch integrates with main without conflict",
+   "detail": "three-way merge with main is conflict-free",
+   "id": "D35",
+   "passed": true
+  },
+  {
+   "description": "Continuous integration is green on the audited head",
+   "detail": "2/2 check runs succeeded on the audited head",
+   "id": "D36",
+   "passed": true
+  },
+  {
+   "description": "Static findings are unchanged across the fix",
+   "detail": "static findings identical at base, fix and head; 6 on the changed Python files",
+   "id": "D37",
+   "passed": true
+  },
+  {
+   "description": "This audit ran on a Standard-fallback host, and says so",
+   "detail": "both live probes on this host select Standard for Core and Phase 2",
+   "id": "D38",
+   "passed": true
+  },
+  {
+   "description": "The handover's figure of 35 historical cases is traceable",
+   "detail": "the case list holds 25 CLI cases (CLI-01..CLI-25), the handover reports 35",
+   "id": "D39",
+   "passed": false
+  },
+  {
+   "description": "The Optimized-selecting-host figures were reproduced by this audit",
+   "detail": "this audit host (Intel(R) Xeon(R) Processor @ 2.10GHz) is not eligible for the Optimized route, so the 134/134 on an Optimized-selecting host and the 129/130 before-state remain developer-reported only",
+   "id": "D40",
+   "passed": false
+  },
+  {
+   "description": "The pull request is a draft while merge is prohibited",
+   "detail": "PR #25 is open and not a draft (mergeable_state clean) while merge is prohibited",
+   "id": "D41",
+   "passed": false
+  },
+  {
+   "description": "The review threads this audit closed are resolved on GitHub",
+   "detail": "2 review threads are still unresolved: ['audit/control-p2/summarize.py', 'audit/verdict_gate.py']",
+   "id": "D42",
+   "passed": false
+  }
+ ],
+ "holds": [
+  "P25-02"
+ ],
+ "raw_dir": "/tmp/claude-0/s/951302699919/scratchpad/p25/pr/docs/qa/independent-control-p25/raw",
+ "verdict": {
+  "exit_code": 3,
+  "overall": "CONDITIONAL GO",
+  "reason": "the F04/F05 closures and the reported non-regression hold; 4 findings and 1 hold item remain",
+  "undeclared_failures": []
+ }
+}

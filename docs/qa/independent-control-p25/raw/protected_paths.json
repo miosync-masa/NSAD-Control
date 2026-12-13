@@ -1,0 +1,40 @@
+{
+ "changed_count": 11,
+ "changed_paths": [
+  "audit/control-p1-1/README.md",
+  "audit/control-p1-1/summarize.py",
+  "audit/control-p2/README.md",
+  "audit/control-p2/probe_p2_auxiliary.py",
+  "audit/control-p2/summarize.py",
+  "audit/test_summarizer_contracts.py",
+  "audit/verdict_gate.py",
+  "docs/qa/audit-tooling-hardening/evidence.json",
+  "docs/qa/audit-tooling-hardening/f04-f05.json",
+  "docs/qa/audit-tooling-hardening/f04-f05.md",
+  "docs/qa/audit-tooling-hardening/report.md"
+ ],
+ "head": "0e8dfb0a7036132ce2de616e4b0a3bd29be99e24",
+ "main": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
+ "merge_base": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
+ "tag": {
+  "commit": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
+  "name": "control-p3.1-stage2",
+  "reachable_from_main": true,
+  "touched_by_branch": false
+ },
+ "touched_protected": {
+  "ci": [],
+  "existing_evidence_p1_1": [],
+  "existing_evidence_p2": [],
+  "pinned_wheel_pin": [],
+  "product_backend": [],
+  "product_frontend": [],
+  "product_scripts": [],
+  "stage2_evidence": []
+ },
+ "verdict": {
+  "changed_count": 11,
+  "every_change_under_audit_or_docs_qa_hardening": true,
+  "no_protected_path_touched": true
+ }
+}
