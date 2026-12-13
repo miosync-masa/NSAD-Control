@@ -594,7 +594,10 @@ def validate_d3_host_routes_diagnostic(d3: dict[str, Any], label: str) -> dict[s
         "recorded_in_raw_json": True,
         "host_cpu_model": host_cpu_model,
         "platform": host_platform,
-        "host_cpu_eligible": eligible,
+        # Legacy genuine_optimized_eligible is the combined runtime verdict.
+        # Without a CPU-specific measurement we cannot attribute a fallback to the CPU.
+        "host_cpu_eligible": recorded_cpu_eligible,
+        "host_runtime_eligible": eligible,
         "recorded_cpu_model_eligible": recorded_cpu_eligible,
         "recorded_runtime_environment_eligible": recorded_rt_eligible,
         "selected_execution_paths": {"core": c_path, "phase2": p_path},
@@ -604,6 +607,21 @@ def validate_d3_host_routes_diagnostic(d3: dict[str, Any], label: str) -> dict[s
         "independent_audit_completed": False,
         "independently_executed": False,
     }
+
+
+def optimized_audit_unexecuted_reason(diag: Mapping[str, Any] | None) -> str:
+    """Describe the host probe separately from the independent audit decision."""
+    if diag is None:
+        observation = "有効なホスト経路診断なし"
+    elif diag["route_selection_verified_without_fallback"]:
+        observation = "Core・Phase 2 ともに Optimized を選択"
+    elif diag["host_cpu_eligible"] is True:
+        observation = "CPU は適格、実行環境は非適格のため Standard にフォールバック"
+    elif diag["host_cpu_eligible"] is False:
+        observation = "CPU は非適格のため Standard にフォールバック"
+    else:
+        observation = "CPU 単独の適格性は未記録、Standard にフォールバック"
+    return f"{observation}。実 Optimized の独立監査は未実施。承認対象は Standard のみ。"
 
 
 def validate_findings_payload(raw_findings: Any, label: str = "findings_json") -> dict[str, list[dict[str, Any]]]:

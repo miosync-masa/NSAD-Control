@@ -1114,7 +1114,8 @@ def test_p1_codex_counterexample_eligible_cpu_and_execution_info_do_not_approve_
     assert doc_std["verdict"]["approved_routes"] == ["Standard"]
     assert "Optimized" not in doc_std["verdict"]["approved_routes"]
     opt_env = doc_std["environment"]["routes"]["Optimized"]
-    assert opt_env["host_cpu_eligible"] is True
+    assert opt_env["host_cpu_eligible"] is None  # legacy fixture lacks a separate CPU measurement
+    assert opt_env["host_runtime_eligible"] is True
     assert opt_env["route_selection_verified_without_fallback"] is True
     assert opt_env["developer_epyc_9v74_record_consistency_verified"] is True
     assert opt_env["independent_audit_completed"] is False
@@ -1282,7 +1283,8 @@ def test_p1_optimized_raw_dir_enforcement_for_p2_and_p11(tmp_path: Path) -> None
                 for c in ev_p2["verdict"]["indeterminate_checks"]
             )
             # Explicit false values in historical qa_d3 must never be overwritten to true!
-            assert ev_p2["environment"]["routes"]["Optimized"]["host_cpu_eligible"] is False
+            assert ev_p2["environment"]["routes"]["Optimized"]["host_cpu_eligible"] is None
+            assert ev_p2["environment"]["routes"]["Optimized"]["host_runtime_eligible"] is False
             assert ev_p2["environment"]["routes"]["Optimized"]["route_selection_verified_without_fallback"] is False
             assert ev_p2["environment"]["routes"]["Optimized"]["independent_audit_completed"] is False
 
@@ -1946,6 +1948,7 @@ def test_f02_separate_route_selection_vs_audit_completion_and_no_backfill(tmp_pa
     opt_p11 = ev_p11["environment"]["routes"]["Optimized_requested_on_this_host"]
     assert opt_p11["recorded_in_raw_json"] is False
     assert opt_p11["host_cpu_eligible"] is None
+    assert opt_p11["host_runtime_eligible"] is None
     assert opt_p11["selected_execution_paths"] is None
     assert opt_p11["route_selection_verified_without_fallback"] is None
     assert opt_p11["independent_audit_completed"] is False
@@ -1955,6 +1958,8 @@ def test_f02_separate_route_selection_vs_audit_completion_and_no_backfill(tmp_pa
     assert rc_p2 == 0
     opt_p2 = ev_p2["environment"]["routes"]["Optimized"]
     assert opt_p2["recorded_in_raw_json"] is True
+    assert opt_p2["host_cpu_eligible"] is None
+    assert opt_p2["host_runtime_eligible"] is False
     assert opt_p2["recorded_cpu_model_eligible"] is None
     assert opt_p2["recorded_runtime_environment_eligible"] is None
     assert opt_p2["recorded_route_selected_without_fallback"] is None
@@ -1997,27 +2002,84 @@ def test_f03_probe_p2_auxiliary_routes_unmocked_real_cli_against_fixed_wheel(tmp
     assert sev["core_flush_completed"] is True
     assert sev["phase2_flush_completed"] is True
     assert req["standard_control_result"]["standard_selected_on_both"] is True
-    if not req["genuine_optimized_eligible"]:
-        assert req["core_execution_info"]["path"] == "Standard"
-        assert req["phase2_execution_info"]["path"] == "Standard"
-        assert req["route_selected_without_fallback"] is False
+    paths = {name: req[f"{name}_execution_info"]["path"] for name in ("core", "phase2")}
+    selected = all(path == "Optimized" for path in paths.values())
+    assert req["route_selected_without_fallback"] is selected
+    assert req["genuine_optimized_eligible"] is selected
+    assert req["runtime_environment_eligible"] is selected
+    if selected:
+        assert req["cpu_model_eligible"] is True
+        assert req["qa_verdict_for_optimized_on_this_host"] == "ELIGIBLE_ROUTE_SELECTED_ONLY_AUDIT_NOT_EXECUTED"
+    else:
+        assert paths == {"core": "Standard", "phase2": "Standard"}
         assert "NOT_EXECUTED" in req["qa_verdict_for_optimized_on_this_host"]
 
-    # Feed the unmocked live routes output directly into BOTH P2 and P1.1 summarizer CLIs!
-    raw_p2_live = _copy_raw_tree(P2_RAW, tmp_path / "p2_with_live_d3")
-    shutil.copyfile(d3_out, raw_p2_live / "qa_d3_execution_routes.json")
-    rc_p2, ev_p2 = _run_summarizer_cli(P2_SUMMARIZE, raw_p2_live, tmp_path / "p2_live_ev.json")
-    assert rc_p2 == 0
-    assert ev_p2["verdict"]["overall"] == "GO"
-    assert ev_p2["verdict"]["approved_routes"] == ["Standard"]
-    assert ev_p2["environment"]["routes"]["Optimized"]["recorded_route_selected_without_fallback"] is False
+    for script, source, key in (
+        (P2_SUMMARIZE, P2_RAW, "Optimized"),
+        (P11_SUMMARIZE, P11_RAW, "Optimized_requested_on_this_host"),
+    ):
+        raw = _copy_raw_tree(source, tmp_path / key)
+        shutil.copyfile(d3_out, raw / "qa_d3_execution_routes.json")
+        rc, ev = _run_summarizer_cli(script, raw, tmp_path / f"{key}.json")
+        assert rc == 0
+        assert ev["verdict"]["overall"] == "GO"
+        assert ev["verdict"]["approved_routes"] == ["Standard"]
+        diag = ev["environment"]["routes"][key]
+        assert diag["host_cpu_eligible"] is req["cpu_model_eligible"]
+        assert diag["host_runtime_eligible"] is req["runtime_environment_eligible"]
+        assert diag["selected_execution_paths"] == paths
+        assert diag["recorded_route_selected_without_fallback"] is selected
+        assert diag["route_selection_verified_without_fallback"] is selected
+        assert diag["recorded_independent_optimized_audit_completed"] is False
+        assert diag["independent_audit_completed"] is False
+        assert diag["independently_executed"] is False
 
-    raw_p11_live = _copy_raw_tree(P11_RAW, tmp_path / "p11_with_live_d3")
-    shutil.copyfile(d3_out, raw_p11_live / "qa_d3_execution_routes.json")
-    rc_p11, ev_p11 = _run_summarizer_cli(P11_SUMMARIZE, raw_p11_live, tmp_path / "p11_live_ev.json")
-    assert rc_p11 == 0
-    assert ev_p11["verdict"]["overall"] == "GO"
-    assert ev_p11["verdict"]["approved_routes"] == ["Standard"]
+
+@pytest.mark.parametrize(
+    "cpu_ok,runtime_ok,expected_detail",
+    [
+        (True, True, "Optimized を選択"),
+        (True, False, "CPU は適格、実行環境は非適格"),
+        (False, False, "CPU は非適格"),
+        (None, False, "CPU 単独の適格性は未記録"),
+    ],
+)
+def test_f05_cpu_and_runtime_eligibility_are_distinct(
+    tmp_path: Path, cpu_ok: bool | None, runtime_ok: bool, expected_detail: str
+) -> None:
+    """Exercise both aggregators even on a host that cannot select Optimized."""
+    d3 = json.loads((P2_RAW / "qa_d3_execution_routes.json").read_text(encoding="utf-8"))
+    req = d3["requested_Optimized_result"]
+    if cpu_ok is not None:
+        req["cpu_model_eligible"] = cpu_ok
+        req["runtime_environment_eligible"] = runtime_ok
+    req["genuine_optimized_eligible"] = runtime_ok
+    req["route_selected_without_fallback"] = runtime_ok
+    if runtime_ok:
+        req["qa_verdict_for_optimized_on_this_host"] = "ELIGIBLE_ROUTE_SELECTED_ONLY_AUDIT_NOT_EXECUTED"
+        for engine in ("core", "phase2"):
+            req[f"{engine}_execution_info"]["path"] = "Optimized"
+    elif cpu_ok:
+        req["qa_verdict_for_optimized_on_this_host"] = "NOT_EXECUTED_ELIGIBLE_CPU_FALLBACK_TO_STANDARD_NOT_COUNTED"
+
+    for script, source, key in (
+        (P2_SUMMARIZE, P2_RAW, "Optimized"),
+        (P11_SUMMARIZE, P11_RAW, "Optimized_requested_on_this_host"),
+    ):
+        raw = _copy_raw_tree(source, tmp_path / key)
+        (raw / "qa_d3_execution_routes.json").write_text(json.dumps(d3), encoding="utf-8")
+        rc, ev = _run_summarizer_cli(script, raw, tmp_path / f"{key}.json")
+        assert rc == 0
+        assert ev["verdict"]["approved_routes"] == ["Standard"]
+        diag = ev["environment"]["routes"][key]
+        assert diag["host_cpu_eligible"] is cpu_ok
+        assert diag["recorded_cpu_model_eligible"] is cpu_ok
+        assert diag["host_runtime_eligible"] is runtime_ok
+        assert diag["recorded_runtime_environment_eligible"] is req.get("runtime_environment_eligible")
+        assert diag["route_selection_verified_without_fallback"] is runtime_ok
+        assert diag["independent_audit_completed"] is False
+        item = next(c for c in ev["verdict"]["unexecuted_items"] if c["check_id"].endswith(".real_optimized_route"))
+        assert expected_detail in item["detail"]
 
 
 def test_cli_25_verdict_comparisons_match_new_contract_and_saved_evidence(tmp_path: Path) -> None:

@@ -41,6 +41,7 @@ from audit.verdict_gate import (  # noqa: E402
     compare_with_historical_evidence,
     get_path,
     load_strict_json_object,
+    optimized_audit_unexecuted_reason,
     require_bool,
     require_dict,
     require_engine_execution_paths,
@@ -1654,19 +1655,10 @@ def evaluate_p11(
             reject_unsupported_optimized_option,
         )
 
-    opt_reason = (
-        "監査ホストの CPU 適格性・execution_info 経路選択は診断記録済だが、"
-        "実 Optimized 独立監査の来歴束縛・承認機能は対象外（未実施）のため Standard のみ承認対象"
-        if (d3_diag and d3_diag["host_cpu_eligible"])
-        else (
-            "実 Optimized 演算経路の独立監査は未実施（非適格 CPU の Standard フォールバック・"
-            "CPU 適格性・execution_info・開発者提出記録はいずれも独立監査完了へ非昇格）"
-        )
-    )
     gate.add_unexecuted(
         "p11.real_optimized_route",
         "実 Optimized 演算経路の独立監査（将来タスク）",
-        opt_reason,
+        optimized_audit_unexecuted_reason(d3_diag),
         required=("Optimized" in required_routes),
     )
 
@@ -1749,6 +1741,7 @@ def evaluate_p11(
             "phase2": d3_diag["selected_execution_paths"]["phase2"],
             "selected_execution_paths": d3_diag["selected_execution_paths"],
             "host_cpu_eligible": d3_diag["host_cpu_eligible"],
+            "host_runtime_eligible": d3_diag["host_runtime_eligible"],
             "recorded_cpu_model_eligible": d3_diag["recorded_cpu_model_eligible"],
             "recorded_runtime_environment_eligible": d3_diag["recorded_runtime_environment_eligible"],
             "route_selection_verified_without_fallback": d3_diag["route_selection_verified_without_fallback"],
@@ -1771,6 +1764,7 @@ def evaluate_p11(
             "phase2": None,
             "selected_execution_paths": None,
             "host_cpu_eligible": None,
+            "host_runtime_eligible": None,
             "route_selection_verified_without_fallback": None,
             "independent_audit_completed": False,
             "independently_executed": False,
