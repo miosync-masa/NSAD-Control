@@ -1,22 +1,28 @@
 {
   "base_main": "cf7c22406b82b6a791ac65a6cb778cd2d6e0ea71",
-  "prior_pr25_head": "62af1c1edf04783f002dee2dbaa3d61b2428662c",
+  "prior_pr25_heads": {
+    "initial_pr25_head": "62af1c1edf04783f002dee2dbaa3d61b2428662c",
+    "reviewed_nogo_head": "1699ae85a2c799f220cf607fef5b3b852ced3733"
+  },
   "latest_main_verified_mergeable": {
     "latest_main_commit": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
     "stage2_frozen_tag": "control-p3.1-stage2",
     "stage2_frozen_tag_commit": "7ce2dfb58adc5981b53619c812fe867c3b006e3d",
     "clean_three_way_merge": true,
     "overlapping_paths_with_stage2_main": 0,
-    "stage2_audit_manifest_files_verified": 86
+    "stage2_audit_manifest_files_verified": 86,
+    "stage2_auditor_self_tests_passed": 251,
+    "pinned_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+    "pinned_wheel_installed_files_verified": 84
   },
   "protected_assets_modified": 0,
   "unmodified_raw_file_counts": {
     "control_p1_1_raw_files": 21,
     "control_p2_raw_files": 27
   },
-  "codex_review_closure": {
+  "codex_review_closure_preserved": {
     "P1_optimized_approval_scope": {
-      "status": "CLOSED",
+      "status": "CLOSED_AND_MINIMIZED_UNDER_F01",
       "separated_dimensions": [
         "host_cpu_eligible",
         "route_selection_verified_without_fallback",
@@ -43,7 +49,7 @@
       }
     },
     "P2_recursive_strict_container_typing": {
-      "status": "CLOSED",
+      "status": "CLOSED_PRESERVED",
       "enforced_checks": [
         "bool_vs_int_strict_separation",
         "int_vs_float_strict_separation",
@@ -65,6 +71,1012 @@
       }
     }
   },
+  "independent_diff_review_closure_f01_to_f03": {
+    "F01_provenance_vs_content_and_minimal_approval_scope": {
+      "status": "CLOSED",
+      "approvable_routes": [
+        "Standard"
+      ],
+      "optimized_raw_dir_approval_pathway": "REMOVED_FAIL_CLOSED_INDETERMINATE_EXIT_2",
+      "require_route_optimized_behavior": "INDETERMINATE_EXIT_2",
+      "provenance_non_claim": "File names, directory names, raw byte SHA-256 hashes, and normalized JSON hashes cannot prove independent actor provenance and are never used to approve Optimized execution.",
+      "before_1699ae8": {
+        "cli_09_p2_synthetic_or_reformatted_optimized_raw_dir": {
+          "exit_code": 0,
+          "verdict": "GO",
+          "approved_routes": [
+            "Standard",
+            "Optimized"
+          ]
+        },
+        "cli_10_p11_synthetic_optimized_raw_dir": {
+          "exit_code": 0,
+          "verdict": "GO",
+          "approved_routes": [
+            "Standard",
+            "Optimized"
+          ]
+        }
+      },
+      "after_fix": {
+        "cli_09_p2_synthetic_or_reformatted_optimized_raw_dir": {
+          "exit_code": 2,
+          "verdict": "INDETERMINATE",
+          "approved_routes": [],
+          "rejected_check_id": "p2.unsupported_optimized_approval_option"
+        },
+        "cli_10_p11_synthetic_optimized_raw_dir": {
+          "exit_code": 2,
+          "verdict": "INDETERMINATE",
+          "approved_routes": [],
+          "rejected_check_id": "p11.unsupported_optimized_approval_option"
+        }
+      }
+    },
+    "F02_mandatory_standard_route_evidence_and_no_backfill": {
+      "status": "CLOSED",
+      "p11_mandatory_route_bearing_gates_count": 9,
+      "p11_mandatory_route_bearing_gates": {
+        "p11.dev_probe_standard": {
+          "raw_file": "ext4-dev-control-p11-Standard.json",
+          "mandatory_route_fields": [
+            "requested_route",
+            "publication_sigkill_and_contender.execution_paths",
+            "bootstrap_sigkill_and_contender.execution_paths"
+          ]
+        },
+        "p11.historical_pr15": {
+          "raw_file": "ext4-pr15-Standard.json",
+          "mandatory_route_fields": [
+            "route",
+            "cases.retry_unsynced_ancestor.execution_paths",
+            "cases.interrupted_auto_rotation.worker_execution_paths",
+            "cases.interrupted_auto_rotation.recovery_execution_paths",
+            "cases.unsynced_publication_after_process_death.execution_paths",
+            "cases.unsynced_publication_after_process_death.recovered_execution_paths"
+          ]
+        },
+        "p11.historical_pr16": {
+          "raw_file": "ext4-pr16-Standard.json",
+          "mandatory_route_fields": [
+            "route",
+            "cases.nested_parent_creation.execution_paths",
+            "cases.cold_restart_after_root_parent_error.execution_paths",
+            "cases.contender_during_unresolved_publication.owner_execution_paths"
+          ]
+        },
+        "p11.historical_pr17": {
+          "raw_file": "ext4-pr17-Standard.json",
+          "mandatory_route_fields": [
+            "route",
+            "cases.contend_at_catalog_commit.execution_paths",
+            "cases.alias_after_failed_root_parent.execution_paths",
+            "cases.healthy_alias_immediate_restore.execution_paths"
+          ]
+        },
+        "p11.state_machine_scan": {
+          "raw_file": "ext4-state-Standard.json",
+          "mandatory_route_fields": [
+            "routes"
+          ]
+        },
+        "p11.concurrent_publication": {
+          "raw_file": "ext4-concurrent-Standard.json",
+          "mandatory_route_fields": [
+            "route",
+            "cases.forward_seek.execution_paths",
+            "cases.play_batch.execution_paths"
+          ]
+        },
+        "p11.numeric_oracle": {
+          "raw_file": "ext4-matrix-Standard.json",
+          "mandatory_route_fields": [
+            "route",
+            "scenarios.*.baseline.checks.{actual_route,eligible_route}",
+            "scenarios.*.candidate.checks.{actual_route,eligible_route}"
+          ]
+        },
+        "p11.chromium_7_scenarios": {
+          "raw_file": "ext4-browser-Standard.json",
+          "mandatory_route_fields": [
+            "route"
+          ]
+        },
+        "p11.stop_missing_chromium": {
+          "raw_file": "ext4-stop-missing-Standard.json",
+          "mandatory_route_fields": [
+            "actual_seed_paths"
+          ]
+        }
+      },
+      "p11_historical_files_without_per_file_route_field": [
+        "ext4-view-before-6bd3a3f.json",
+        "ext4-view-after-de811a4.json",
+        "ext4-independent-p11-Standard.json",
+        "ext4-crashmodel-before-6bd3a3f-Standard.json",
+        "ext4-crashmodel-after-de811a4-Standard.json",
+        "ext4-r01-Standard.json",
+        "ext4-r02-Standard.json",
+        "ext4-r03-Standard.json",
+        "ext4-rootmove-Standard.json",
+        "ext4-cp1-fault-Standard.json",
+        "ext4-cp1-conc-Standard.json",
+        "ext4-stop-locked-Standard.json"
+      ],
+      "p11_historical_absent_files_disclosed_without_backfill": [
+        "ext4-static-and-tests.json",
+        "qa_d3_execution_routes.json"
+      ],
+      "p2_mandatory_route_bearing_gates_count": 10,
+      "p2_mandatory_route_bearing_gates": {
+        "p2.qa_c_causal_c5_tags": {
+          "raw_files": [
+            "qa_abcde_independent_alibaba.json"
+          ],
+          "mandatory_route_fields": [
+            "qa_c3_and_d_direct_wheel_evaluation.phase2_operational_summary.execution_path"
+          ]
+        },
+        "p2.qa_d1_core_only_oracles": {
+          "raw_files": [
+            "qa_d1_core_cli_oracle.json",
+            "qa_d1_verify_alibaba_core.json"
+          ],
+          "mandatory_route_fields": [
+            "qa_d1_core_cli_oracle.execution_path",
+            "qa_d1_core_cli_oracle.checks_by_category.terminal_execution_path",
+            "qa_d1_verify_alibaba_core.route"
+          ]
+        },
+        "p2.qa_d2_tagged_wheel_oracles": {
+          "raw_files": [
+            "qa_d2_pr2_fixed_projection.json",
+            "qa_d2_f3_http_wheel_oracle.json"
+          ],
+          "mandatory_route_fields": [
+            "qa_d2_pr2_fixed_projection.routes",
+            "qa_d2_pr2_fixed_projection.checks.{control_execution_routes,execution_route}",
+            "qa_d2_f3_http_wheel_oracle.route",
+            "qa_d2_f3_http_wheel_oracle.actual_engine_routes",
+            "qa_d2_f3_http_wheel_oracle.checks_by_category.{core_execution_route,phase2_execution_route}"
+          ]
+        },
+        "p2.qa_e_counterfactual_tag_swap": {
+          "raw_files": [
+            "qa_e_control_r3_pairs.json"
+          ],
+          "mandatory_route_fields": [
+            "pairs[0..5].paths"
+          ]
+        },
+        "p2.qa_f3_h_midpoint_restore_and_http": {
+          "raw_files": [
+            "qa_f3_h_http_and_perf.json"
+          ],
+          "mandatory_route_fields": [
+            "route"
+          ]
+        },
+        "p2.qa_i_synthetic_matrix": {
+          "raw_files": [
+            "qa_i_synthetic_matrix.json"
+          ],
+          "mandatory_route_fields": [
+            "route",
+            "scenarios.*.baseline.checks.{actual_route,eligible_route}",
+            "scenarios.*.candidate.checks.{actual_route,eligible_route}"
+          ]
+        },
+        "p2.qa_i_synthetic_browser": {
+          "raw_files": [
+            "qa_i_synthetic_browser.json"
+          ],
+          "mandatory_route_fields": [
+            "route"
+          ]
+        },
+        "p2.qa_i_state_machine": {
+          "raw_files": [
+            "qa_i_state_machine.json"
+          ],
+          "mandatory_route_fields": [
+            "routes"
+          ]
+        },
+        "p2.qa_i_control_p11": {
+          "raw_files": [
+            "qa_i_control_p11.json"
+          ],
+          "mandatory_route_fields": [
+            "requested_route",
+            "publication_sigkill_and_contender.execution_paths",
+            "bootstrap_sigkill_and_contender.execution_paths"
+          ]
+        },
+        "p2.qa_i_historical_pr15_to_17": {
+          "raw_files": [
+            "qa_i_pr15.json",
+            "qa_i_pr16.json",
+            "qa_i_pr17.json"
+          ],
+          "mandatory_route_fields": [
+            "pr15.route + cases.{retry_unsynced_ancestor,interrupted_auto_rotation,unsynced_publication_after_process_death}.*_execution_paths",
+            "pr16.route + cases.{nested_parent_creation,cold_restart_after_root_parent_error,contender_during_unresolved_publication}.*_execution_paths",
+            "pr17.route + cases.{contend_at_catalog_commit,alias_after_failed_root_parent,healthy_alias_immediate_restore}.execution_paths"
+          ]
+        }
+      },
+      "p2_historical_files_without_per_file_route_field": [
+        "qa_a1_parent_batch_instance.json",
+        "qa_f1_f2_f4_adversarial.json",
+        "qa_g_browser.json",
+        "qa_i_static_and_tests.json",
+        "qa_i_cp1_fault.json",
+        "qa_i_concurrency.json",
+        "qa_i_d33_r01.json",
+        "qa_i_d33_r02.json",
+        "qa_i_d33_r03.json",
+        "qa_i_d33_rootmove.json",
+        "qa_i_d33_view.json",
+        "qa_i_d33_crashmodel.json"
+      ],
+      "p2_historical_absent_subfields_disclosed_without_backfill": {
+        "qa_abcde_independent_alibaba.json": [
+          "qa_c3_and_d_direct_wheel_evaluation.core_operational_summary.execution_path (NSADStreamingEngine.operational_summary() does not emit execution_path; Core Standard route is verified in qa_d1_core_cli_oracle, qa_d1_verify_alibaba_core, qa_d2_pr2_fixed_projection, and qa_d2_f3_http_wheel_oracle)"
+        ],
+        "qa_d3_execution_routes.json": [
+          "requested_Optimized_result.cpu_model_eligible",
+          "requested_Optimized_result.runtime_environment_eligible",
+          "requested_Optimized_result.route_selected_without_fallback",
+          "requested_Optimized_result.independent_optimized_audit_completed",
+          "requested_Optimized_result.standard_control_result",
+          "requested_Optimized_result.synthetic_engine_verification"
+        ]
+      },
+      "impact_of_historical_absent_fields_on_approval_scope": "All NSAD numerical, replay, checkpoint/restore, state-machine, and durability gates that instantiate NSAD engines in P1.1 (9/9 route-bearing gates) and P2 (10/10 route-bearing gates) record explicit Standard route / execution_paths proof, so unmodified Standard approval remains GO (['Standard']). Storage-only / UI-only probes without per-file route fields and omitted optional host-diagnostic subfields are left as None / explicitly disclosed in route_evidence_coverage rather than backfilled, and any unexpected 'route' key injected into those historical schemas is rejected as INDETERMINATE.",
+      "before_1699ae8_vs_after_fix_counterexamples": {
+        "missing_pr15_case_execution_paths_cli_15": {
+          "before_1699ae8": {
+            "exit_code": 0,
+            "verdict": "GO"
+          },
+          "after_fix": {
+            "exit_code": 2,
+            "verdict": "INDETERMINATE"
+          }
+        },
+        "missing_p11_pr16_owner_execution_paths_cli_16": {
+          "before_1699ae8": {
+            "exit_code": 0,
+            "verdict": "GO"
+          },
+          "after_fix": {
+            "exit_code": 2,
+            "verdict": "INDETERMINATE"
+          }
+        },
+        "missing_phase2_operational_summary_execution_path_cli_17": {
+          "before_1699ae8": {
+            "exit_code": 0,
+            "verdict": "GO"
+          },
+          "after_fix": {
+            "exit_code": 2,
+            "verdict": "INDETERMINATE"
+          }
+        },
+        "missing_matrix_actual_route_check_cli_18": {
+          "before_1699ae8": {
+            "exit_code": 0,
+            "verdict": "GO"
+          },
+          "after_fix": {
+            "exit_code": 2,
+            "verdict": "INDETERMINATE"
+          }
+        },
+        "unexpected_route_key_in_qa_g_browser_cli_19": {
+          "before_1699ae8": {
+            "exit_code": 0,
+            "verdict": "GO"
+          },
+          "after_fix": {
+            "exit_code": 2,
+            "verdict": "INDETERMINATE"
+          }
+        },
+        "non_route_failure_separates_route_selection_from_audit_completion_cli_21": {
+          "before_1699ae8": {
+            "exit_code": 1,
+            "verdict": "NO-GO",
+            "standard_audit_completed": true
+          },
+          "after_fix": {
+            "exit_code": 1,
+            "verdict": "NO-GO",
+            "standard_route_selected": true,
+            "standard_audit_completed": false
+          }
+        }
+      }
+    },
+    "F03_fixed_wheel_public_api_routes_cli": {
+      "status": "CLOSED",
+      "public_api_calls": {
+        "core": "core_ref = fit_frozen_reference(...); core = core_ref.create_engine(expected_sampling_interval=10.0)",
+        "phase2": "p2_ref = fit_context_reference(...); p2 = ContextConditionedNSADEngine(p2_ref, expected_sampling_interval=10.0)"
+      },
+      "removed_nonexistent_calls": [
+        "NSADStreamingEngine.from_reference",
+        "ContextConditionedNSADEngine.from_reference"
+      ],
+      "before_1699ae8_real_cli": {
+        "exit_code": 1,
+        "stderr_tail": [
+          "        [sys.executable, \"-c\", probe_code],",
+          "    ...<4 lines>...",
+          "        check=True,",
+          "    )",
+          "  File \"/home/antigravity/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/subprocess.py\", line 578, in run",
+          "    raise CalledProcessError(retcode, process.args,",
+          "                             output=stdout, stderr=stderr)",
+          "subprocess.CalledProcessError: Command '['/home/antigravity/miosync-masa/NSAD-Control/.venv/bin/python', '-c', '\\nimport json\\nimport numpy as np\\nfrom context_conditioned_nsad.engine import ContextConditionedNSADEngine\\nfrom lambda3_detector.gate2 import NSADStreamingEngine\\nfrom lambda3_detector.model_builder import ReferenceFitConfig, fit_context_reference, fit_frozen_reference\\n\\nrng = np.random.default_rng(0)\\nx = rng.normal(size=(240, 3))\\ntags = [\"a\"] * 240\\ncfg = ReferenceFitConfig(K=1)\\ncore_ref = fit_frozen_reference(x, feature_names=(\"f0\", \"f1\", \"f2\"), config=cfg)\\np2_ref = fit_context_reference(x, tags, feature_names=(\"f0\", \"f1\", \"f2\"), config=cfg)\\ncore = NSADStreamingEngine.from_reference(core_ref)\\np2 = ContextConditionedNSADEngine.from_reference(p2_ref)\\nprint(json.dumps({\"core\": core.execution_info, \"phase2\": p2.execution_info}))\\n']' returned non-zero exit status 1."
+        ]
+      },
+      "after_fix_real_cli": {
+        "exit_code": 0,
+        "stdout": "{\"written\": \"/tmp/pr25_measure_5wb04px8/d3_after.json\", \"cpu_model_eligible\": false, \"runtime_environment_eligible\": false, \"genuine_optimized_eligible\": false, \"route_selected_without_fallback\": false, \"independent_optimized_audit_completed\": false}",
+        "host_cpu_model": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+        "cpu_model_eligible": false,
+        "runtime_environment_eligible": false,
+        "core_selected_path": "Standard",
+        "phase2_selected_path": "Standard",
+        "route_selected_without_fallback": false,
+        "independent_optimized_audit_completed": false,
+        "qa_verdict_for_optimized_on_this_host": "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED",
+        "standard_selected_on_both": true,
+        "synthetic_engine_verification": {
+          "reference_rows": 2200,
+          "evaluation_rows": 32,
+          "core_reference_sufficient": true,
+          "phase2_reference_sufficient": true,
+          "core_valid_frames": 32,
+          "phase2_valid_frames": 32,
+          "core_flush_completed": true,
+          "phase2_flush_completed": true
+        }
+      }
+    }
+  },
+  "cli_25_verdict_comparisons": [
+    {
+      "case_id": "CLI-01",
+      "scenario": "P1.1 unmodified raw default (Standard)",
+      "new_contract_mapping": "F01/F02 Standard acceptance & zero d3 backfill",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-02",
+      "scenario": "P1.1 unmodified raw + --compare-existing",
+      "new_contract_mapping": "Historical comparison parity (26/26 PASS)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-03",
+      "scenario": "P2 unmodified raw default (Standard)",
+      "new_contract_mapping": "F01/F02 Standard acceptance (10/10 route gates)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-04",
+      "scenario": "P2 unmodified raw + --compare-existing",
+      "new_contract_mapping": "Historical comparison parity (21/21 PASS)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-05",
+      "scenario": "P1.1 --require-route Standard",
+      "new_contract_mapping": "Explicit Standard requirement passes",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-06",
+      "scenario": "P2 --require-route Standard",
+      "new_contract_mapping": "Explicit Standard requirement passes",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-07",
+      "scenario": "P1.1 --require-route Optimized",
+      "new_contract_mapping": "F01/P1 unexecuted Optimized route -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-08",
+      "scenario": "P2 --require-route Optimized",
+      "new_contract_mapping": "F01/P1 unexecuted Optimized route -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-09",
+      "scenario": "F01 counterexample: P2 --optimized-raw-dir <synthetic_opt_dir> --require-route Standard --require-route Optimized",
+      "new_contract_mapping": "F01: --optimized-raw-dir removed from approval scope -> INDETERMINATE (exit 2), zero false->true overwrite",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard",
+          "Optimized"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": true
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-10",
+      "scenario": "F01 counterexample: P1.1 --optimized-raw-dir <synthetic_p11_opt_dir> --require-route Standard --require-route Optimized",
+      "new_contract_mapping": "F01: --optimized-raw-dir removed from approval scope -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard",
+          "Optimized"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": true
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-11",
+      "scenario": "F01 counterexample: P2 --optimized-raw-dir <synthetic_opt_dir> (default route)",
+      "new_contract_mapping": "F01: passing --optimized-raw-dir fails closed even without --require-route Optimized",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard",
+          "Optimized"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": true
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-12",
+      "scenario": "F01 option rejection: P2 --optimized-raw-dir docs/qa/control-p2",
+      "new_contract_mapping": "F01: unsupported option rejected with INDETERMINATE (exit 2) without relying on path/hash provenance heuristics",
+      "before_1699ae8": {
+        "exit_code": 1,
+        "verdict": "NO-GO",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-13",
+      "scenario": "Codex P1 counterexample: P2 eligible qa_d3 + fake independent_optimized_audit_completed=true (default)",
+      "new_contract_mapping": "Codex P1 & F01: GO for Standard ONLY; Optimized never promoted",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-14",
+      "scenario": "Codex P1 counterexample: P2 eligible qa_d3 + --require-route Optimized",
+      "new_contract_mapping": "Codex P1 & F01: INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": true,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-15",
+      "scenario": "F02 counterexample: P2 qa_i_pr15.json missing cases.retry_unsynced_ancestor.execution_paths",
+      "new_contract_mapping": "F02: missing mandatory per-case execution_paths -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-16",
+      "scenario": "F02 counterexample: P1.1 ext4-pr16-Standard.json missing cases.contender_during_unresolved_publication.owner_execution_paths",
+      "new_contract_mapping": "F02: missing mandatory per-case owner_execution_paths -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-17",
+      "scenario": "F02 counterexample: P2 qa_abcde missing phase2_operational_summary.execution_path",
+      "new_contract_mapping": "F02: missing mandatory Phase 2 operational_summary.execution_path -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-18",
+      "scenario": "F02 counterexample: P2 qa_i_synthetic_matrix.json missing checks.actual_route (sum preserved)",
+      "new_contract_mapping": "F02: missing mandatory per-scenario actual_route check -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-19",
+      "scenario": "F02 counterexample: P2 qa_g_browser.json injected with unexpected route='Optimized'",
+      "new_contract_mapping": "F02: unexpected extra route key in route-less historical file -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-20",
+      "scenario": "F02 route contradiction: P2 qa_i_pr15.json recovery_execution_paths={'core':'Optimized','phase2':'Standard'}",
+      "new_contract_mapping": "F02: route contradiction / unintended mismatch -> NO-GO (exit 1)",
+      "before_1699ae8": {
+        "exit_code": 1,
+        "verdict": "NO-GO",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 1,
+        "verdict": "NO-GO",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-21",
+      "scenario": "F02 separate derivation: P2 non-route failure (qa_f1_f2_f4 f1.passed=9)",
+      "new_contract_mapping": "F02: NO-GO (exit 1) with Standard.route_selection=true but Standard.independent_audit_completed=false",
+      "before_1699ae8": {
+        "exit_code": 1,
+        "verdict": "NO-GO",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 1,
+        "verdict": "NO-GO",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-22",
+      "scenario": "Codex P2 counterexample: P2 qa_f3_h identity_match={'core':1,'phase2':1}",
+      "new_contract_mapping": "Codex P2: recursive bool vs int confusion -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": false,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-23",
+      "scenario": "P1.1 unmodified raw + --require-static-tests (ext4-static-and-tests.json absent)",
+      "new_contract_mapping": "Mandatory unexecuted static-suite JSON -> INDETERMINATE (exit 2)",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": true,
+        "standard_audit_completed": false,
+        "optimized_host_eligible": null,
+        "optimized_audit_completed": false
+      }
+    },
+    {
+      "case_id": "CLI-24",
+      "scenario": "F03 counterexample: unmocked real CLI `probe_p2_auxiliary.py routes` against pinned wheel",
+      "new_contract_mapping": "F03: fixed wheel public API (`create_engine` / `ContextConditionedNSADEngine(p2_ref, ...)`), exit 0, diagnostic only",
+      "before_1699ae8": {
+        "exit_code": 1,
+        "verdict": "CRASH (subprocess.CalledProcessError: Command '['/home/antigravity/miosync-masa/NSAD-Control/.venv/bin/python', '-c', '\\nimport json\\nimport numpy as np\\nfrom context_conditioned_nsad.engine import ContextConditionedNSADEngine\\nfrom lambda3_detector.gate2 import NSADStreamingEngine\\nfrom lambda3_detector.model_builder import ReferenceFitConfig, fit_context_reference, fit_frozen_reference\\n\\nrng = np.random.default_rng(0)\\nx = rng.normal(size=(240, 3))\\ntags = [\"a\"] * 240\\ncfg = ReferenceFitConfig(K=1)\\ncore_ref = fit_frozen_reference(x, feature_names=(\"f0\", \"f1\", \"f2\"), config=cfg)\\np2_ref = fit_context_reference(x, tags, feature_names=(\"f0\", \"f1\", \"f2\"), config=cfg)\\ncore = NSADStreamingEngine.from_reference(core_ref)\\np2 = ContextConditionedNSADEngine.from_reference(p2_ref)\\nprint(json.dumps({\"core\": core.execution_info, \"phase2\": p2.execution_info}))\\n']' returned non-zero exit status 1.)",
+        "approved_routes": []
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "DIAGNOSTIC_OK",
+        "approved_routes": [],
+        "qa_verdict_for_optimized_on_this_host": "NOT_EXECUTED_INELIGIBLE_CPU_FALLBACK_NOT_COUNTED",
+        "synthetic_engine_verification": {
+          "reference_rows": 2200,
+          "evaluation_rows": 32,
+          "core_reference_sufficient": true,
+          "phase2_reference_sufficient": true,
+          "core_valid_frames": 32,
+          "phase2_valid_frames": 32,
+          "core_flush_completed": true,
+          "phase2_flush_completed": true
+        }
+      }
+    },
+    {
+      "case_id": "CLI-25",
+      "scenario": "F03->F02 pipeline: P2 summarize.py consuming live CLI-24 qa_d3_execution_routes.json",
+      "new_contract_mapping": "F03+F02: live routes JSON accepted as diagnostic, GO for Standard ONLY",
+      "before_1699ae8": {
+        "exit_code": 2,
+        "verdict": "INDETERMINATE",
+        "approved_routes": [],
+        "standard_route_selected": null,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      },
+      "after_fix": {
+        "exit_code": 0,
+        "verdict": "GO",
+        "approved_routes": [
+          "Standard"
+        ],
+        "standard_route_selected": true,
+        "standard_audit_completed": true,
+        "optimized_host_eligible": false,
+        "optimized_audit_completed": false
+      }
+    }
+  ],
   "reevaluation_comparison": {
     "control_p1_1": {
       "historical_evidence_path": "/home/antigravity/miosync-masa/NSAD-Control/docs/qa/independent-control-p1-1/evidence.json",
@@ -90,7 +1102,7 @@
         "major_findings": 0,
         "minor_findings": 0
       },
-      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 および CLI 試験 5 項目の文字列をハードコードしていた。新集計器は raw JSON 21 ファイル＋固定 wheel 84 ファイル実測照合の計 26 必須ゲートを再帰的厳格型検査の上で評価して GO（exit 0）を導出し、raw/ に記録のない CLI 静的試験（ext4-static-and-tests.json 不在分）は捏造せず unexecuted_items に分離した。"
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 および CLI 試験 5 項目の文字列をハードコードしていた。新集計器は raw JSON 21 ファイル（うち経路依存 9 必須ゲートで Standard 実行経路を個別検証）＋固定 wheel 84 ファイル実測照合の計 26 必須ゲートを再帰的厳格型検査の上で評価して GO（exit 0・approved_routes=['Standard']）を導出し、raw/ に不在の ext4-static-and-tests.json および qa_d3_execution_routes.json は合格値で補完せず None／unexecuted_items として明示した。"
     },
     "control_p2": {
       "historical_evidence_path": "/home/antigravity/miosync-masa/NSAD-Control/docs/qa/independent-control-p2/evidence.json",
@@ -116,21 +1128,47 @@
         "major_findings": 0,
         "minor_findings": 1
       },
-      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 をハードコードしていた。新集計器は raw JSON 27 ファイル＋EPYC 記録相互整合＋固定 wheel 84 ファイル実測照合の計 21 必須複合ゲートを再帰的厳格型検査の上で評価して GO（exit 0）と Minor 1 件（CP2-MIN-01）を導出し、CPU 適格性・execution_info 選択・開発者実測・独立監査完了を分離して承認経路を Standard のみに厳格限定した。"
+      "scope_refinement_note": "旧 summarize.py は verdict=GO・exit_code=0 をハードコードしていた。新集計器は raw JSON 27 ファイル（うち経路依存 10 必須ゲートで Standard 実行経路・ケース別 execution_paths を個別検証）＋EPYC 記録相互整合＋固定 wheel 84 ファイル実測照合の計 21 必須複合ゲートを再帰的厳格型検査の上で評価して GO（exit 0・approved_routes=['Standard']）と Minor 1 件（CP2-MIN-01）を導出し、CPU 適格性・execution_info 選択・開発者実測は診断情報としてのみ保持し独立監査完了へ昇格させない。"
     }
+  },
+  "future_task_optimized_independent_audit_design": {
+    "status": "REGISTERED_NOT_IMPLEMENTED_IN_PR25",
+    "required_design_pillars": [
+      {
+        "id": "FUT-OPT-01",
+        "topic": "独立実行主体と証拠生成主体の来歴",
+        "requirement": "開発者環境と物理的・権限的に分離された独立監査実行主体（auditor identity）および各プローブ生成主体の来歴を、ファイル名・ディレクトリ名・内容ハッシュ以外の検証可能な実行証跡で記録すること。"
+      },
+      {
+        "id": "FUT-OPT-02",
+        "topic": "実行ID・対象コミット・wheel・環境の束縛",
+        "requirement": "単一の独立監査 run_id に対し、対象製品コミット SHA、固定 wheel SHA-256、監査ホスト CPU／カーネル／BLAS スレッド構成（execution_info.environment）、および生成された全 raw JSON を一貫したマニフェストで束縛すること。"
+      },
+      {
+        "id": "FUT-OPT-03",
+        "topic": "必須ケース全体の経路証明",
+        "requirement": "数値オラクルだけでなく、過去の raw スキーマでファイル単位の execution_paths を持たなかった UI／永続化／排他プローブを含む全必須ケースについて、実バックエンドセッションの execution_info がフォールバックなく Optimized であったことをケース単位で証明すること。"
+      },
+      {
+        "id": "FUT-OPT-04",
+        "topic": "開発者証拠と独立監査証拠の役割分離",
+        "requirement": "開発者提出の Optimized 実測記録は経路間整合の参照対照に限定し、独立監査証拠の入力・補完・代替として一切流用できない構造を維持すること。"
+      },
+      {
+        "id": "FUT-OPT-05",
+        "topic": "証拠の完全性と出所の真正性の区別",
+        "requirement": "JSON スキーマ妥当性・SHA-256 完全性（integrity）と、独立監査主体が実機上で生成した出所の真正性（authenticity / provenance）を別層として設計・検証すること。"
+      }
+    ]
   },
   "auditor_self_verification": {
     "test_suite": "audit/test_summarizer_contracts.py",
-    "pytest_summary": "102 passed in 12.80s",
-    "baseline_preserved_tests": 59,
-    "new_p1_p2_closure_tests": 43,
-    "p11_single_failure_mutations_verified": 26,
-    "p2_single_failure_mutations_verified": 21,
-    "missing_file_negative_cases_verified": 50,
-    "corrupted_and_non_object_json_cases_verified": 10,
-    "p1_optimized_scope_and_anti_spoofing_cases_verified": 12,
-    "p2_recursive_bool_int_float_nested_key_element_cases_verified": 40,
-    "mandatory_unexecuted_and_major_finding_cases_verified": 5,
+    "pytest_total_passed": 130,
+    "preserved_1699ae8_contract_tests": 102,
+    "new_f01_f02_f03_and_cli25_tests": 28,
+    "cli_25_verdict_comparisons_verified": 25,
+    "unmocked_fixed_wheel_routes_cli_verified": true,
+    "stage2_auditor_non_regression_tests_passed": 251,
     "readme_cli_contracts_verified": [
       "audit/control-p1-1/README.md",
       "audit/control-p2/README.md"

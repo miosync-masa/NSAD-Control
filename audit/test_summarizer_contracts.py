@@ -1154,30 +1154,76 @@ def test_p1_probe_p2_auxiliary_routes_separates_eligibility_from_audit_completio
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     aux_mod = _load_module_from_path("aux_p2_routes_test", REPO / "audit/control-p2/probe_p2_auxiliary.py")
-    sample_info = json.loads((P2_RAW / "qa_d3_execution_routes.json").read_text(encoding="utf-8"))[
-        "requested_Optimized_result"
-    ]["core_execution_info"]
-    opt_info = json.loads(json.dumps(sample_info))
-    opt_info["path"] = "Optimized"
+    eligible_env = {
+        "python": "3.13.18",
+        "machine": "x86_64",
+        "system": "Linux",
+        "cpu": aux_mod.VALIDATED_OPTIMIZED_CPU,
+        "libraries": dict(aux_mod.VALIDATED_OPTIMIZED_LIBS),
+        "array_api_dispatch": False,
+        "pools": [
+            {
+                "internal_api": "openblas",
+                "version": "0.3.34.237.2",
+                "num_threads": 1,
+                "architecture": "SkylakeX",
+                "threading_layer": "pthreads",
+            },
+            {
+                "internal_api": "openblas",
+                "version": "0.3.31.dev",
+                "num_threads": 1,
+                "architecture": "SkylakeX",
+                "threading_layer": "pthreads",
+            },
+        ],
+    }
+    opt_info = {"path": "Optimized", "reason": "validated runtime environment", "environment": eligible_env}
+    std_info = {"path": "Standard", "reason": "requested Standard", "environment": eligible_env}
+    verif = {
+        "reference_rows": 2200,
+        "evaluation_rows": 32,
+        "core_reference_sufficient": True,
+        "phase2_reference_sufficient": True,
+        "core_valid_frames": 32,
+        "phase2_valid_frames": 32,
+        "core_flush_completed": True,
+        "phase2_flush_completed": True,
+    }
 
-    def _fake_run(*_args: Any, **_kwargs: Any) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            args=["python"],
-            returncode=0,
-            stdout=json.dumps({"core": opt_info, "phase2": opt_info}) + "\n",
-            stderr="",
-        )
+    def _fake_probe_eligible(requested_route: str) -> dict[str, Any]:
+        info = opt_info if requested_route == "Optimized" else std_info
+        return {"core": info, "phase2": info, "verification": verif}
 
-    monkeypatch.setattr(aux_mod.subprocess, "run", _fake_run)
+    monkeypatch.setattr(aux_mod, "_run_wheel_route_probe_subprocess", _fake_probe_eligible)
     out_file = tmp_path / "routes_out.json"
     rc = aux_mod.main(["routes", "--output", str(out_file)])
     assert rc == 0
     written = json.loads(out_file.read_text(encoding="utf-8"))
     req = written["requested_Optimized_result"]
+    assert req["cpu_model_eligible"] is True
+    assert req["runtime_environment_eligible"] is True
     assert req["genuine_optimized_eligible"] is True
     assert req["route_selected_without_fallback"] is True
     assert req["independent_optimized_audit_completed"] is False
     assert req["qa_verdict_for_optimized_on_this_host"] == "ELIGIBLE_ROUTE_SELECTED_ONLY_AUDIT_NOT_EXECUTED"
+
+    # Contradiction check: if execution_info claimed Optimized on an ineligible CPU, cmd_routes must fail closed!
+    ineligible_opt_info = json.loads(json.dumps(opt_info))
+    ineligible_opt_info["environment"]["cpu"] = "Intel(R) Xeon(R) CPU @ 2.20GHz"
+    ineligible_std_info = json.loads(json.dumps(std_info))
+    ineligible_std_info["environment"]["cpu"] = "Intel(R) Xeon(R) CPU @ 2.20GHz"
+    monkeypatch.setattr(
+        aux_mod,
+        "_run_wheel_route_probe_subprocess",
+        lambda r: {
+            "core": ineligible_opt_info if r == "Optimized" else ineligible_std_info,
+            "phase2": ineligible_opt_info if r == "Optimized" else ineligible_std_info,
+            "verification": verif,
+        },
+    )
+    with pytest.raises(RuntimeError, match="Contradictory execution_info"):
+        aux_mod.main(["routes", "--output", str(tmp_path / "routes_bad.json")])
 
 
 def test_p1_contradictory_d3_eligibility_and_selected_paths_produce_no_go(tmp_path: Path) -> None:
@@ -1208,83 +1254,67 @@ def test_p1_contradictory_d3_eligibility_and_selected_paths_produce_no_go(tmp_pa
 
 
 def test_p1_optimized_raw_dir_enforcement_for_p2_and_p11(tmp_path: Path) -> None:
-    # 1. Aliasing Standard raw_dir or developer directory -> NO-GO (exit 1)
-    ev_alias_std, rc_alias_std = P2_MOD.evaluate_p2(P2_RAW, required_routes={"Optimized"}, optimized_raw_dir=P2_RAW)
-    assert rc_alias_std == 1
-    assert ev_alias_std["verdict"]["overall"] == "NO-GO"
-    assert ev_alias_std["verdict"]["approved_routes"] == []
-
-    ev_alias_dev, rc_alias_dev = P2_MOD.evaluate_p2(
-        P2_RAW, required_routes={"Optimized"}, optimized_raw_dir=REPO / "docs/qa/control-p2"
-    )
-    assert rc_alias_dev == 1
-    assert ev_alias_dev["verdict"]["overall"] == "NO-GO"
-
-    ev_p11_dev, rc_p11_dev = P11_MOD.evaluate_p11(
-        P11_RAW, required_routes={"Optimized"}, optimized_raw_dir=REPO / "docs/qa/control-p1-1/raw"
-    )
-    assert rc_p11_dev == 1
-    assert ev_p11_dev["verdict"]["overall"] == "NO-GO"
-
-    # 2. Incomplete Optimized raw dir -> INDETERMINATE (exit 2)
+    """Remapped to F01 minimal approval scope: --optimized-raw-dir is unsupported and always fails closed (exit 2)."""
     opt_p2_full = _build_synthetic_p2_optimized_raw_dir(tmp_path / "p2_opt_full")
     opt_p2_partial = _copy_raw_tree(opt_p2_full, tmp_path / "p2_opt_partial")
     (opt_p2_partial / "qa_i_state_machine.json").unlink()
-    ev_part, rc_part = P2_MOD.evaluate_p2(
-        P2_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p2_partial
+    opt_p2_reformatted_dev = _copy_raw_tree(opt_p2_full, tmp_path / "p2_opt_reformatted_dev")
+    dev_c5_reformatted = json.loads((REPO / "docs/qa/control-p2/alibaba_c5_replay.json").read_text(encoding="utf-8"))
+    (opt_p2_reformatted_dev / "reformatted_dev_c5.json").write_text(
+        json.dumps(dev_c5_reformatted, sort_keys=True, separators=(",", ":")) + "\n",
+        encoding="utf-8",
     )
-    assert rc_part == 2
-    assert ev_part["verdict"]["overall"] == "INDETERMINATE"
-    assert ev_part["verdict"]["approved_routes"] == []
 
-    # 3. Complete Optimized raw dir with 1 fallback to Standard -> NO-GO (exit 1)
-    opt_p2_fb = _copy_raw_tree(opt_p2_full, tmp_path / "p2_opt_fb")
-    _mutate_json(
-        opt_p2_fb,
-        "qa_i_state_machine.json",
-        lambda d: d["routes"].__setitem__("phase2", "Standard"),
-    )
-    ev_fb, rc_fb = P2_MOD.evaluate_p2(P2_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p2_fb)
-    assert rc_fb == 1
-    assert ev_fb["verdict"]["overall"] == "NO-GO"
-    assert ev_fb["verdict"]["approved_routes"] == []
-
-    # 4. Complete Optimized raw dir with developer file SHA-256 copied inside -> NO-GO (exit 1)
-    opt_p2_dev_sha = _copy_raw_tree(opt_p2_full, tmp_path / "p2_opt_dev_sha")
-    shutil.copyfile(REPO / "docs/qa/control-p2/alibaba_c5_replay.json", opt_p2_dev_sha / "copied_dev.json")
-    ev_dsha, rc_dsha = P2_MOD.evaluate_p2(
-        P2_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p2_dev_sha
-    )
-    assert rc_dsha == 1
-    assert ev_dsha["verdict"]["overall"] == "NO-GO"
-
-    # 5. Complete independent Optimized mandatory suites pass -> GO (exit 0) + ["Standard", "Optimized"]
-    ev_p2_ok, rc_p2_ok = P2_MOD.evaluate_p2(
-        P2_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p2_full
-    )
-    assert rc_p2_ok == 0
-    assert ev_p2_ok["verdict"]["overall"] == "GO"
-    assert ev_p2_ok["verdict"]["approved_routes"] == ["Standard", "Optimized"]
+    for cand_dir in (
+        P2_RAW,
+        REPO / "docs/qa/control-p2",
+        opt_p2_partial,
+        opt_p2_reformatted_dev,
+        opt_p2_full,
+    ):
+        for req_routes in ({"Standard"}, {"Optimized"}, {"Standard", "Optimized"}):
+            ev_p2, rc_p2 = P2_MOD.evaluate_p2(P2_RAW, required_routes=req_routes, optimized_raw_dir=cand_dir)
+            assert rc_p2 == 2
+            assert ev_p2["verdict"]["overall"] == "INDETERMINATE"
+            assert ev_p2["verdict"]["approved_routes"] == []
+            assert any(
+                c["check_id"] == "p2.unsupported_optimized_approval_option"
+                for c in ev_p2["verdict"]["indeterminate_checks"]
+            )
+            # Explicit false values in historical qa_d3 must never be overwritten to true!
+            assert ev_p2["environment"]["routes"]["Optimized"]["host_cpu_eligible"] is False
+            assert ev_p2["environment"]["routes"]["Optimized"]["route_selection_verified_without_fallback"] is False
+            assert ev_p2["environment"]["routes"]["Optimized"]["independent_audit_completed"] is False
 
     opt_p11_full = _build_synthetic_p11_optimized_raw_dir(tmp_path / "p11_opt_full")
-    ev_p11_ok, rc_p11_ok = P11_MOD.evaluate_p11(
-        P11_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p11_full
+    opt_p11_reformatted_dev = _copy_raw_tree(opt_p11_full, tmp_path / "p11_opt_reformatted_dev")
+    dev_rel_reformatted = json.loads(
+        (REPO / "docs/qa/control-p1-1/raw/release-probe-Optimized.json").read_text(encoding="utf-8")
     )
-    assert rc_p11_ok == 0
-    assert ev_p11_ok["verdict"]["overall"] == "GO"
-    assert ev_p11_ok["verdict"]["approved_routes"] == ["Standard", "Optimized"]
+    (opt_p11_reformatted_dev / "ext4-dev-control-p11-Optimized.json").write_text(
+        json.dumps(dev_rel_reformatted, sort_keys=True, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
 
-    # Copying developer release-probe-Optimized.json into P1.1 optimized_raw_dir -> NO-GO (exit 1)
-    opt_p11_dev_copy = _copy_raw_tree(opt_p11_full, tmp_path / "p11_opt_dev_copy")
-    shutil.copyfile(
-        REPO / "docs/qa/control-p1-1/raw/release-probe-Optimized.json",
-        opt_p11_dev_copy / "ext4-dev-control-p11-Optimized.json",
-    )
-    ev_p11_dcopy, rc_p11_dcopy = P11_MOD.evaluate_p11(
-        P11_RAW, required_routes={"Standard", "Optimized"}, optimized_raw_dir=opt_p11_dev_copy
-    )
-    assert rc_p11_dcopy == 1
-    assert ev_p11_dcopy["verdict"]["overall"] == "NO-GO"
+    for cand_p11_dir in (
+        P11_RAW,
+        REPO / "docs/qa/control-p1-1/raw",
+        opt_p11_reformatted_dev,
+        opt_p11_full,
+    ):
+        for req_routes in ({"Standard"}, {"Optimized"}, {"Standard", "Optimized"}):
+            ev_p11, rc_p11 = P11_MOD.evaluate_p11(P11_RAW, required_routes=req_routes, optimized_raw_dir=cand_p11_dir)
+            assert rc_p11 == 2
+            assert ev_p11["verdict"]["overall"] == "INDETERMINATE"
+            assert ev_p11["verdict"]["approved_routes"] == []
+            assert any(
+                c["check_id"] == "p11.unsupported_optimized_approval_option"
+                for c in ev_p11["verdict"]["indeterminate_checks"]
+            )
+            assert (
+                ev_p11["environment"]["routes"]["Optimized_requested_on_this_host"]["independent_audit_completed"]
+                is False
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -1666,6 +1696,528 @@ def test_p2_invalid_array_elements_rejected_as_indeterminate(
     assert rc == 2
     assert ev["verdict"]["overall"] == "INDETERMINATE"
     assert ev["verdict"]["approved_routes"] == []
+
+
+# ---------------------------------------------------------------------------
+# 7. F01, F02, F03 closure & 25-case unmocked real-CLI verdict matrix
+# ---------------------------------------------------------------------------
+
+
+def test_f01_structural_standard_only_guard_and_provenance_separation() -> None:
+    """F01: AuditGateRunner structurally forbids approving any route other than Standard."""
+    from audit.verdict_gate import AuditGateRunner
+
+    runner = AuditGateRunner()
+    runner.run_required("dummy.ok", "dummy check", lambda: {"ok": True})
+    with pytest.raises(ValueError, match="F01 contract violation"):
+        runner.derive_verdict(
+            findings={"critical": [], "major": [], "minor": [], "observations": []},
+            approved_scope_when_go="dummy",
+            approved_routes=["Standard", "Optimized"],
+            go_summary="dummy",
+        )
+
+
+@pytest.mark.parametrize(
+    ("suite", "filename", "mutator", "expected_rc", "expected_overall"),
+    [
+        # F02 missing mandatory per-case execution_paths -> INDETERMINATE (exit 2)
+        (
+            "p2",
+            "qa_i_pr15.json",
+            lambda d: d["cases"]["retry_unsynced_ancestor"].pop("execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_i_pr15.json",
+            lambda d: d["cases"]["interrupted_auto_rotation"].pop("recovery_execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_i_pr15.json",
+            lambda d: d["cases"]["unsynced_publication_after_process_death"].pop("recovered_execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_i_pr16.json",
+            lambda d: d["cases"]["contender_during_unresolved_publication"].pop("owner_execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_i_pr17.json",
+            lambda d: d["cases"]["healthy_alias_immediate_restore"].pop("execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p11",
+            "ext4-pr15-Standard.json",
+            lambda d: d["cases"]["interrupted_auto_rotation"].pop("worker_execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p11",
+            "ext4-pr16-Standard.json",
+            lambda d: d["cases"]["contender_during_unresolved_publication"].pop("owner_execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p11",
+            "ext4-pr17-Standard.json",
+            lambda d: d["cases"]["contend_at_catalog_commit"].pop("execution_paths"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_abcde_independent_alibaba.json",
+            lambda d: d["qa_c3_and_d_direct_wheel_evaluation"]["phase2_operational_summary"].pop("execution_path"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_d1_core_cli_oracle.json",
+            lambda d: d["checks_by_category"].pop("terminal_execution_path"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_d2_pr2_fixed_projection.json",
+            lambda d: (
+                d["checks"].__setitem__("source", d["checks"]["source"] + d["checks"].pop("execution_route")),
+            ),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_d2_f3_http_wheel_oracle.json",
+            lambda d: d["checks_by_category"].pop("phase2_execution_route"),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p2",
+            "qa_i_synthetic_matrix.json",
+            lambda d: (
+                d["scenarios"]["normal"]["candidate"]["checks"].__setitem__(
+                    "input",
+                    d["scenarios"]["normal"]["candidate"]["checks"]["input"]
+                    + d["scenarios"]["normal"]["candidate"]["checks"].pop("actual_route"),
+                ),
+            ),
+            2,
+            "INDETERMINATE",
+        ),
+        (
+            "p11",
+            "ext4-matrix-Standard.json",
+            lambda d: (
+                d["scenarios"]["normal"]["candidate"]["checks"].__setitem__(
+                    "input",
+                    d["scenarios"]["normal"]["candidate"]["checks"]["input"]
+                    + d["scenarios"]["normal"]["candidate"]["checks"].pop("eligible_route"),
+                ),
+            ),
+            2,
+            "INDETERMINATE",
+        ),
+        # F02 unexpected 'route' key in route-less historical files -> INDETERMINATE (exit 2)
+        ("p2", "qa_g_browser.json", lambda d: d.__setitem__("route", "Optimized"), 2, "INDETERMINATE"),
+        ("p2", "qa_i_cp1_fault.json", lambda d: d.__setitem__("route", "Optimized"), 2, "INDETERMINATE"),
+        ("p2", "qa_i_d33_r01.json", lambda d: d.__setitem__("route", "Optimized"), 2, "INDETERMINATE"),
+        ("p11", "ext4-r01-Standard.json", lambda d: d.__setitem__("route", "Optimized"), 2, "INDETERMINATE"),
+        ("p11", "ext4-cp1-fault-Standard.json", lambda d: d.__setitem__("route", "Optimized"), 2, "INDETERMINATE"),
+        # F02 contradictory route / unintended fallback -> NO-GO (exit 1)
+        (
+            "p2",
+            "qa_i_pr15.json",
+            lambda d: d["cases"]["interrupted_auto_rotation"].__setitem__(
+                "recovery_execution_paths", {"core": "Optimized", "phase2": "Standard"}
+            ),
+            1,
+            "NO-GO",
+        ),
+        (
+            "p11",
+            "ext4-pr16-Standard.json",
+            lambda d: d["cases"]["contender_during_unresolved_publication"].__setitem__(
+                "owner_execution_paths", {"core": "Optimized", "phase2": "Optimized"}
+            ),
+            1,
+            "NO-GO",
+        ),
+        (
+            "p2",
+            "qa_abcde_independent_alibaba.json",
+            lambda d: d["qa_c3_and_d_direct_wheel_evaluation"]["phase2_operational_summary"].__setitem__(
+                "execution_path", "Optimized"
+            ),
+            1,
+            "NO-GO",
+        ),
+        (
+            "p2",
+            "qa_d3_execution_routes.json",
+            lambda d: d["requested_Optimized_result"].__setitem__("route_selected_without_fallback", True),
+            1,
+            "NO-GO",
+        ),
+        (
+            "p2",
+            "qa_d3_execution_routes.json",
+            lambda d: (
+                d["requested_Optimized_result"].__setitem__("cpu_model_eligible", False),
+                d["requested_Optimized_result"].__setitem__("genuine_optimized_eligible", True),
+                d["requested_Optimized_result"]["core_execution_info"].__setitem__("path", "Optimized"),
+                d["requested_Optimized_result"]["phase2_execution_info"].__setitem__("path", "Optimized"),
+            ),
+            1,
+            "NO-GO",
+        ),
+    ],
+)
+def test_f02_mandatory_route_evidence_missing_or_contradictory_contracts(
+    tmp_path: Path,
+    suite: str,
+    filename: str,
+    mutator: Callable[[dict[str, Any]], None],
+    expected_rc: int,
+    expected_overall: str,
+) -> None:
+    if suite == "p2":
+        raw_copy = _copy_raw_tree(P2_RAW, tmp_path / "raw")
+        _mutate_json(raw_copy, filename, mutator)
+        ev, rc = P2_MOD.evaluate_p2(raw_copy, required_routes={"Standard"})
+    else:
+        raw_copy = _copy_raw_tree(P11_RAW, tmp_path / "raw")
+        _mutate_json(raw_copy, filename, mutator)
+        ev, rc = P11_MOD.evaluate_p11(raw_copy, required_routes={"Standard"})
+    assert rc == expected_rc
+    assert ev["verdict"]["overall"] == expected_overall
+    assert ev["verdict"]["approved_routes"] == []
+
+
+def test_f02_separate_route_selection_vs_audit_completion_and_no_backfill(tmp_path: Path) -> None:
+    """F02: Route selection and independent audit completion are derived separately; absent fields are None."""
+    # 1. Non-route failure in P2: route selection remains True, but independent_audit_completed MUST be False!
+    raw_p2_nonroute_fail = _copy_raw_tree(P2_RAW, tmp_path / "p2_nonroute_fail")
+    _mutate_json(
+        raw_p2_nonroute_fail,
+        "qa_f1_f2_f4_adversarial.json",
+        lambda d: d["f1_identity_rejections"].__setitem__("passed", 9),
+    )
+    ev_p2_nr, rc_p2_nr = P2_MOD.evaluate_p2(raw_p2_nonroute_fail, required_routes={"Standard"})
+    assert rc_p2_nr == 1
+    assert ev_p2_nr["verdict"]["overall"] == "NO-GO"
+    assert ev_p2_nr["environment"]["routes"]["Standard"]["route_selection_verified_without_fallback"] is True
+    assert ev_p2_nr["environment"]["routes"]["Standard"]["independent_audit_completed"] is False
+    assert ev_p2_nr["environment"]["routes"]["Standard"]["independently_executed"] is False
+
+    # 2. Route-gate failure in P2: BOTH route selection and independent_audit_completed MUST be False!
+    raw_p2_route_fail = _copy_raw_tree(P2_RAW, tmp_path / "p2_route_fail")
+    _mutate_json(
+        raw_p2_route_fail,
+        "qa_i_state_machine.json",
+        lambda d: d["routes"].__setitem__("phase2", "Optimized"),
+    )
+    ev_p2_rf, rc_p2_rf = P2_MOD.evaluate_p2(raw_p2_route_fail, required_routes={"Standard"})
+    assert rc_p2_rf == 1
+    assert ev_p2_rf["verdict"]["overall"] == "NO-GO"
+    assert ev_p2_rf["environment"]["routes"]["Standard"]["route_selection_verified_without_fallback"] is False
+    assert ev_p2_rf["environment"]["routes"]["Standard"]["selected_execution_paths"] is None
+    assert ev_p2_rf["environment"]["routes"]["Standard"]["independent_audit_completed"] is False
+
+    # 3. Unmodified P1.1 raw_dir has no qa_d3_execution_routes.json -> zero backfilling (None, recorded=False)
+    ev_p11, rc_p11 = P11_MOD.evaluate_p11(P11_RAW, required_routes={"Standard"})
+    assert rc_p11 == 0
+    opt_p11 = ev_p11["environment"]["routes"]["Optimized_requested_on_this_host"]
+    assert opt_p11["recorded_in_raw_json"] is False
+    assert opt_p11["host_cpu_eligible"] is None
+    assert opt_p11["selected_execution_paths"] is None
+    assert opt_p11["route_selection_verified_without_fallback"] is None
+    assert opt_p11["independent_audit_completed"] is False
+
+    # 4. Unmodified P2 raw_dir omits newer optional qa_d3 fields -> recorded_* remain None (never backfilled)
+    ev_p2, rc_p2 = P2_MOD.evaluate_p2(P2_RAW, required_routes={"Standard"})
+    assert rc_p2 == 0
+    opt_p2 = ev_p2["environment"]["routes"]["Optimized"]
+    assert opt_p2["recorded_in_raw_json"] is True
+    assert opt_p2["recorded_cpu_model_eligible"] is None
+    assert opt_p2["recorded_runtime_environment_eligible"] is None
+    assert opt_p2["recorded_route_selected_without_fallback"] is None
+    assert opt_p2["recorded_independent_optimized_audit_completed"] is None
+    assert opt_p2["independent_audit_completed"] is False
+
+
+def test_f03_probe_p2_auxiliary_routes_unmocked_real_cli_against_fixed_wheel(tmp_path: Path) -> None:
+    """F03: Unmocked real CLI execution of probe_p2_auxiliary.py routes against the installed fixed wheel."""
+    probe_script = REPO / "audit/control-p2/probe_p2_auxiliary.py"
+    source_text = probe_script.read_text(encoding="utf-8")
+    assert "from_reference" not in source_text
+
+    d3_out = tmp_path / "live_qa_d3_execution_routes.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(probe_script),
+            "routes",
+            "--dev-c5-json",
+            str(REPO / "docs/qa/control-p2/alibaba_c5_replay.json"),
+            "--output",
+            str(d3_out),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"routes CLI failed (rc={proc.returncode}):\n{proc.stdout}\n{proc.stderr}"
+    assert d3_out.is_file()
+    doc = json.loads(d3_out.read_text(encoding="utf-8"))
+    req = doc["requested_Optimized_result"]
+    assert req["independent_optimized_audit_completed"] is False
+    sev = req["synthetic_engine_verification"]
+    assert sev["core_reference_sufficient"] is True
+    assert sev["phase2_reference_sufficient"] is True
+    assert sev["core_valid_frames"] == 32
+    assert sev["phase2_valid_frames"] == 32
+    assert sev["core_flush_completed"] is True
+    assert sev["phase2_flush_completed"] is True
+    assert req["standard_control_result"]["standard_selected_on_both"] is True
+    if not req["genuine_optimized_eligible"]:
+        assert req["core_execution_info"]["path"] == "Standard"
+        assert req["phase2_execution_info"]["path"] == "Standard"
+        assert req["route_selected_without_fallback"] is False
+        assert "NOT_EXECUTED" in req["qa_verdict_for_optimized_on_this_host"]
+
+    # Feed the unmocked live routes output directly into BOTH P2 and P1.1 summarizer CLIs!
+    raw_p2_live = _copy_raw_tree(P2_RAW, tmp_path / "p2_with_live_d3")
+    shutil.copyfile(d3_out, raw_p2_live / "qa_d3_execution_routes.json")
+    rc_p2, ev_p2 = _run_summarizer_cli(P2_SUMMARIZE, raw_p2_live, tmp_path / "p2_live_ev.json")
+    assert rc_p2 == 0
+    assert ev_p2["verdict"]["overall"] == "GO"
+    assert ev_p2["verdict"]["approved_routes"] == ["Standard"]
+    assert ev_p2["environment"]["routes"]["Optimized"]["recorded_route_selected_without_fallback"] is False
+
+    raw_p11_live = _copy_raw_tree(P11_RAW, tmp_path / "p11_with_live_d3")
+    shutil.copyfile(d3_out, raw_p11_live / "qa_d3_execution_routes.json")
+    rc_p11, ev_p11 = _run_summarizer_cli(P11_SUMMARIZE, raw_p11_live, tmp_path / "p11_live_ev.json")
+    assert rc_p11 == 0
+    assert ev_p11["verdict"]["overall"] == "GO"
+    assert ev_p11["verdict"]["approved_routes"] == ["Standard"]
+
+
+def test_cli_25_verdict_comparisons_match_new_contract_and_saved_evidence(tmp_path: Path) -> None:
+    """Execute all 25 unmocked CLI verdict scenarios and verify alignment with saved evidence.json."""
+    opt_p2_full = _build_synthetic_p2_optimized_raw_dir(tmp_path / "c25_p2_opt_full")
+    opt_p11_full = _build_synthetic_p11_optimized_raw_dir(tmp_path / "c25_p11_opt_full")
+
+    p2_codex_p1 = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_codex_p1")
+    _mutate_json(
+        p2_codex_p1,
+        "qa_d3_execution_routes.json",
+        lambda d: (
+            d["requested_Optimized_result"]["core_execution_info"].__setitem__("path", "Optimized"),
+            d["requested_Optimized_result"]["phase2_execution_info"].__setitem__("path", "Optimized"),
+            d["requested_Optimized_result"].__setitem__("genuine_optimized_eligible", True),
+            d["requested_Optimized_result"].__setitem__("route_selected_without_fallback", True),
+            d["requested_Optimized_result"].__setitem__("independent_optimized_audit_completed", True),
+            d["requested_Optimized_result"].__setitem__(
+                "qa_verdict_for_optimized_on_this_host", "EXECUTED_GENUINE_OPTIMIZED"
+            ),
+        ),
+    )
+
+    p2_miss_pr15_path = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_miss_pr15")
+    _mutate_json(
+        p2_miss_pr15_path,
+        "qa_i_pr15.json",
+        lambda d: d["cases"]["retry_unsynced_ancestor"].pop("execution_paths"),
+    )
+
+    p11_miss_pr16_path = _copy_raw_tree(P11_RAW, tmp_path / "c25_p11_miss_pr16")
+    _mutate_json(
+        p11_miss_pr16_path,
+        "ext4-pr16-Standard.json",
+        lambda d: d["cases"]["contender_during_unresolved_publication"].pop("owner_execution_paths"),
+    )
+
+    p2_miss_c3_path = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_miss_c3")
+    _mutate_json(
+        p2_miss_c3_path,
+        "qa_abcde_independent_alibaba.json",
+        lambda d: d["qa_c3_and_d_direct_wheel_evaluation"]["phase2_operational_summary"].pop("execution_path"),
+    )
+
+    p2_miss_matrix_route = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_miss_mx")
+    _mutate_json(
+        p2_miss_matrix_route,
+        "qa_i_synthetic_matrix.json",
+        lambda d: d["scenarios"]["normal"]["candidate"]["checks"].__setitem__(
+            "input",
+            d["scenarios"]["normal"]["candidate"]["checks"]["input"]
+            + d["scenarios"]["normal"]["candidate"]["checks"].pop("actual_route"),
+        ),
+    )
+
+    p2_extra_g_route = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_extra_g")
+    _mutate_json(p2_extra_g_route, "qa_g_browser.json", lambda d: d.__setitem__("route", "Optimized"))
+
+    p2_fallback_contradiction = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_fb_contra")
+    _mutate_json(
+        p2_fallback_contradiction,
+        "qa_i_pr15.json",
+        lambda d: d["cases"]["interrupted_auto_rotation"].__setitem__(
+            "recovery_execution_paths", {"core": "Optimized", "phase2": "Standard"}
+        ),
+    )
+
+    p2_nonroute_fail = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_nonroute_fail")
+    _mutate_json(
+        p2_nonroute_fail,
+        "qa_f1_f2_f4_adversarial.json",
+        lambda d: d["f1_identity_rejections"].__setitem__("passed", 9),
+    )
+
+    p2_codex_p2 = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_codex_p2")
+    _mutate_json(
+        p2_codex_p2,
+        "qa_f3_h_http_and_perf.json",
+        lambda d: d["checkpoint_midpoint_17166"]["restored_from"].__setitem__(
+            "identity_match", {"core": 1, "phase2": 1}
+        ),
+    )
+
+    # CLI-24: live unmocked probe_p2_auxiliary.py routes
+    live_d3 = tmp_path / "c25_live_d3.json"
+    proc_24 = subprocess.run(
+        [sys.executable, str(REPO / "audit/control-p2/probe_p2_auxiliary.py"), "routes", "--output", str(live_d3)],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_24.returncode == 0
+    p2_with_live_d3 = _copy_raw_tree(P2_RAW, tmp_path / "c25_p2_live_d3")
+    shutil.copyfile(live_d3, p2_with_live_d3 / "qa_d3_execution_routes.json")
+
+    cases: list[tuple[str, Path, Path, list[str], int, str, list[str]]] = [
+        ("CLI-01", P11_SUMMARIZE, P11_RAW, [], 0, "GO", ["Standard"]),
+        (
+            "CLI-02",
+            P11_SUMMARIZE,
+            P11_RAW,
+            ["--compare-existing", str(P11_HIST_EVIDENCE)],
+            0,
+            "GO",
+            ["Standard"],
+        ),
+        ("CLI-03", P2_SUMMARIZE, P2_RAW, [], 0, "GO", ["Standard"]),
+        (
+            "CLI-04",
+            P2_SUMMARIZE,
+            P2_RAW,
+            ["--compare-existing", str(P2_HIST_EVIDENCE)],
+            0,
+            "GO",
+            ["Standard"],
+        ),
+        ("CLI-05", P11_SUMMARIZE, P11_RAW, ["--require-route", "Standard"], 0, "GO", ["Standard"]),
+        ("CLI-06", P2_SUMMARIZE, P2_RAW, ["--require-route", "Standard"], 0, "GO", ["Standard"]),
+        ("CLI-07", P11_SUMMARIZE, P11_RAW, ["--require-route", "Optimized"], 2, "INDETERMINATE", []),
+        ("CLI-08", P2_SUMMARIZE, P2_RAW, ["--require-route", "Optimized"], 2, "INDETERMINATE", []),
+        (
+            "CLI-09",
+            P2_SUMMARIZE,
+            P2_RAW,
+            [
+                "--require-route",
+                "Standard",
+                "--require-route",
+                "Optimized",
+                "--optimized-raw-dir",
+                str(opt_p2_full),
+            ],
+            2,
+            "INDETERMINATE",
+            [],
+        ),
+        (
+            "CLI-10",
+            P11_SUMMARIZE,
+            P11_RAW,
+            [
+                "--require-route",
+                "Standard",
+                "--require-route",
+                "Optimized",
+                "--optimized-raw-dir",
+                str(opt_p11_full),
+            ],
+            2,
+            "INDETERMINATE",
+            [],
+        ),
+        ("CLI-11", P2_SUMMARIZE, P2_RAW, ["--optimized-raw-dir", str(opt_p2_full)], 2, "INDETERMINATE", []),
+        (
+            "CLI-12",
+            P2_SUMMARIZE,
+            P2_RAW,
+            ["--optimized-raw-dir", str(REPO / "docs/qa/control-p2")],
+            2,
+            "INDETERMINATE",
+            [],
+        ),
+        ("CLI-13", P2_SUMMARIZE, p2_codex_p1, [], 0, "GO", ["Standard"]),
+        ("CLI-14", P2_SUMMARIZE, p2_codex_p1, ["--require-route", "Optimized"], 2, "INDETERMINATE", []),
+        ("CLI-15", P2_SUMMARIZE, p2_miss_pr15_path, [], 2, "INDETERMINATE", []),
+        ("CLI-16", P11_SUMMARIZE, p11_miss_pr16_path, [], 2, "INDETERMINATE", []),
+        ("CLI-17", P2_SUMMARIZE, p2_miss_c3_path, [], 2, "INDETERMINATE", []),
+        ("CLI-18", P2_SUMMARIZE, p2_miss_matrix_route, [], 2, "INDETERMINATE", []),
+        ("CLI-19", P2_SUMMARIZE, p2_extra_g_route, [], 2, "INDETERMINATE", []),
+        ("CLI-20", P2_SUMMARIZE, p2_fallback_contradiction, [], 1, "NO-GO", []),
+        ("CLI-21", P2_SUMMARIZE, p2_nonroute_fail, [], 1, "NO-GO", []),
+        ("CLI-22", P2_SUMMARIZE, p2_codex_p2, [], 2, "INDETERMINATE", []),
+        ("CLI-23", P11_SUMMARIZE, P11_RAW, ["--require-static-tests"], 2, "INDETERMINATE", []),
+        ("CLI-25", P2_SUMMARIZE, p2_with_live_d3, [], 0, "GO", ["Standard"]),
+    ]
+    observed_by_id: dict[str, tuple[int, str, list[str]]] = {
+        "CLI-24": (proc_24.returncode, "DIAGNOSTIC_OK", []),
+    }
+    for cid, script, rdir, extra, exp_rc, exp_overall, exp_routes in cases:
+        rc, doc = _run_summarizer_cli(script, rdir, tmp_path / f"{cid}.json", extra_args=extra)
+        assert rc == exp_rc, f"{cid}: expected rc={exp_rc}, got {rc}"
+        assert doc["verdict"]["overall"] == exp_overall, f"{cid}: expected {exp_overall}, got {doc['verdict']}"
+        assert doc["verdict"]["approved_routes"] == exp_routes, f"{cid}: expected {exp_routes}"
+        observed_by_id[cid] = (rc, doc["verdict"]["overall"], doc["verdict"]["approved_routes"])
+
+    assert len(observed_by_id) == 25
+
+    saved_ev_path = REPO / "docs/qa/audit-tooling-hardening/evidence.json"
+    if saved_ev_path.is_file():
+        saved_ev = json.loads(saved_ev_path.read_text(encoding="utf-8"))
+        if "cli_25_verdict_comparisons" in saved_ev:
+            saved_rows = saved_ev["cli_25_verdict_comparisons"]
+            assert len(saved_rows) == 25
+            for row in saved_rows:
+                cid = row["case_id"]
+                act_rc, act_verdict, act_routes = observed_by_id[cid]
+                assert row["after_fix"]["exit_code"] == act_rc, f"saved {cid} exit_code mismatch"
+                assert row["after_fix"]["verdict"] == act_verdict, f"saved {cid} verdict mismatch"
+                assert row["after_fix"]["approved_routes"] == act_routes, f"saved {cid} approved_routes mismatch"
 
 
 if __name__ == "__main__":

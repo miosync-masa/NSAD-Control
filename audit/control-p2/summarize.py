@@ -4,8 +4,10 @@
 Derives the overall verdict (GO / NO-GO / INDETERMINATE) and process exit code
 (0 / 1 / 2) strictly from recursively type-checked mandatory audit gates across
 all 27 raw JSON evidence files (+ developer EPYC cross-route record) rather than
-hard-coding GO, and strictly separates host CPU eligibility, execution_info
-route selection, developer Optimized records, and completed independent audit runs.
+hard-coding GO. Approves only the Standard route (F01), enforces per-case
+mandatory Standard route/execution_paths checks without backfilling or false->true
+overwrites (F02), and retains host eligibility and developer Optimized records
+strictly as diagnostic facts.
 
 Usage:
     python audit/control-p2/summarize.py RAW_DIR OUT_EVIDENCE_JSON
@@ -28,8 +30,10 @@ from audit.verdict_gate import (  # noqa: E402
     EXPECTED_NSAD_SOURCE_COMMIT,
     EXPECTED_WHEEL_FILES_COUNT,
     EXPECTED_WHEEL_SHA256,
+    PR15_CASE_EXECUTION_PATH_KEYS,
+    PR16_CASE_EXECUTION_PATH_KEYS,
+    PR17_CASE_EXECUTION_PATH_KEYS,
     AuditGateRunner,
-    EvidenceFailureError,
     EvidenceSchemaError,
     RawEvidenceStore,
     assert_equal,
@@ -39,15 +43,18 @@ from audit.verdict_gate import (  # noqa: E402
     load_strict_json_object,
     require_bool,
     require_dict,
+    require_engine_execution_paths,
     require_float,
     require_int,
     require_optional_str,
+    require_route_token,
     require_str,
     require_typed_list,
     require_typed_map,
     sha256_path,
-    validate_execution_info,
+    validate_d3_host_routes_diagnostic,
     validate_findings_payload,
+    validate_pr_case_execution_paths,
     verify_local_wheel_provenance,
 )
 
@@ -88,6 +95,97 @@ EXPECTED_JOINT_SUMMARY = {
 }
 EXPECTED_R3_START_TIMESTAMPS = [365740, 375480, 437520, 407780, 416230, 483310]
 EXPECTED_CKPT_FILES = ("core.ckpt", "phase2.ckpt", "rates.pkl", "adapter.json", "timeline.jsonl", "control.jsonl")
+
+P2_STANDARD_ROUTE_DEPENDENT_GATES: dict[str, dict[str, Any]] = {
+    "p2.qa_c_causal_c5_tags": {
+        "raw_files": ["qa_abcde_independent_alibaba.json"],
+        "mandatory_route_fields": [
+            "qa_c3_and_d_direct_wheel_evaluation.phase2_operational_summary.execution_path",
+        ],
+    },
+    "p2.qa_d1_core_only_oracles": {
+        "raw_files": ["qa_d1_core_cli_oracle.json", "qa_d1_verify_alibaba_core.json"],
+        "mandatory_route_fields": [
+            "qa_d1_core_cli_oracle.execution_path",
+            "qa_d1_core_cli_oracle.checks_by_category.terminal_execution_path",
+            "qa_d1_verify_alibaba_core.route",
+        ],
+    },
+    "p2.qa_d2_tagged_wheel_oracles": {
+        "raw_files": ["qa_d2_pr2_fixed_projection.json", "qa_d2_f3_http_wheel_oracle.json"],
+        "mandatory_route_fields": [
+            "qa_d2_pr2_fixed_projection.routes",
+            "qa_d2_pr2_fixed_projection.checks.{control_execution_routes,execution_route}",
+            "qa_d2_f3_http_wheel_oracle.route",
+            "qa_d2_f3_http_wheel_oracle.actual_engine_routes",
+            "qa_d2_f3_http_wheel_oracle.checks_by_category.{core_execution_route,phase2_execution_route}",
+        ],
+    },
+    "p2.qa_e_counterfactual_tag_swap": {
+        "raw_files": ["qa_e_control_r3_pairs.json"],
+        "mandatory_route_fields": ["pairs[0..5].paths"],
+    },
+    "p2.qa_f3_h_midpoint_restore_and_http": {
+        "raw_files": ["qa_f3_h_http_and_perf.json"],
+        "mandatory_route_fields": ["route"],
+    },
+    "p2.qa_i_synthetic_matrix": {
+        "raw_files": ["qa_i_synthetic_matrix.json"],
+        "mandatory_route_fields": [
+            "route",
+            "scenarios.*.baseline.checks.{actual_route,eligible_route}",
+            "scenarios.*.candidate.checks.{actual_route,eligible_route}",
+        ],
+    },
+    "p2.qa_i_synthetic_browser": {
+        "raw_files": ["qa_i_synthetic_browser.json"],
+        "mandatory_route_fields": ["route"],
+    },
+    "p2.qa_i_state_machine": {
+        "raw_files": ["qa_i_state_machine.json"],
+        "mandatory_route_fields": ["routes"],
+    },
+    "p2.qa_i_control_p11": {
+        "raw_files": ["qa_i_control_p11.json"],
+        "mandatory_route_fields": [
+            "requested_route",
+            "publication_sigkill_and_contender.execution_paths",
+            "bootstrap_sigkill_and_contender.execution_paths",
+        ],
+    },
+    "p2.qa_i_historical_pr15_to_17": {
+        "raw_files": ["qa_i_pr15.json", "qa_i_pr16.json", "qa_i_pr17.json"],
+        "mandatory_route_fields": [
+            (
+                "pr15.route + cases.{retry_unsynced_ancestor,interrupted_auto_rotation,"
+                "unsynced_publication_after_process_death}.*_execution_paths"
+            ),
+            (
+                "pr16.route + cases.{nested_parent_creation,cold_restart_after_root_parent_error,"
+                "contender_during_unresolved_publication}.*_execution_paths"
+            ),
+            (
+                "pr17.route + cases.{contend_at_catalog_commit,alias_after_failed_root_parent,"
+                "healthy_alias_immediate_restore}.execution_paths"
+            ),
+        ],
+    },
+}
+
+P2_HISTORICAL_FILES_WITHOUT_ROUTE_FIELD: tuple[str, ...] = (
+    "qa_a1_parent_batch_instance.json",
+    "qa_f1_f2_f4_adversarial.json",
+    "qa_g_browser.json",
+    "qa_i_static_and_tests.json",
+    "qa_i_cp1_fault.json",
+    "qa_i_concurrency.json",
+    "qa_i_d33_r01.json",
+    "qa_i_d33_r02.json",
+    "qa_i_d33_r03.json",
+    "qa_i_d33_rootmove.json",
+    "qa_i_d33_view.json",
+    "qa_i_d33_crashmodel.json",
+)
 
 DEFAULT_OBSERVATIONS = [
     {
@@ -274,28 +372,6 @@ def _validate_browser_stage2_row(item: Any, label: str) -> dict[str, Any]:
     return row
 
 
-def _check_pr_three_case_probe(
-    obj: dict[str, Any],
-    label: str,
-    expected_cases: tuple[str, ...],
-    *,
-    expected_route: str = "Standard",
-) -> None:
-    require_dict(obj, label, required_keys=("route", "cases", "all_passed"))
-    assert_equal(require_str(obj["route"], f"{label}.route"), expected_route, f"{label}.route")
-    assert_true(require_bool(obj["all_passed"], f"{label}.all_passed"), f"{label}.all_passed is False")
-    cases = require_dict(obj["cases"], f"{label}.cases", required_keys=expected_cases)
-    expected_paths = {"core": expected_route, "phase2": expected_route}
-    for ck in expected_cases:
-        cd = require_dict(cases[ck], f"{label}.cases.{ck}", non_empty=True)
-        if "pass" not in cd:
-            raise EvidenceSchemaError(f"{label}.cases.{ck}: missing required key 'pass'")
-        assert_true(require_bool(cd["pass"], f"{label}.cases.{ck}.pass"), f"{label}.cases.{ck}.pass is False")
-        for pk, pv in cd.items():
-            if pk.endswith("execution_paths"):
-                assert_equal(require_dict(pv, f"{label}.cases.{ck}.{pk}"), expected_paths, f"{label}.cases.{ck}.{pk}")
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("raw_dir", type=Path, help="Directory containing Control-P2 Standard raw JSON outputs")
@@ -311,7 +387,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--optimized-raw-dir",
         type=Path,
         default=None,
-        help="Optional directory containing complete independent real-Optimized mandatory audit outputs",
+        help=(
+            "Explicitly unsupported in P2 summarizer (always fails closed with INDETERMINATE exit 2; "
+            "only Standard route approval is supported pending provenance-bound Optimized audit design)"
+        ),
     )
     parser.add_argument(
         "--dev-c5-json",
@@ -974,7 +1053,13 @@ def evaluate_p2(
         )
         require_typed_list(c3["supported_tags"], "c3.supported_tags", require_str, non_empty=True)
         require_dict(c3["core_operational_summary"], "c3.core_op_summary", non_empty=True)
-        require_dict(c3["phase2_operational_summary"], "c3.phase2_op_summary", non_empty=True)
+        p2_op = require_dict(c3["phase2_operational_summary"], "c3.phase2_op_summary", non_empty=True)
+        if "execution_path" not in p2_op:
+            raise EvidenceSchemaError("c3.phase2_op_summary: missing mandatory route key 'execution_path'")
+        require_route_token(p2_op["execution_path"], "c3.phase2_op_summary.execution_path", expected_route="Standard")
+        if "execution_reason" not in p2_op:
+            raise EvidenceSchemaError("c3.phase2_op_summary: missing mandatory route key 'execution_reason'")
+        require_str(p2_op["execution_reason"], "c3.phase2_op_summary.execution_reason")
         require_int(c3["core_flush_realtime_episodes"], "c3.core_flush_rt", min_value=0)
         require_int(c3["phase2_flush_realtime_episodes"], "c3.p2_flush_rt", min_value=0)
         assert_equal(
@@ -1013,12 +1098,9 @@ def evaluate_p2(
     )
 
     # 6. QA-D1: Core-only CLI & raw-cut verification
-    def check_qa_d1(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        d1c = target_store.load("qa_d1_core_cli_oracle.json")
-        d1v = target_store.load("qa_d1_verify_alibaba_core.json")
+    def check_qa_d1() -> dict[str, Any]:
+        d1c = store.load("qa_d1_core_cli_oracle.json")
+        d1v = store.load("qa_d1_verify_alibaba_core.json")
         require_dict(
             d1c,
             "d1c",
@@ -1035,14 +1117,17 @@ def evaluate_p2(
         )
         require_str(d1c["deployment_id"], "d1c.deployment_id")
         require_int(d1c["total_checks"], "d1c.total_checks", min_value=1)
-        require_typed_map(
+        cbc_d1 = require_typed_map(
             d1c["checks_by_category"],
             "d1c.checks_by_category",
             lambda v, lbl: require_int(v, lbl, min_value=0),
             non_empty=True,
         )
+        if "terminal_execution_path" not in cbc_d1:
+            raise EvidenceSchemaError("d1c.checks_by_category: missing mandatory route key 'terminal_execution_path'")
+        assert_equal(cbc_d1["terminal_execution_path"], 1, "d1c.checks_by_category.terminal_execution_path")
         require_typed_list(d1c["first_examples"], "d1c.first_examples", _validate_failure_entry)
-        assert_equal(require_str(d1c["execution_path"], "d1c.execution_path"), expected_route, "d1c.execution_path")
+        require_route_token(d1c["execution_path"], "d1c.execution_path", expected_route="Standard")
         assert_equal(require_int(d1c["rows_verified"], "d1c.rows_verified"), 34333, "d1c.rows_verified")
         assert_equal(require_int(d1c["mismatches"], "d1c.mismatches"), 0, "d1c.mismatches")
         assert_equal(d1c["status_counts"], EXPECTED_CORE_STATUS_COUNTS, "d1c.status_counts")
@@ -1092,7 +1177,7 @@ def evaluate_p2(
             d1v["missing_value_counts"], "d1v.missing_value_counts", lambda v, lbl: require_int(v, lbl, min_value=0)
         )
         require_typed_map(d1v["counter_resets"], "d1v.counter_resets", lambda v, lbl: require_int(v, lbl, min_value=0))
-        assert_equal(require_str(d1v["route"], "d1v.route"), expected_route, "d1v.route")
+        require_route_token(d1v["route"], "d1v.route", expected_route="Standard")
         assert_equal(require_str(d1v["reference_policy"], "d1v.policy"), "LONGEST_CONTIGUOUS", "d1v.policy")
         assert_equal(require_int(d1v["full_frame_mismatches"], "d1v.mismatches"), 0, "d1v.full_frame_mismatches")
         assert_true(
@@ -1102,9 +1187,8 @@ def evaluate_p2(
         assert_true(require_bool(d1v["terminal_flush_match"], "d1v.flush"), "d1v.terminal_flush_match is False")
         assert_equal(require_int(d1v["gap_events"], "d1v.gap_events"), 24, "d1v.gap_events")
         assert_equal(d1v["status_counts"], EXPECTED_CORE_STATUS_COUNTS, "d1v.status_counts")
-        if expected_route == "Standard":
-            cache["d1_cli"] = d1c
-            cache["d1_ver"] = d1v
+        cache["d1_cli"] = d1c
+        cache["d1_ver"] = d1v
         return {"rows_verified": 34333, "mismatches": 0}
 
     gate.run_required(
@@ -1112,21 +1196,21 @@ def evaluate_p2(
     )
 
     # 7. QA-D2: Tagged Core/Phase 2 PR #2 fixed projection (314,603) + independent full-field oracle (248,832)
-    def check_qa_d2(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        d2p = target_store.load("qa_d2_pr2_fixed_projection.json")
-        d2f = target_store.load("qa_d2_f3_http_wheel_oracle.json")
-        expected_paths = {"core": expected_route, "phase2": expected_route}
+    def check_qa_d2() -> dict[str, Any]:
+        d2p = store.load("qa_d2_pr2_fixed_projection.json")
+        d2f = store.load("qa_d2_f3_http_wheel_oracle.json")
         require_dict(d2p, "d2p", required_keys=("rows", "routes", "checks", "mismatches", "first_mismatch"))
         assert_equal(require_int(d2p["rows"], "d2p.rows"), 34333, "d2p.rows")
-        assert_equal(d2p["routes"], expected_paths, "d2p.routes")
+        require_engine_execution_paths(d2p["routes"], "d2p.routes", expected_route="Standard")
         if d2p["first_mismatch"] is not None:
             require_dict(d2p["first_mismatch"], "d2p.first_mismatch")
         checks_d = require_typed_map(
             d2p["checks"], "d2p.checks", lambda v, lbl: require_int(v, lbl, min_value=0), non_empty=True
         )
+        for req_rk, exp_rc in (("control_execution_routes", 1), ("execution_route", 2)):
+            if req_rk not in checks_d:
+                raise EvidenceSchemaError(f"d2p.checks: missing mandatory route check key {req_rk!r}")
+            assert_equal(checks_d[req_rk], exp_rc, f"d2p.checks.{req_rk}")
         pr2_total = sum(checks_d.values())
         mm_d = require_typed_map(d2p["mismatches"], "d2p.mismatches", lambda v, lbl: require_int(v, lbl, min_value=0))
         pr2_mm = sum(mm_d.values())
@@ -1156,12 +1240,16 @@ def evaluate_p2(
             ),
         )
         require_str(d2f["deployment_id"], "d2f.deployment_id")
-        require_typed_map(
+        cbc_d2f = require_typed_map(
             d2f["checks_by_category"],
             "d2f.checks_by_category",
             lambda v, lbl: require_int(v, lbl, min_value=0),
             non_empty=True,
         )
+        for req_rk in ("core_execution_route", "phase2_execution_route"):
+            if req_rk not in cbc_d2f:
+                raise EvidenceSchemaError(f"d2f.checks_by_category: missing mandatory route check key {req_rk!r}")
+            assert_equal(cbc_d2f[req_rk], 1, f"d2f.checks_by_category.{req_rk}")
         require_int(d2f["episode_four_axis_records_verified"], "d2f.episode_records", min_value=0)
         require_int(d2f["events_jsonl_entries_verified"], "d2f.events_entries", min_value=0)
         require_typed_list(
@@ -1171,8 +1259,10 @@ def evaluate_p2(
             non_empty=True,
         )
         require_typed_list(d2f["first_examples"], "d2f.first_examples", _validate_failure_entry)
-        assert_equal(require_str(d2f["route"], "d2f.route"), expected_route, "d2f.route")
-        assert_equal(d2f["actual_engine_routes"], expected_paths, "d2f.actual_engine_routes")
+        require_route_token(d2f["route"], "d2f.route", expected_route="Standard")
+        require_engine_execution_paths(
+            d2f["actual_engine_routes"], "d2f.actual_engine_routes", expected_route="Standard"
+        )
         assert_equal(require_int(d2f["rows_verified"], "d2f.rows_verified"), 34333, "d2f.rows_verified")
         assert_true(require_bool(d2f["terminal_verified"], "d2f.terminal_verified"), "d2f.terminal_verified False")
         full_checks = require_int(d2f["total_full_field_checks"], "d2f.total_full_field_checks", min_value=1)
@@ -1188,11 +1278,8 @@ def evaluate_p2(
         require_str(pin_d["pr2_oracle_sha256"], "d2f.pin.sha")
         assert_true(require_bool(pin_d["verified_hash"], "d2f.pin.verified_hash"), "pr2_oracle_pin hash failed")
         assert_equal(d2f["jointly_observable_summary"], EXPECTED_JOINT_SUMMARY, "d2f.jointly_observable_summary")
-        if expected_route == "Standard":
-            cache["d2_pr2"] = d2p
-            cache["d2_full"] = d2f
-        else:
-            cache["opt_d2_full"] = d2f
+        cache["d2_pr2"] = d2p
+        cache["d2_full"] = d2f
         return {"pr2_checks": pr2_total, "full_field_checks": full_checks, "mismatches": 0}
 
     gate.run_required(
@@ -1201,65 +1288,11 @@ def evaluate_p2(
         check_qa_d2,
     )
 
-    # 8. QA-D3: Execution route verification & fallback non-counting guard
+    # 8. QA-D3: Execution route diagnostic & fallback non-counting guard
     #    (Strictly separates host CPU eligibility & execution_info selection from completed independent audit!)
     def check_qa_d3() -> dict[str, Any]:
         d3 = store.load("qa_d3_execution_routes.json")
-        require_dict(
-            d3,
-            "d3",
-            required_keys=(
-                "host_cpu_model",
-                "platform",
-                "requested_Optimized_result",
-                "developer_submitted_epyc_optimized_record_consistency",
-            ),
-        )
-        require_str(d3["host_cpu_model"], "d3.host_cpu_model")
-        require_str(d3["platform"], "d3.platform")
-        req_opt = require_dict(
-            d3["requested_Optimized_result"],
-            "d3.requested_Optimized_result",
-            required_keys=(
-                "core_execution_info",
-                "phase2_execution_info",
-                "genuine_optimized_eligible",
-                "qa_verdict_for_optimized_on_this_host",
-            ),
-            optional_keys=("route_selected_without_fallback", "independent_optimized_audit_completed"),
-        )
-        core_info = validate_execution_info(req_opt["core_execution_info"], "d3.core_execution_info")
-        p2_info = validate_execution_info(req_opt["phase2_execution_info"], "d3.phase2_execution_info")
-        c_path = core_info["path"]
-        p_path = p2_info["path"]
-        eligible = require_bool(req_opt["genuine_optimized_eligible"], "d3.genuine_optimized_eligible")
-        qa_v = require_str(req_opt["qa_verdict_for_optimized_on_this_host"], "d3.qa_verdict")
-        if "route_selected_without_fallback" in req_opt:
-            sel_flag = require_bool(req_opt["route_selected_without_fallback"], "d3.route_selected_without_fallback")
-            assert_equal(sel_flag, eligible, "d3.route_selected_without_fallback")
-        if "independent_optimized_audit_completed" in req_opt:
-            require_bool(req_opt["independent_optimized_audit_completed"], "d3.independent_optimized_audit_completed")
-
-        # Guard against falsely claiming Optimized passed when execution fell back to Standard!
-        if eligible:
-            assert_equal(c_path, "Optimized", "d3.core_execution_info.path when eligible=True")
-            assert_equal(p_path, "Optimized", "d3.phase2_execution_info.path when eligible=True")
-        else:
-            assert_equal(c_path, "Standard", "d3.core_execution_info.path when eligible=False")
-            assert_equal(p_path, "Standard", "d3.phase2_execution_info.path when eligible=False")
-            assert_true(
-                "NOT_EXECUTED" in qa_v or "FALLBACK_NOT_COUNTED" in qa_v,
-                f"Ineligible host must not claim Optimized pass, got {qa_v!r}",
-            )
-
-        dev_rec = require_dict(
-            d3["developer_submitted_epyc_optimized_record_consistency"],
-            "d3.developer_submitted_epyc_optimized_record_consistency",
-            required_keys=("submitted_optimized_keys", "submitted_optimized_summary", "submitted_standard_summary"),
-        )
-        require_typed_list(dev_rec["submitted_optimized_keys"], "d3.submitted_optimized_keys", require_str)
-        require_dict(dev_rec["submitted_optimized_summary"], "d3.submitted_optimized_summary")
-        require_dict(dev_rec["submitted_standard_summary"], "d3.submitted_standard_summary")
+        d3_diag = validate_d3_host_routes_diagnostic(d3, "d3")
 
         # Developer EPYC record consistency check (NEVER treated as independent Optimized audit!)
         dev_c5 = store.load_path(dev_c5_path, label="alibaba_c5_replay.json")
@@ -1282,10 +1315,15 @@ def evaluate_p2(
         routes_blk = require_dict(dev_c5["routes"], "dev_c5.routes", required_keys=("Standard", "Optimized"))
         dev_opt = require_dict(routes_blk["Optimized"], "dev_c5.routes.Optimized", non_empty=True)
         dev_std = require_dict(routes_blk["Standard"], "dev_c5.routes.Standard", non_empty=True)
-        assert_equal(
+        require_engine_execution_paths(
             get_path(dev_opt, ("measurement", "routes"), "dev_opt"),
-            {"core": "Optimized", "phase2": "Optimized"},
             "dev_opt.measurement.routes",
+            expected_route="Optimized",
+        )
+        require_engine_execution_paths(
+            get_path(dev_std, ("measurement", "routes"), "dev_std"),
+            "dev_std.measurement.routes",
+            expected_route="Standard",
         )
         opt_checks = require_typed_map(
             get_path(dev_opt, ("direct_oracle", "checks"), "dev_opt"),
@@ -1332,28 +1370,22 @@ def evaluate_p2(
         assert_equal(require_int(cross_r["mismatches"], "dev_c5.cross_route.mm"), 0, "cross_route.mismatches")
         require_typed_list(cross_r["excluded"], "dev_c5.cross_route.excluded", require_str)
 
-        route_selected = eligible and c_path == "Optimized" and p_path == "Optimized"
         cache["d3_routes"] = d3
+        cache["d3_diag"] = d3_diag
         cache["dev_c5"] = dev_c5
         cache["dev_c5_sha256"] = sha256_path(dev_c5_path)
-        cache["opt_host_cpu_eligible"] = eligible
-        cache["opt_route_selected_without_fallback"] = route_selected
-        cache["opt_selected_execution_paths"] = {"core": c_path, "phase2": p_path}
         return {
-            "host_cpu_eligible_for_optimized": eligible,
-            "route_selected_without_fallback": route_selected,
+            "host_cpu_eligible_for_optimized": d3_diag["host_cpu_eligible"],
+            "route_selected_without_fallback": d3_diag["route_selection_verified_without_fallback"],
             "independent_optimized_audit_completed_by_d3_probe": False,
         }
 
     gate.run_required("p2.qa_d3_execution_routes", "QA-D3 実行経路検証・フォールバック合格誤認防止ガード", check_qa_d3)
 
     # 9. QA-E: Counterfactual tag-swap 6 windows (direct wheel + Control paired deployments)
-    def check_qa_e(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
+    def check_qa_e() -> dict[str, Any]:
         ab = store.load("qa_abcde_independent_alibaba.json")
-        ep = target_store.load("qa_e_control_r3_pairs.json")
+        ep = store.load("qa_e_control_r3_pairs.json")
         require_dict(ep, "qa_e_control_r3_pairs", required_keys=("pairs",))
         qe = require_dict(
             ab.get("qa_e_counterfactual_tag_swap"),
@@ -1447,7 +1479,7 @@ def evaluate_p2(
                 require_str,
                 exact_keys=("core", "phase2", "rates", "adapter"),
             )
-            assert_equal(p["paths"], {"core": expected_route, "phase2": expected_route}, f"{p_lbl}.paths")
+            require_engine_execution_paths(p["paths"], f"{p_lbl}.paths", expected_route="Standard")
             return p
 
         wins = require_typed_list(qe["selected_windows"], "qa_e.selected_windows", _validate_window, non_empty=True)
@@ -1520,8 +1552,7 @@ def evaluate_p2(
                 expected_counts,
                 f"qa_e.{dir_key} counts",
             )
-        if expected_route == "Standard":
-            cache["e_pairs"] = ep
+        cache["e_pairs"] = ep
         return {"windows_verified": 6}
 
     gate.run_required(
@@ -1600,12 +1631,9 @@ def evaluate_p2(
     )
 
     # 11. QA-F3 & QA-H: Midpoint 17,166 cold-boot restore & 34,334 continuation parity
-    def check_qa_f3_h(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        fh = target_store.load("qa_f3_h_http_and_perf.json")
-        d2f = target_store.load("qa_d2_f3_http_wheel_oracle.json")
+    def check_qa_f3_h() -> dict[str, Any]:
+        fh = store.load("qa_f3_h_http_and_perf.json")
+        d2f = store.load("qa_d2_f3_http_wheel_oracle.json")
         require_dict(
             fh,
             "f3h",
@@ -1625,7 +1653,7 @@ def evaluate_p2(
             ),
         )
         assert_equal(require_str(fh["replay_id"], "f3h.replay_id"), "replay-m_384-longest", "f3h.replay_id")
-        assert_equal(require_str(fh["route"], "f3h.route"), expected_route, "f3h.route")
+        require_route_token(fh["route"], "f3h.route", expected_route="Standard")
         require_str(fh["continuous_export_dir"], "f3h.continuous_export_dir")
         require_str(fh["restored_export_dir"], "f3h.restored_export_dir")
 
@@ -1843,10 +1871,7 @@ def evaluate_p2(
             )
             _validate_latency_stats(sd["latency_ms"], f"f3h.{sum_k}.latency_ms")
 
-        if expected_route == "Standard":
-            cache["f3h"] = fh
-        else:
-            cache["opt_f3h"] = fh
+        cache["f3h"] = fh
         return {"restored_records_compared": 34334, "mismatches": 0}
 
     gate.run_required(
@@ -1856,11 +1881,9 @@ def evaluate_p2(
     )
 
     # 12. QA-G: Real Chromium 34,334-row playback & UI contract
-    def check_qa_g_browser(
-        target_store: RawEvidenceStore = store,
-        expected_route: str | None = None,
-    ) -> dict[str, Any]:
-        gb = target_store.load("qa_g_browser.json")
+    #     (Historical qa_g_browser.json omits a per-file route field; disclosed in route_evidence_coverage.)
+    def check_qa_g_browser() -> dict[str, Any]:
+        gb = store.load("qa_g_browser.json")
         require_dict(
             gb,
             "qa_g",
@@ -1879,10 +1902,7 @@ def evaluate_p2(
                 "restart_window_expected_disconnect_logs",
                 "page_errors",
             ),
-            optional_keys=("route",),
         )
-        if expected_route is not None:
-            assert_equal(require_str(gb.get("route"), "qa_g.route"), expected_route, "qa_g.route")
         bver = require_str(gb["browser"], "qa_g.browser")
         require_str(gb["main_replay_id"], "qa_g.main_replay_id")
         require_str(gb["counterfactual_replay_id"], "qa_g.counterfactual_replay_id")
@@ -2021,8 +2041,7 @@ def evaluate_p2(
         assert_equal(
             len(require_typed_list(gb["page_errors"], "qa_g.page_errors", require_str)), 0, "qa_g.page_errors"
         )
-        if expected_route is None:
-            cache["g_browser"] = gb
+        cache["g_browser"] = gb
         return {"browser": bver, "ws_rows_received": 34334}
 
     gate.run_required(
@@ -2030,13 +2049,10 @@ def evaluate_p2(
     )
 
     # 13-20. QA-I Non-regression gates (covering all 14 remaining QA-I raw files)
-    def check_i_syn_matrix(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        mx = target_store.load("qa_i_synthetic_matrix.json")
+    def check_i_syn_matrix() -> dict[str, Any]:
+        mx = store.load("qa_i_synthetic_matrix.json")
         require_dict(mx, "i_matrix", required_keys=("route", "scenarios", "stage2"))
-        assert_equal(require_str(mx["route"], "i_matrix.route"), expected_route, "i_matrix.route")
+        require_route_token(mx["route"], "i_matrix.route", expected_route="Standard")
         scenarios = require_dict(mx["scenarios"], "i_matrix.scenarios", required_keys=EXPECTED_SYNTHETIC_SCENARIOS)
         cand_total = 0
         mm_total = 0
@@ -2070,6 +2086,12 @@ def evaluate_p2(
                     lambda v, lbl: require_int(v, lbl, min_value=0),
                     non_empty=True,
                 )
+                for req_rk in ("actual_route", "eligible_route"):
+                    if req_rk not in checks_d:
+                        raise EvidenceSchemaError(
+                            f"i_matrix.{sname}.{side}.checks: missing mandatory route key {req_rk!r}"
+                        )
+                    assert_equal(checks_d[req_rk], 2, f"i_matrix.{sname}.{side}.checks.{req_rk}")
                 sc = sum(checks_d.values())
                 if side == "candidate":
                     cand_total += sc
@@ -2083,21 +2105,17 @@ def evaluate_p2(
         assert_equal(cand_total, 92445, "i_matrix.comparisons_total")
         assert_equal(mm_total, 0, "i_matrix.mismatches_total")
         assert_equal(len(stage2), 6, "i_matrix.stage2 rows")
-        if expected_route == "Standard":
-            cache["i_matrix"] = mx
+        cache["i_matrix"] = mx
         return {"comparisons_total": cand_total, "mismatches": mm_total}
 
     gate.run_required(
         "p2.qa_i_synthetic_matrix", "QA-I 合成 7 シナリオ数値オラクル（92,445 比較・不一致 0）", check_i_syn_matrix
     )
 
-    def check_i_syn_browser(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        br = target_store.load("qa_i_synthetic_browser.json")
+    def check_i_syn_browser() -> dict[str, Any]:
+        br = store.load("qa_i_synthetic_browser.json")
         require_dict(br, "i_syn_browser", required_keys=("browser", "route", "stage2", "scenarios", "errors"))
-        assert_equal(require_str(br["route"], "i_syn_browser.route"), expected_route, "i_syn_browser.route")
+        require_route_token(br["route"], "i_syn_browser.route", expected_route="Standard")
         require_str(br["browser"], "i_syn_browser.browser")
         scenarios = require_dict(br["scenarios"], "i_syn_browser.scenarios", required_keys=EXPECTED_SYNTHETIC_SCENARIOS)
         for sname in sorted(EXPECTED_SYNTHETIC_SCENARIOS):
@@ -2117,22 +2135,18 @@ def evaluate_p2(
             6,
             "i_syn_browser.stage2",
         )
-        if expected_route == "Standard":
-            cache["i_syn_browser"] = br
+        cache["i_syn_browser"] = br
         return {"scenarios_passed": 7}
 
     gate.run_required(
         "p2.qa_i_synthetic_browser", "QA-I 合成 7 シナリオ実 Chromium 非回帰（7/7・エラー 0）", check_i_syn_browser
     )
 
-    def check_i_state(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        ss = target_store.load("qa_i_state_machine.json")
+    def check_i_state() -> dict[str, Any]:
+        ss = store.load("qa_i_state_machine.json")
         require_dict(ss, "i_state", required_keys=("routes", "counts", "failures", "seconds"))
         require_float(ss["seconds"], "i_state.seconds", min_value=0.0)
-        assert_equal(ss["routes"], {"core": expected_route, "phase2": expected_route}, "i_state.routes")
+        require_engine_execution_paths(ss["routes"], "i_state.routes", expected_route="Standard")
         counts = require_typed_map(
             ss["counts"],
             "i_state.counts",
@@ -2152,17 +2166,13 @@ def evaluate_p2(
         assert_equal(
             len(require_typed_list(ss["failures"], "i_state.failures", _validate_failure_entry)), 0, "i_state.failures"
         )
-        if expected_route == "Standard":
-            cache["i_state"] = ss
+        cache["i_state"] = ss
         return {"transitions": 130, "failures": 0}
 
     gate.run_required("p2.qa_i_state_machine", "QA-I カタログ有効下の状態機械走査（130 遷移・失敗 0）", check_i_state)
 
-    def check_i_cp1_fault(
-        target_store: RawEvidenceStore = store,
-        expected_route: str | None = None,
-    ) -> dict[str, Any]:
-        df = target_store.load("qa_i_cp1_fault.json")
+    def check_i_cp1_fault() -> dict[str, Any]:
+        df = store.load("qa_i_cp1_fault.json")
         require_dict(
             df,
             "i_fault",
@@ -2175,10 +2185,7 @@ def evaluate_p2(
                 "real_kernel_tmpfs_enospc",
                 "boundary_fault_cases",
             ),
-            optional_keys=("route",),
         )
-        if expected_route is not None:
-            assert_equal(require_str(df.get("route"), "i_fault.route"), expected_route, "i_fault.route")
         require_str(df["suite"], "i_fault.suite")
         require_float(df["elapsed_seconds"], "i_fault.elapsed_seconds", min_value=0.0)
         assert_true("ext4" in require_str(df["backing_filesystem"], "i_fault.fs"), "i_fault fs must be ext4")
@@ -2218,27 +2225,20 @@ def evaluate_p2(
                 "committed_milestones_verified",
             ),
         )
-        if expected_route is None:
-            cache["i_fault"] = df
+        cache["i_fault"] = df
         return {"boundary_cases": "15/15"}
 
     gate.run_required(
         "p2.qa_i_cp1_fault", "QA-I Control-P1 障害注入（15/15＋カーネル tmpfs ENOSPC）", check_i_cp1_fault
     )
 
-    def check_i_conc(
-        target_store: RawEvidenceStore = store,
-        expected_route: str | None = None,
-    ) -> dict[str, Any]:
-        dc = target_store.load("qa_i_concurrency.json")
+    def check_i_conc() -> dict[str, Any]:
+        dc = store.load("qa_i_concurrency.json")
         require_dict(
             dc,
             "i_conc",
             required_keys=("suite", "backing_filesystem", "elapsed_seconds", "all_passed", "concurrency_cases"),
-            optional_keys=("route",),
         )
-        if expected_route is not None:
-            assert_equal(require_str(dc.get("route"), "i_conc.route"), expected_route, "i_conc.route")
         require_str(dc["suite"], "i_conc.suite")
         require_float(dc["elapsed_seconds"], "i_conc.elapsed_seconds", min_value=0.0)
         assert_true("ext4" in require_str(dc["backing_filesystem"], "i_conc.fs"), "i_conc fs must be ext4")
@@ -2257,17 +2257,13 @@ def evaluate_p2(
         assert_equal(len(cases), 7, "i_conc.concurrency_cases count")
         for idx, c in enumerate(cases):
             assert_true(c["passed"], f"i_conc case {idx} failed")
-        if expected_route is None:
-            cache["i_conc"] = dc
+        cache["i_conc"] = dc
         return {"concurrency_cases": "7/7"}
 
     gate.run_required("p2.qa_i_concurrency", "QA-I プロセス間排他ハーネス（7/7）", check_i_conc)
 
-    def check_i_p11(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        ip = target_store.load("qa_i_control_p11.json")
+    def check_i_p11() -> dict[str, Any]:
+        ip = store.load("qa_i_control_p11.json")
         require_dict(
             ip,
             "i_p11",
@@ -2281,7 +2277,7 @@ def evaluate_p2(
             ),
         )
         require_float(ip["seconds"], "i_p11.seconds", min_value=0.0)
-        assert_equal(require_str(ip["requested_route"], "i_p11.route"), expected_route, "i_p11.requested_route")
+        require_route_token(ip["requested_route"], "i_p11.requested_route", expected_route="Standard")
         assert_true(require_bool(ip["pass"], "i_p11.pass"), "i_p11.pass is False")
         sc = require_typed_list(
             ip["bootstrap_syscalls"],
@@ -2302,68 +2298,56 @@ def evaluate_p2(
             assert_true(item["pass"], f"i_p11 bootstrap_syscalls[{idx}] failed")
         for sec in ("publication_sigkill_and_contender", "bootstrap_sigkill_and_contender"):
             blk = require_dict(ip[sec], f"i_p11.{sec}", required_keys=("execution_paths", "checks", "pass"))
-            assert_equal(
+            require_engine_execution_paths(
                 blk["execution_paths"],
-                {"core": expected_route, "phase2": expected_route},
-                f"i_p11.{sec}.paths",
+                f"i_p11.{sec}.execution_paths",
+                expected_route="Standard",
             )
             checks = require_typed_map(blk["checks"], f"i_p11.{sec}.checks", require_bool, non_empty=True)
             assert_true(require_bool(blk["pass"], f"i_p11.{sec}.pass"), f"i_p11.{sec} failed")
             for ck, cv in checks.items():
                 assert_true(cv, f"i_p11.{sec}.checks.{ck} False")
-        if expected_route == "Standard":
-            cache["i_p11"] = ip
+        cache["i_p11"] = ip
         return {"bootstrap_syscalls": "50/50"}
 
     gate.run_required("p2.qa_i_control_p11", "QA-I Control-P1.1 初回発番・公開境界（50/50）", check_i_p11)
 
-    def check_i_pr15_17(
-        target_store: RawEvidenceStore = store,
-        expected_route: str = "Standard",
-    ) -> dict[str, Any]:
-        p15 = target_store.load("qa_i_pr15.json")
-        p16 = target_store.load("qa_i_pr16.json")
-        p17 = target_store.load("qa_i_pr17.json")
-        _check_pr_three_case_probe(
+    def check_i_pr15_17() -> dict[str, Any]:
+        p15 = store.load("qa_i_pr15.json")
+        p16 = store.load("qa_i_pr16.json")
+        p17 = store.load("qa_i_pr17.json")
+        validate_pr_case_execution_paths(
             p15,
             "i_pr15",
-            ("retry_unsynced_ancestor", "interrupted_auto_rotation", "unsynced_publication_after_process_death"),
-            expected_route=expected_route,
+            PR15_CASE_EXECUTION_PATH_KEYS,
+            expected_route="Standard",
         )
-        _check_pr_three_case_probe(
+        validate_pr_case_execution_paths(
             p16,
             "i_pr16",
-            (
-                "nested_parent_creation",
-                "cold_restart_after_root_parent_error",
-                "contender_during_unresolved_publication",
-            ),
-            expected_route=expected_route,
+            PR16_CASE_EXECUTION_PATH_KEYS,
+            expected_route="Standard",
         )
-        _check_pr_three_case_probe(
+        validate_pr_case_execution_paths(
             p17,
             "i_pr17",
-            ("contend_at_catalog_commit", "alias_after_failed_root_parent", "healthy_alias_immediate_restore"),
-            expected_route=expected_route,
+            PR17_CASE_EXECUTION_PATH_KEYS,
+            expected_route="Standard",
         )
-        if expected_route == "Standard":
-            cache["i_pr15"] = p15
-            cache["i_pr16"] = p16
-            cache["i_pr17"] = p17
+        cache["i_pr15"] = p15
+        cache["i_pr16"] = p16
+        cache["i_pr17"] = p17
         return {"historical_cases_passed": "9/9"}
 
     gate.run_required("p2.qa_i_historical_pr15_to_17", "QA-I PR #15〜#17 固定耐久性プローブ（9/9）", check_i_pr15_17)
 
-    def check_i_d33_invariants(
-        target_store: RawEvidenceStore = store,
-        expected_route: str | None = None,
-    ) -> dict[str, Any]:
-        r01 = target_store.load("qa_i_d33_r01.json")
-        r02 = target_store.load("qa_i_d33_r02.json")
-        r03 = target_store.load("qa_i_d33_r03.json")
-        rm = target_store.load("qa_i_d33_rootmove.json")
-        vw = target_store.load("qa_i_d33_view.json")
-        cr = target_store.load("qa_i_d33_crashmodel.json")
+    def check_i_d33_invariants() -> dict[str, Any]:
+        r01 = store.load("qa_i_d33_r01.json")
+        r02 = store.load("qa_i_d33_r02.json")
+        r03 = store.load("qa_i_d33_r03.json")
+        rm = store.load("qa_i_d33_rootmove.json")
+        vw = store.load("qa_i_d33_view.json")
+        cr = store.load("qa_i_d33_crashmodel.json")
 
         for doc_obj, doc_lbl, req_k in (
             (r01, "i_r01", ("summary", "results")),
@@ -2394,9 +2378,7 @@ def evaluate_p2(
                 ),
             ),
         ):
-            require_dict(doc_obj, doc_lbl, required_keys=req_k, optional_keys=("route",))
-            if expected_route is not None:
-                assert_equal(require_str(doc_obj.get("route"), f"{doc_lbl}.route"), expected_route, f"{doc_lbl}.route")
+            require_dict(doc_obj, doc_lbl, required_keys=req_k)
 
         s1 = require_dict(r01["summary"], "i_r01.summary", required_keys=("cases", "passed"))
         assert_equal(require_int(s1["cases"], "i_r01.cases"), 4, "i_r01.cases")
@@ -2489,8 +2471,7 @@ def evaluate_p2(
             len(require_typed_list(cr["failures"], "i_crash.failures", _validate_failure_entry)), 0, "i_crash.failures"
         )
 
-        if expected_route is None:
-            cache.update({"i_r01": r01, "i_r02": r02, "i_r03": r03, "i_rootmove": rm, "i_view": vw, "i_crash": cr})
+        cache.update({"i_r01": r01, "i_r02": r02, "i_r03": r03, "i_rootmove": rm, "i_view": vw, "i_crash": cr})
         return {"crash_images": tot_img, "r01": "4/4", "r02": "10/10"}
 
     gate.run_required(
@@ -2571,142 +2552,38 @@ def evaluate_p2(
         check_cross_evidence_consistency,
     )
 
-    # Independent real-Optimized mandatory audit suite (ONLY when --optimized-raw-dir is provided)
-    opt_host_eligible = bool(cache.get("opt_host_cpu_eligible", False))
-    opt_route_selected = bool(cache.get("opt_route_selected_without_fallback", False))
-    opt_selected_paths = dict(cache.get("opt_selected_execution_paths", {"core": "Standard", "phase2": "Standard"}))
-    opt_audit_completed = False
-
+    # F01: Real-Optimized independent audit approval is intentionally unsupported in P2 summarizer.
+    d3_diag: dict[str, Any] | None = cache.get("d3_diag")
     if optimized_raw_dir is not None:
-        opt_resolved = optimized_raw_dir.resolve()
-        opt_store = RawEvidenceStore(opt_resolved)
 
-        def check_opt_provenance_and_eligibility() -> dict[str, Any]:
-            if not opt_resolved.is_dir():
-                raise EvidenceSchemaError(f"optimized_raw_dir does not exist or is not a directory: {opt_resolved}")
-            forbidden_roots = (
-                raw_dir.resolve(),
-                dev_c5_path.resolve().parent,
-                (REPO / "docs/qa/control-p2").resolve(),
-                (REPO / "docs/qa/control-p1-1").resolve(),
+        def reject_unsupported_optimized_option() -> dict[str, Any]:
+            raise EvidenceSchemaError(
+                "F01: --optimized-raw-dir is explicitly unsupported; P2 summarizer approves only the Standard "
+                "route because content/filename/directory/hash checks cannot prove independent actor provenance"
             )
-            for froot in forbidden_roots:
-                if opt_resolved == froot or froot in opt_resolved.parents:
-                    raise EvidenceFailureError(
-                        f"optimized_raw_dir {opt_resolved} aliases Standard or developer directory {froot}"
-                    )
-            dev_sha = cache.get("dev_c5_sha256")
-            if dev_sha:
-                for candidate_json in sorted(opt_resolved.glob("*.json")):
-                    if sha256_path(candidate_json) == dev_sha:
-                        raise EvidenceFailureError(
-                            f"optimized_raw_dir file {candidate_json.name} reuses developer Optimized record"
-                        )
-            opt_d3 = opt_store.load("qa_d3_execution_routes.json")
-            req_opt = require_dict(opt_d3.get("requested_Optimized_result"), "opt_d3.requested_Optimized_result")
-            c_info = validate_execution_info(req_opt.get("core_execution_info"), "opt_d3.core_execution_info")
-            p_info = validate_execution_info(req_opt.get("phase2_execution_info"), "opt_d3.phase2_execution_info")
-            elig = require_bool(req_opt.get("genuine_optimized_eligible"), "opt_d3.genuine_optimized_eligible")
-            assert_true(
-                elig and c_info["path"] == "Optimized" and p_info["path"] == "Optimized",
-                "optimized_raw_dir host is not eligible or fell back to Standard",
-            )
-            return {"host_cpu_eligible": True, "route_selected_without_fallback": True}
 
-        prov_out = gate.run_required(
-            "p2.opt.provenance_and_eligibility",
-            "実 Optimized 独立監査ディレクトリの非別名性・非開発者流用・適格 CPU 経路選択確認",
-            check_opt_provenance_and_eligibility,
+        gate.run_required(
+            "p2.unsupported_optimized_approval_option",
+            "未対応の実 Optimized 承認オプション（--optimized-raw-dir）拒否ガード",
+            reject_unsupported_optimized_option,
         )
-        if prov_out.status == "PASS":
-            opt_host_eligible = True
-            opt_route_selected = True
-            opt_selected_paths = {"core": "Optimized", "phase2": "Optimized"}
 
-        def check_opt_cross_route() -> dict[str, Any]:
-            if "opt_f3h" not in cache or "f3h" not in cache or "opt_d2_full" not in cache or "d2_full" not in cache:
-                raise EvidenceSchemaError("prerequisite Standard/Optimized HTTP evidence missing for cross-route check")
-            assert_equal(
-                cache["opt_f3h"]["continuous_summary"]["status_counts"],
-                cache["f3h"]["continuous_summary"]["status_counts"],
-                "Optimized vs Standard HTTP continuous status_counts",
-            )
-            assert_equal(
-                cache["opt_f3h"]["restored_summary"]["status_counts"],
-                cache["f3h"]["restored_summary"]["status_counts"],
-                "Optimized vs Standard HTTP restored status_counts",
-            )
-            assert_equal(
-                cache["opt_d2_full"]["jointly_observable_summary"],
-                cache["d2_full"]["jointly_observable_summary"],
-                "Optimized vs Standard jointly_observable_summary",
-            )
-            return {"cross_route_status_parity": True}
-
-        opt_outcomes = [
-            gate.run_required(
-                "p2.opt.qa_d1_core_only_oracles",
-                "実 Optimized QA-D1 Core 単独配備 34,333 行オラクル一致",
-                lambda: check_qa_d1(opt_store, "Optimized"),
-            ),
-            gate.run_required(
-                "p2.opt.qa_d2_tagged_wheel_oracles",
-                "実 Optimized QA-D2 タグ付き Core／Phase 2 直接 wheel オラクル（314,603＋248,832）",
-                lambda: check_qa_d2(opt_store, "Optimized"),
-            ),
-            gate.run_required(
-                "p2.opt.qa_e_counterfactual_tag_swap",
-                "実 Optimized QA-E P1b 反事実タグ置換 6 窓配備比較",
-                lambda: check_qa_e(opt_store, "Optimized"),
-            ),
-            gate.run_required(
-                "p2.opt.qa_f3_h_midpoint_restore_and_http",
-                "実 Optimized QA-F3/H 中央 17,166 行別プロセス復元・全 34,334 記録一致",
-                lambda: check_qa_f3_h(opt_store, "Optimized"),
-            ),
-            gate.run_required(
-                "p2.opt.qa_g_chromium_ui",
-                "実 Optimized QA-G 実 Chromium 34,334 行完走・UI／WS 契約監査",
-                lambda: check_qa_g_browser(opt_store, "Optimized"),
-            ),
-            gate.run_required(
-                "p2.opt.qa_i_non_regression",
-                "実 Optimized QA-I 全非回帰スイート（合成 7 シナリオ・状態機械・CP1・P1.1・D-33）",
-                lambda: {
-                    **check_i_syn_matrix(opt_store, "Optimized"),
-                    **check_i_syn_browser(opt_store, "Optimized"),
-                    **check_i_state(opt_store, "Optimized"),
-                    **check_i_cp1_fault(opt_store, "Optimized"),
-                    **check_i_conc(opt_store, "Optimized"),
-                    **check_i_p11(opt_store, "Optimized"),
-                    **check_i_pr15_17(opt_store, "Optimized"),
-                    **check_i_d33_invariants(opt_store, "Optimized"),
-                },
-            ),
-            gate.run_required(
-                "p2.opt.cross_route_consistency",
-                "実 Optimized 独立実行結果と Standard 独立実行結果の状態件数・共同観測完全一致",
-                check_opt_cross_route,
-            ),
-        ]
-        opt_audit_completed = prov_out.status == "PASS" and all(c.status == "PASS" for c in opt_outcomes)
-    else:
-        opt_unexec_reason = (
-            "監査ホスト CPU は実 Optimized 適格かつ execution_info 経路選択は確認済だが、"
-            "独立した実 Optimized 必須試験スイートの完了証拠（--optimized-raw-dir）が未提出のため未承認"
-            "（CPU 適格性・execution_info 取得・開発者提出実測は独立監査完了として扱わない）"
-            if opt_host_eligible
-            else (
-                "監査ホスト Intel Xeon は実 Optimized 非適格のため未実行"
-                "（Standard フォールバックは合格不計上；開発者提出 AMD EPYC 9V74 記録との相互整合のみ確認）"
-            )
+    opt_unexec_reason = (
+        "監査ホストの CPU 適格性・execution_info 経路選択は診断記録済だが、"
+        "実 Optimized 独立監査の来歴束縛・承認機能は対象外（未実施）のため Standard のみ承認対象"
+        "（CPU 適格性・execution_info 取得・開発者提出実測は独立監査完了として扱わない）"
+        if (d3_diag and d3_diag["host_cpu_eligible"])
+        else (
+            "実 Optimized 演算経路の独立監査は未実施（非適格 CPU の Standard フォールバック・"
+            "CPU 適格性・execution_info・開発者提出記録はいずれも独立監査完了へ非昇格）"
         )
-        gate.add_unexecuted(
-            "p2.real_optimized_route",
-            "実 Optimized 演算経路の監査ホスト上での独立実行",
-            opt_unexec_reason,
-            required=("Optimized" in required_routes),
-        )
+    )
+    gate.add_unexecuted(
+        "p2.real_optimized_route",
+        "実 Optimized 演算経路の独立監査（将来タスク）",
+        opt_unexec_reason,
+        required=("Optimized" in required_routes),
+    )
 
     gate.add_unexecuted(
         "p2.four_day_1x_realtime_endurance",
@@ -2797,15 +2674,9 @@ def evaluate_p2(
             "observations": list(DEFAULT_OBSERVATIONS),
         }
 
-    approved_routes = ["Standard", "Optimized"] if opt_audit_completed else ["Standard"]
-    route_label = (
-        "Standard／実 Optimized 両経路"
-        if opt_audit_completed
-        else "Standard 演算経路（実 Optimized 独立実行を除く）"
-    )
     approved_scope = (
-        f"単一設備のローカル記録実データ再生（{route_label} ＋ 実 ext4 ＋ カーネル tmpfs 実 ENOSPC；"
-        "4 日間 1x 実時間連続耐久・物理電源断を除く）"
+        "単一設備のローカル記録実データ再生（Standard 演算経路（実 Optimized 独立実行を除く） "
+        "＋ 実 ext4 ＋ カーネル tmpfs 実 ENOSPC；4 日間 1x 実時間連続耐久・物理電源断を除く）"
     )
     go_summary = (
         "必須監査ゲート全件の合格に基づき GO を導出した。"
@@ -2820,9 +2691,13 @@ def evaluate_p2(
     verdict, exit_code = gate.derive_verdict(
         findings=findings,
         approved_scope_when_go=approved_scope,
-        approved_routes=approved_routes,
+        approved_routes=["Standard"],
         go_summary=go_summary,
     )
+
+    gate_status_by_id = {c.check_id: c.status for c in gate.outcomes}
+    std_route_gates_passed = all(gate_status_by_id.get(gid) == "PASS" for gid in P2_STANDARD_ROUTE_DEPENDENT_GATES)
+    std_audit_completed = verdict["overall"] == "GO"
 
     st = cache.get("i_static")
     d3 = cache.get("d3_routes")
@@ -2832,6 +2707,43 @@ def evaluate_p2(
     d2p = cache.get("d2_pr2")
     fh = cache.get("f3h")
     dev_c5 = cache.get("dev_c5")
+
+    if d3_diag is not None:
+        opt_route_block: dict[str, Any] = {
+            "recorded_in_raw_json": True,
+            "host_cpu_eligible": d3_diag["host_cpu_eligible"],
+            "recorded_cpu_model_eligible": d3_diag["recorded_cpu_model_eligible"],
+            "recorded_runtime_environment_eligible": d3_diag["recorded_runtime_environment_eligible"],
+            "selected_execution_paths": d3_diag["selected_execution_paths"],
+            "route_selection_verified_without_fallback": d3_diag["route_selection_verified_without_fallback"],
+            "recorded_route_selected_without_fallback": d3_diag["recorded_route_selected_without_fallback"],
+            "recorded_independent_optimized_audit_completed": d3_diag[
+                "recorded_independent_optimized_audit_completed"
+            ],
+            "independent_audit_completed": False,
+            "independently_executed": False,
+            "developer_epyc_9v74_record_consistency_verified": dev_c5 is not None,
+            "developer_epyc_9v74_record_sha256": cache.get("dev_c5_sha256") if dev_c5 else None,
+            "note": (
+                "Diagnostic host eligibility, execution_info route selection, and developer Optimized records are "
+                "never promoted to completed independent Optimized audit execution."
+            ),
+        }
+    else:
+        opt_route_block = {
+            "recorded_in_raw_json": False,
+            "host_cpu_eligible": None,
+            "selected_execution_paths": None,
+            "route_selection_verified_without_fallback": None,
+            "independent_audit_completed": False,
+            "independently_executed": False,
+            "developer_epyc_9v74_record_consistency_verified": dev_c5 is not None,
+            "developer_epyc_9v74_record_sha256": cache.get("dev_c5_sha256") if dev_c5 else None,
+            "note": (
+                "qa_d3_execution_routes.json missing or invalid; unrecorded host probe fields are left as None "
+                "(never backfilled), and independent Optimized audit is unexecuted (False)."
+            ),
+        }
 
     evidence: dict[str, Any] = {
         "target": {
@@ -2865,20 +2777,39 @@ def evaluate_p2(
             },
             "routes": {
                 "Standard": {
-                    "core": "Standard",
-                    "phase2": "Standard",
-                    "independent_audit_completed": "d2_full" in cache and "f3h" in cache,
-                    "independently_executed": "d2_full" in cache and "f3h" in cache,
+                    "core": "Standard" if std_route_gates_passed else None,
+                    "phase2": "Standard" if std_route_gates_passed else None,
+                    "selected_execution_paths": (
+                        {"core": "Standard", "phase2": "Standard"} if std_route_gates_passed else None
+                    ),
+                    "route_selection_verified_without_fallback": std_route_gates_passed,
+                    "independent_audit_completed": std_audit_completed,
+                    "independently_executed": std_audit_completed,
+                    "route_evidence_coverage": {
+                        "mandatory_route_bearing_gates_verified": sum(
+                            1 for gid in P2_STANDARD_ROUTE_DEPENDENT_GATES if gate_status_by_id.get(gid) == "PASS"
+                        ),
+                        "mandatory_route_bearing_gates_total": len(P2_STANDARD_ROUTE_DEPENDENT_GATES),
+                        "mandatory_route_bearing_gates": P2_STANDARD_ROUTE_DEPENDENT_GATES,
+                        "historical_files_without_per_file_route_field": list(P2_HISTORICAL_FILES_WITHOUT_ROUTE_FIELD),
+                        "core_operational_summary_in_qa_abcde_omits_execution_path": True,
+                        "historical_d3_optional_fields_omitted": (
+                            sorted(
+                                k
+                                for k in (
+                                    "recorded_cpu_model_eligible",
+                                    "recorded_runtime_environment_eligible",
+                                    "recorded_route_selected_without_fallback",
+                                    "recorded_independent_optimized_audit_completed",
+                                )
+                                if d3_diag.get(k) is None
+                            )
+                            if d3_diag is not None
+                            else None
+                        ),
+                    },
                 },
-                "Optimized": {
-                    "host_cpu_eligible": opt_host_eligible,
-                    "selected_execution_paths": opt_selected_paths,
-                    "route_selection_verified_without_fallback": opt_route_selected,
-                    "independent_audit_completed": opt_audit_completed,
-                    "independently_executed": opt_audit_completed,
-                    "developer_epyc_9v74_record_consistency_verified": dev_c5 is not None,
-                    "developer_epyc_9v74_record_sha256": cache.get("dev_c5_sha256") if dev_c5 else None,
-                },
+                "Optimized": opt_route_block,
             },
         },
         "qa_a_raw_archive_reconstruction": (

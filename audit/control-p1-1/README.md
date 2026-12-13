@@ -138,4 +138,4 @@ rm -rf "$EXT4_WORK"
 .venv/bin/python -m pytest -o addopts='' -q audit/test_summarizer_contracts.py
 ```
 
-実 `Optimized` 経路は適格 CPU（AMD EPYC 9V74 等）でのみ選択される。非適格 CPU 上での `Standard` フォールバックはもちろん、適格 CPU であること・エンジン生成時の `execution_info` 経路選択・開発者提出の `Optimized` 記録だけでは `approved_routes` に `Optimized` を追加しない（独立した必須試験スイート全体の完了証拠 `--optimized-raw-dir` が未提出の状態で `--require-route Optimized` を指定した場合、非 `GO`・非ゼロ終了コード `2` を返す）。
+実 `Optimized` 経路は適格 CPU（AMD EPYC 9V74 等）でのみ選択されるが、現行の [`summarize.py`](summarize.py) は **`Standard` 経路のみを承認対象** とする（`GO` 時の `approved_routes` は常に `["Standard"]`）。ファイル名・ディレクトリ名・バイト／JSON ハッシュだけでは独立実行主体の来歴を証明できないため、`--optimized-raw-dir` による `Optimized` 承認経路は設けておらず、`--optimized-raw-dir` または `--require-route Optimized` を指定した場合は明示的に `INDETERMINATE`（終了コード `2`）で拒否する。CPU 適格性、`execution_info` による経路選択結果、および開発者提出の `Optimized` 記録整合性は診断情報としてのみ保持し、独立監査完了へ昇格させない。また `Standard` 経路についてもケース別の必須経路証拠（`execution_paths` 等）を検査し、欠損は `INDETERMINATE`（終了 `2`）、経路矛盾・意図しないフォールバックは `NO-GO`（終了 `1`）とする。

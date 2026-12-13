@@ -10,15 +10,21 @@ Contract:
     * non-finite JSON constants (``NaN``, ``Infinity``, ``-Infinity``) -> ``EvidenceSchemaError``
     * missing required keys or unexpected extra keys in objects -> ``EvidenceSchemaError``
     * invalid array elements or nested malformed types -> ``EvidenceSchemaError``
-- Separates CPU eligibility, execution-route selection (``execution_info``), developer
-  reference records, and actual completed independent audit execution.
+- Enforces F01 minimal approval scope for P1.1/P2 summarizers: only ``Standard`` is
+  approvable; host CPU eligibility, ``execution_info`` route selection, and developer
+  ``Optimized`` records are retained strictly as diagnostic facts and never promoted
+  to completed independent audit execution.
+- Enforces F02 mandatory route evidence: per-case ``execution_paths`` requirements
+  (missing -> ``INDETERMINATE``; contradictory/unintended fallback -> ``NO-GO``),
+  separate derivation of route selection vs independent audit completion, zero
+  ``false -> true`` overwrites, and zero backfilling of fields absent in historical raw JSONs.
 - Distinguishes:
     * ``PASS``: mandatory check verified against recursively typed raw evidence.
     * ``FAIL``: mandatory assertion failed, cross-evidence contradiction found,
       or ``critical``/``major`` finding recorded -> overall ``NO-GO`` (exit 1).
     * ``INDETERMINATE``: missing raw file, malformed JSON, missing/extra key,
-      invalid value or nested element type, or required item unexecuted
-      -> overall ``INDETERMINATE`` (exit 2 unless another check is ``FAIL``).
+      invalid value or nested element type, unsupported option, or required item
+      unexecuted -> overall ``INDETERMINATE`` (exit 2 unless another check is ``FAIL``).
     * ``UNEXECUTED``: item belonging to the broader route/environment matrix
       that was not independently executed in full; excluded from ``approved_scope``
       and ``approved_routes`` (and causes ``INDETERMINATE`` when required via CLI).
@@ -33,7 +39,7 @@ import hashlib
 import importlib.metadata
 import json
 import math
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -41,6 +47,24 @@ from typing import Any
 EXPECTED_WHEEL_SHA256 = "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0"
 EXPECTED_NSAD_SOURCE_COMMIT = "cc892877e63a3080b7bddf575c0b965f155cbbb3"
 EXPECTED_WHEEL_FILES_COUNT = 84
+
+VALID_ROUTES: frozenset[str] = frozenset({"Standard", "Optimized"})
+
+PR15_CASE_EXECUTION_PATH_KEYS: dict[str, tuple[str, ...]] = {
+    "retry_unsynced_ancestor": ("execution_paths",),
+    "interrupted_auto_rotation": ("worker_execution_paths", "recovery_execution_paths"),
+    "unsynced_publication_after_process_death": ("execution_paths", "recovered_execution_paths"),
+}
+PR16_CASE_EXECUTION_PATH_KEYS: dict[str, tuple[str, ...]] = {
+    "nested_parent_creation": ("execution_paths",),
+    "cold_restart_after_root_parent_error": ("execution_paths",),
+    "contender_during_unresolved_publication": ("owner_execution_paths",),
+}
+PR17_CASE_EXECUTION_PATH_KEYS: dict[str, tuple[str, ...]] = {
+    "contend_at_catalog_commit": ("execution_paths",),
+    "alias_after_failed_root_parent": ("execution_paths",),
+    "healthy_alias_immediate_restore": ("execution_paths",),
+}
 
 EXIT_GO = 0
 EXIT_NO_GO = 1
@@ -364,6 +388,224 @@ def validate_execution_info(value: Any, label: str) -> dict[str, Any]:
     return info
 
 
+def require_route_token(value: Any, label: str, *, expected_route: str | None = None) -> str:
+    """Require a strict valid route name ('Standard' or 'Optimized'), failing closed on mismatch."""
+    token = require_str(value, label)
+    if token not in VALID_ROUTES:
+        raise EvidenceSchemaError(f"{label}: expected 'Standard' or 'Optimized', got {token!r}")
+    if expected_route is not None:
+        assert_equal(token, expected_route, label)
+    return token
+
+
+def require_engine_execution_paths(
+    value: Any,
+    label: str,
+    *,
+    expected_route: str | None = "Standard",
+) -> dict[str, str]:
+    """Require strict {'core': <route>, 'phase2': <route>} execution_paths object."""
+    obj = require_dict(value, label, required_keys=("core", "phase2"))
+    c_route = require_route_token(obj["core"], f"{label}.core")
+    p_route = require_route_token(obj["phase2"], f"{label}.phase2")
+    out = {"core": c_route, "phase2": p_route}
+    if expected_route is not None:
+        assert_equal(out, {"core": expected_route, "phase2": expected_route}, label)
+    return out
+
+
+def validate_pr_case_execution_paths(
+    obj: dict[str, Any],
+    label: str,
+    case_path_spec: Mapping[str, tuple[str, ...]],
+    *,
+    expected_route: str = "Standard",
+) -> dict[str, dict[str, dict[str, str]]]:
+    """Validate PR #15/#16/#17 three-case probe JSON with mandatory per-case execution_paths."""
+    require_dict(obj, label, required_keys=("route", "cases", "all_passed"))
+    require_route_token(obj["route"], f"{label}.route", expected_route=expected_route)
+    assert_true(require_bool(obj["all_passed"], f"{label}.all_passed"), f"{label}.all_passed is False")
+    expected_cases = tuple(case_path_spec.keys())
+    cases = require_dict(obj["cases"], f"{label}.cases", required_keys=expected_cases)
+    verified: dict[str, dict[str, dict[str, str]]] = {}
+    for ck, req_path_keys in case_path_spec.items():
+        cd = require_dict(cases[ck], f"{label}.cases.{ck}", non_empty=True)
+        if "pass" not in cd:
+            raise EvidenceSchemaError(f"{label}.cases.{ck}: missing required key 'pass'")
+        assert_true(require_bool(cd["pass"], f"{label}.cases.{ck}.pass"), f"{label}.cases.{ck}.pass is False")
+        case_verified: dict[str, dict[str, str]] = {}
+        for pk in req_path_keys:
+            if pk not in cd:
+                raise EvidenceSchemaError(f"{label}.cases.{ck}: missing mandatory route key {pk!r}")
+            case_verified[pk] = require_engine_execution_paths(
+                cd[pk], f"{label}.cases.{ck}.{pk}", expected_route=expected_route
+            )
+        for pk, pv in cd.items():
+            if pk not in case_verified and pk.endswith("execution_paths"):
+                case_verified[pk] = require_engine_execution_paths(
+                    pv, f"{label}.cases.{ck}.{pk}", expected_route=expected_route
+                )
+        verified[ck] = case_verified
+    return verified
+
+
+def validate_d3_host_routes_diagnostic(d3: dict[str, Any], label: str) -> dict[str, Any]:
+    """Validate QA-D3 host route-eligibility diagnostic JSON without promoting to audit completion.
+
+    Strictly preserves explicit ``false`` booleans, leaves absent historical fields as ``None``
+    (never backfilled), and rejects route contradictions or unintended fallbacks with ``NO-GO``.
+    """
+    require_dict(
+        d3,
+        label,
+        required_keys=(
+            "host_cpu_model",
+            "platform",
+            "requested_Optimized_result",
+            "developer_submitted_epyc_optimized_record_consistency",
+        ),
+    )
+    host_cpu_model = require_str(d3["host_cpu_model"], f"{label}.host_cpu_model")
+    host_platform = require_str(d3["platform"], f"{label}.platform")
+    req_opt = require_dict(
+        d3["requested_Optimized_result"],
+        f"{label}.requested_Optimized_result",
+        required_keys=(
+            "core_execution_info",
+            "phase2_execution_info",
+            "genuine_optimized_eligible",
+            "qa_verdict_for_optimized_on_this_host",
+        ),
+        optional_keys=(
+            "cpu_model_eligible",
+            "runtime_environment_eligible",
+            "route_selected_without_fallback",
+            "independent_optimized_audit_completed",
+            "standard_control_result",
+            "synthetic_engine_verification",
+        ),
+    )
+    core_info = validate_execution_info(req_opt["core_execution_info"], f"{label}.core_execution_info")
+    p2_info = validate_execution_info(req_opt["phase2_execution_info"], f"{label}.phase2_execution_info")
+    c_path = core_info["path"]
+    p_path = p2_info["path"]
+    eligible = require_bool(req_opt["genuine_optimized_eligible"], f"{label}.genuine_optimized_eligible")
+    qa_v = require_str(req_opt["qa_verdict_for_optimized_on_this_host"], f"{label}.qa_verdict")
+
+    recorded_cpu_eligible: bool | None = None
+    if "cpu_model_eligible" in req_opt:
+        recorded_cpu_eligible = require_bool(req_opt["cpu_model_eligible"], f"{label}.cpu_model_eligible")
+        if not recorded_cpu_eligible and eligible:
+            raise EvidenceFailureError(
+                f"{label}: contradictory eligibility (cpu_model_eligible=False but genuine_optimized_eligible=True)"
+            )
+
+    recorded_rt_eligible: bool | None = None
+    if "runtime_environment_eligible" in req_opt:
+        recorded_rt_eligible = require_bool(
+            req_opt["runtime_environment_eligible"], f"{label}.runtime_environment_eligible"
+        )
+        assert_equal(recorded_rt_eligible, eligible, f"{label}.runtime_environment_eligible vs genuine_optimized")
+
+    # Derive actual route selection solely from engine execution_info["path"], separate from eligibility!
+    derived_route_selected = c_path == "Optimized" and p_path == "Optimized"
+
+    if eligible:
+        # Requesting NSAD_GATE1_PATH=Optimized on an eligible runtime environment must not fall back!
+        assert_equal(c_path, "Optimized", f"{label}.core_execution_info.path when genuine_optimized_eligible=True")
+        assert_equal(p_path, "Optimized", f"{label}.phase2_execution_info.path when genuine_optimized_eligible=True")
+    else:
+        assert_equal(c_path, "Standard", f"{label}.core_execution_info.path when genuine_optimized_eligible=False")
+        assert_equal(p_path, "Standard", f"{label}.phase2_execution_info.path when genuine_optimized_eligible=False")
+
+    recorded_route_selected: bool | None = None
+    if "route_selected_without_fallback" in req_opt:
+        recorded_route_selected = require_bool(
+            req_opt["route_selected_without_fallback"], f"{label}.route_selected_without_fallback"
+        )
+        # Never overwrite an explicit False with True; mismatch with execution_info.path is a NO-GO contradiction!
+        assert_equal(
+            recorded_route_selected,
+            derived_route_selected,
+            f"{label}.route_selected_without_fallback vs execution_info.path",
+        )
+
+    recorded_indep_opt_done: bool | None = None
+    if "independent_optimized_audit_completed" in req_opt:
+        recorded_indep_opt_done = require_bool(
+            req_opt["independent_optimized_audit_completed"], f"{label}.independent_optimized_audit_completed"
+        )
+
+    if not derived_route_selected:
+        assert_true(
+            "NOT_EXECUTED" in qa_v or "FALLBACK_NOT_COUNTED" in qa_v,
+            f"Host falling back to Standard must not claim Optimized execution, got {qa_v!r}",
+        )
+
+    if "standard_control_result" in req_opt:
+        std_ctrl = require_dict(
+            req_opt["standard_control_result"],
+            f"{label}.standard_control_result",
+            required_keys=("core_execution_info", "phase2_execution_info", "standard_selected_on_both"),
+        )
+        sc_info = validate_execution_info(std_ctrl["core_execution_info"], f"{label}.std_ctrl.core")
+        sp_info = validate_execution_info(std_ctrl["phase2_execution_info"], f"{label}.std_ctrl.phase2")
+        assert_equal(sc_info["path"], "Standard", f"{label}.std_ctrl.core.path")
+        assert_equal(sp_info["path"], "Standard", f"{label}.std_ctrl.phase2.path")
+        assert_true(
+            require_bool(std_ctrl["standard_selected_on_both"], f"{label}.std_ctrl.standard_selected_on_both"),
+            f"{label}.std_ctrl.standard_selected_on_both is False",
+        )
+
+    if "synthetic_engine_verification" in req_opt:
+        sev = require_dict(
+            req_opt["synthetic_engine_verification"],
+            f"{label}.synthetic_engine_verification",
+            required_keys=(
+                "reference_rows",
+                "evaluation_rows",
+                "core_reference_sufficient",
+                "phase2_reference_sufficient",
+                "core_valid_frames",
+                "phase2_valid_frames",
+                "core_flush_completed",
+                "phase2_flush_completed",
+            ),
+        )
+        require_int(sev["reference_rows"], f"{label}.sev.reference_rows", min_value=200)
+        ev_rows = require_int(sev["evaluation_rows"], f"{label}.sev.evaluation_rows", min_value=1)
+        assert_true(require_bool(sev["core_reference_sufficient"], f"{label}.sev.core_suff"), "core_suff False")
+        assert_true(require_bool(sev["phase2_reference_sufficient"], f"{label}.sev.p2_suff"), "p2_suff False")
+        assert_equal(require_int(sev["core_valid_frames"], f"{label}.sev.c_valid"), ev_rows, "sev.core_valid_frames")
+        assert_equal(require_int(sev["phase2_valid_frames"], f"{label}.sev.p_valid"), ev_rows, "sev.p2_valid_frames")
+        assert_true(require_bool(sev["core_flush_completed"], f"{label}.sev.c_flush"), "core_flush False")
+        assert_true(require_bool(sev["phase2_flush_completed"], f"{label}.sev.p_flush"), "phase2_flush False")
+
+    dev_rec = require_dict(
+        d3["developer_submitted_epyc_optimized_record_consistency"],
+        f"{label}.developer_submitted_epyc_optimized_record_consistency",
+        required_keys=("submitted_optimized_keys", "submitted_optimized_summary", "submitted_standard_summary"),
+    )
+    require_typed_list(dev_rec["submitted_optimized_keys"], f"{label}.submitted_optimized_keys", require_str)
+    require_dict(dev_rec["submitted_optimized_summary"], f"{label}.submitted_optimized_summary")
+    require_dict(dev_rec["submitted_standard_summary"], f"{label}.submitted_standard_summary")
+
+    return {
+        "recorded_in_raw_json": True,
+        "host_cpu_model": host_cpu_model,
+        "platform": host_platform,
+        "host_cpu_eligible": eligible,
+        "recorded_cpu_model_eligible": recorded_cpu_eligible,
+        "recorded_runtime_environment_eligible": recorded_rt_eligible,
+        "selected_execution_paths": {"core": c_path, "phase2": p_path},
+        "route_selection_verified_without_fallback": derived_route_selected,
+        "recorded_route_selected_without_fallback": recorded_route_selected,
+        "recorded_independent_optimized_audit_completed": recorded_indep_opt_done,
+        "independent_audit_completed": False,
+        "independently_executed": False,
+    }
+
+
 def validate_findings_payload(raw_findings: Any, label: str = "findings_json") -> dict[str, list[dict[str, Any]]]:
     """Recursively validate a findings override payload ``{critical, major, minor, observations}``."""
     buckets = ("critical", "major", "minor", "observations")
@@ -622,6 +864,10 @@ class AuditGateRunner:
         approved_routes: list[str],
         go_summary: str,
     ) -> tuple[dict[str, Any], int]:
+        if any(r != "Standard" for r in approved_routes):
+            raise ValueError(
+                f"F01 contract violation: P1.1/P2 summarizers may only approve ['Standard'], got {approved_routes!r}"
+            )
         critical = findings.get("critical") or []
         major = findings.get("major") or []
         minor = findings.get("minor") or []
