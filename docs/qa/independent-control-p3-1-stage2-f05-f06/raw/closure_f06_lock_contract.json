@@ -1,0 +1,88 @@
+{
+  "area": "CP3-S2-CLOSURE-F06-LOCK-CONTRACT",
+  "elapsed_sec": 11.63,
+  "all_passed": true,
+  "cases_total": 4,
+  "cases_passed": 4,
+  "failed_cases": [],
+  "cases": {
+    "reentrancy_ordering_deadlock_and_consistency": {
+      "pass": true,
+      "shared_rlock_identity": true,
+      "free_after_nested_normal": true,
+      "free_after_nested_exception": true,
+      "concurrent_threads_joined_no_deadlock": true,
+      "consistency_observations": 691,
+      "concurrent_errors": [],
+      "rlock_wait_ms_p99": 1.817,
+      "rlock_wait_ms_max": 3.217,
+      "async_runner_lock_to_rlock_order_verified": true
+    },
+    "paged_128_clock_state_completeness_and_interpage_races": {
+      "pass": true,
+      "boundary_sizes_verified": {
+        "0": true,
+        "1": true,
+        "127": true,
+        "128": true,
+        "129": true,
+        "255": true,
+        "256": true,
+        "257": true,
+        "513": true
+      },
+      "page_boundary_mutations_detected": {
+        "neg_idx": true,
+        "extra_tail_idx": true,
+        "missing_page_boundary_128": true,
+        "missing_last_299": true,
+        "tamper_page2_boundary_256": true,
+        "tamper_page1_end_127": true
+      },
+      "inter_page_barrier_races": {
+        "append_during_scan": true,
+        "pure_write_stop_during_scan": true,
+        "write_stop_and_damage_during_scan": true
+      }
+    },
+    "zero_lock_held_across_yield_slow_send_and_cancel_cleanup": {
+      "pass": true,
+      "lock_free_during_snapshot_yield": true,
+      "lock_free_during_events_yield": true,
+      "lock_free_during_slow_http_sends": {
+        "/api/session/records": true,
+        "/api/export/records.jsonl": true,
+        "/api/export/events.jsonl": true
+      },
+      "readers_zero_after_cancel_and_exception": true,
+      "lock_free_after_cancel_and_exception": true,
+      "cancelled_response_gc_collected": true,
+      "fd_delta": 0
+    },
+    "auto_clock_reference_zero_sql_and_o1_scaling": {
+      "pass": true,
+      "zero_sql_across_all_scales": true,
+      "o1_latency_under_50us": true,
+      "scales": {
+        "128": {
+          "sql_statements_executed": 0,
+          "median_us": 2.171,
+          "core_count": 128,
+          "phase2_count": 128
+        },
+        "1024": {
+          "sql_statements_executed": 0,
+          "median_us": 2.238,
+          "core_count": 1024,
+          "phase2_count": 1024
+        },
+        "4096": {
+          "sql_statements_executed": 0,
+          "median_us": 2.184,
+          "core_count": 4096,
+          "phase2_count": 4096
+        }
+      }
+    }
+  }
+}
