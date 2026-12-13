@@ -1,0 +1,91 @@
+{
+  "area": "CP3-S2-A02",
+  "backing_filesystem": "ext2/ext3",
+  "elapsed_sec": 15.851,
+  "all_passed": true,
+  "cases_total": 5,
+  "cases_passed": 5,
+  "failed_cases": [],
+  "cases": {
+    "a02_01_commit_boundaries_and_syscall_faults": {
+      "pass": true,
+      "backing_filesystem": "ext2/ext3",
+      "boundary_cases_total": 21,
+      "boundary_cases_passed": 21,
+      "io_subcases": {
+        "short_write": true,
+        "fsync_1_seg": true,
+        "fsync_2_segdir": true,
+        "fsync_3_headnext": true,
+        "fsync_4_headdir": true,
+        "sqlite": true
+      },
+      "sigkill_not_claimed_as_physical_power_loss_proof": true
+    },
+    "a02_02_real_kernel_tmpfs_enospc_mid_stream": {
+      "fail_http": 409,
+      "published_head_unchanged_at_32": true,
+      "latched_status": "STORAGE_IO_ERROR",
+      "recovered_canonical_head": 32,
+      "pass": true
+    },
+    "a02_03_pre_head_abort_prior_checkpoint_isolation": {
+      "pass": true,
+      "finding_id": "CP3-S2-F03",
+      "real_kernel_tmpfs_enospc": {
+        "prior_committed_checkpoint": "replay-a02-r000032-20261212T133032170095Z",
+        "enospc_seek_http": 409,
+        "enospc_detail": "[Errno 28] write failed for .revision-347021-4346f2b02391.tmp (OSError: [Errno 28] No space left on device): '/tmp/tmp.H4ZMK4Nxb3/storage/state/.revision-347021-4346f2b02391.tmp'",
+        "orphan_history_dirs_without_head": [],
+        "reboot_revision_state": {
+          "healthy": true,
+          "status": "HEALTHY",
+          "last_rev": 0,
+          "recorded_max_rev": 0,
+          "reason": null
+        },
+        "reboot_listed_checkpoints": [
+          "replay-a02-r000032-20261212T133032170095Z"
+        ],
+        "reboot_restore_c1_http": 200,
+        "pass": true
+      },
+      "real_ext4_pre_head_eio": {
+        "prior_committed_checkpoint": "replay-a02-r000032-20261212T133034399955Z",
+        "failed_backward_seek_http": 409,
+        "reboot_revision_state": {
+          "healthy": true,
+          "status": "HEALTHY",
+          "last_rev": 1,
+          "recorded_max_rev": 0,
+          "reason": null
+        },
+        "reboot_listed_checkpoints": [
+          "replay-a02-r000032-20261212T133034399955Z"
+        ],
+        "reboot_restore_c1_http": 200,
+        "pass": true
+      }
+    },
+    "a02_04_fork_isolation_and_contender_zero_tree_diff": {
+      "pass": true,
+      "fork_child_write_blocked": true,
+      "contender_revision_status": "STORAGE_LOCKED",
+      "zero_tree_diff_content_mode_mtime_inode": true
+    },
+    "a02_05_path_replacement_post_stop_and_untrusted_revision_zero_writes": {
+      "pass": true,
+      "path_replacements": {
+        "storage_root": true,
+        "session_dir": true,
+        "generation_dir": true,
+        "child_segment_symlink": true
+      },
+      "untrusted_revision_zero_diff": {
+        "MISSING": true,
+        "CORRUPTED": true,
+        "ROLLED_BACK": true
+      }
+    }
+  }
+}

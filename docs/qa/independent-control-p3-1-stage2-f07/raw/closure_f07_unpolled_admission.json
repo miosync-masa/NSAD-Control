@@ -1,0 +1,260 @@
+{
+  "area": "CP3-S2-CLOSURE-F07-UNPOLLED-ADMISSION",
+  "backing_filesystem": "ext4",
+  "elapsed_sec": 142.91,
+  "all_passed": true,
+  "cases_total": 3,
+  "cases_passed": 3,
+  "failed_cases": [],
+  "cases": {
+    "unmodified_pr28_f07_before_vs_after": {
+      "pass": true,
+      "unmodified_pr28_f05_probe_sha256": "628eea0494f32e93398b3b01e4d603958bca52f6e65a819d1ebac50b5bd5a125",
+      "before_dadbbd0": {
+        "returncode": 0,
+        "all_passed": false,
+        "cases_passed": 3,
+        "failed_cases": [
+          "post_stop_refusal_latched_and_unpolled_disk_transitions"
+        ],
+        "unpolled_ws_close_code": 1011,
+        "unpolled_ws_sent_hello": true,
+        "revision_unlinked_http": {
+          "/api/session/records": 200,
+          "/api/session/control-log": 200,
+          "/api/export/records.jsonl": 200,
+          "/api/export/events.jsonl": 200
+        },
+        "ownership_moved_http": {
+          "/api/session/records": 200,
+          "/api/session/control-log": 409,
+          "/api/export/records.jsonl": 409,
+          "/api/export/events.jsonl": 409
+        },
+        "ownership_moved_spurious_read_fault": "history read refused: [Errno 2] No such file or directory: '/var/lib/disk-mounts/audit-p31-s2-f07/tmp/closure_f07/case1/before_work/c4_tcp_ownership_moved_records_first'"
+      },
+      "after_28d3d31": {
+        "returncode": 0,
+        "all_passed": true,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "unpolled_ws_close_code": 1013,
+        "unpolled_ws_sent_hello": false,
+        "revision_unlinked_http": {
+          "/api/session/records": 409,
+          "/api/session/control-log": 409,
+          "/api/export/records.jsonl": 409,
+          "/api/export/events.jsonl": 409
+        },
+        "ownership_moved_http": {
+          "/api/session/records": 409,
+          "/api/session/control-log": 409,
+          "/api/export/records.jsonl": 409,
+          "/api/export/events.jsonl": 409
+        },
+        "ownership_moved_spurious_read_fault": null
+      }
+    },
+    "isolated_first_touch_all_channels_and_faults": {
+      "pass": true,
+      "real_tcp_first_touch_trials": 35,
+      "real_tcp_first_touch_passed": 35,
+      "real_tcp_failures": [],
+      "asgi_and_internal_first_touch_trials": 70,
+      "asgi_and_internal_first_touch_passed": 70,
+      "internal_failures": [],
+      "real_tcp_matrix": {
+        "MISSING": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "MISSING"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "MISSING"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "MISSING"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "MISSING"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "MISSING"
+          }
+        },
+        "CORRUPTED_JSON": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          }
+        },
+        "CORRUPTED_BOOL": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          }
+        },
+        "CORRUPTED_MARKER_PENDING": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "CORRUPTED"
+          }
+        },
+        "ROLLED_BACK": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "ROLLED_BACK"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "ROLLED_BACK"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "ROLLED_BACK"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "ROLLED_BACK"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "ROLLED_BACK"
+          }
+        },
+        "OWNERSHIP_LOST_RENAME": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          }
+        },
+        "OWNERSHIP_LOST_ALIAS_REPOINT": {
+          "/api/session/records": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/session/control-log": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/export/records.jsonl": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "/api/export/events.jsonl": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          },
+          "ws_real_tcp": {
+            "pass": true,
+            "expected_status": "OWNERSHIP_LOST"
+          }
+        }
+      }
+    },
+    "inflight_pins_restored_generations_and_concurrent_issuance": {
+      "pass": true,
+      "suspended_asgi_export_ownership_loss": {
+        "pass": true,
+        "caught_status": "OWNERSHIP_LOST",
+        "chunks_delivered_before_abort": 1,
+        "read_failed": false,
+        "history_access": {
+          "readers": 0,
+          "stopped": true,
+          "read_fault": null
+        },
+        "empty_decoy": true
+      },
+      "direct_pin_ownership_loss_zero_read_fault": true,
+      "post_checkpoint_restore_generation_unpolled_refusal": {
+        "MISSING": true,
+        "OWNERSHIP_LOST_RENAME": true
+      },
+      "concurrent_issuance_vs_live_readers": {
+        "pass": true,
+        "reader_checks": 138039,
+        "reader_errors": [],
+        "revs_issued": [
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4
+        ]
+      }
+    }
+  }
+}

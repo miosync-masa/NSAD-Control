@@ -1,0 +1,60 @@
+{
+  "area": "CP3-S2-A01",
+  "elapsed_sec": 6.769,
+  "all_passed": true,
+  "cases_total": 6,
+  "cases_passed": 6,
+  "failed_cases": [],
+  "cases": {
+    "a01_01_sqlite_rebuild_and_frontier_cap": {
+      "pass": true,
+      "db_loss_refused_live": true,
+      "rebuilt_records_count": 96,
+      "rebuilt_controls_count": 2,
+      "clock_ref_matches": true,
+      "trailing_unsealed_segment_ignored": true
+    },
+    "a01_02_partial_loss_wrong_hash_and_same_kind_swap": {
+      "pass": true,
+      "same_kind_row_swap_caught": true,
+      "partial_offset_delete_caught": true,
+      "wrong_segment_hash_caught": true
+    },
+    "a01_03_semantic_cross_kind_offset_swap": {
+      "pass": true,
+      "finding_id": "CP3-S2-F01",
+      "cross_kind_swap_detected_on_read": true,
+      "leaked_control_as_row0": null,
+      "leaked_control_as_row64": null,
+      "manual_save_http_status": 409,
+      "manual_restore_http_status": null,
+      "manual_restore_detail": null
+    },
+    "a01_04_event_index_omission_and_spurious_detection": {
+      "pass": true,
+      "indexed_events_initial": 9,
+      "event_omission_caught": true,
+      "spurious_event_caught": true
+    },
+    "a01_05_clock_mapping_tamper_canonical_and_checkpoint": {
+      "pass": true,
+      "finding_id": "CP3-S2-F02",
+      "seek_after_clock_tamper_http": 409,
+      "canonical_corrupted_events_surviving_recover": 0,
+      "first_corrupted_canonical_event": null,
+      "manual_save_http_status": 409,
+      "manual_restore_http_status": null,
+      "manual_restore_detail": null
+    },
+    "a01_06_segment_and_head_integrity_refusals": {
+      "pass": true,
+      "segment_byte_flip_refused": true,
+      "segment_truncated_refused": true,
+      "intermediate_segment_missing_refused": true,
+      "head_missing_refused": true,
+      "head_never_synthesized_from_segments_or_sqlite": true,
+      "head_bad_hmac_refused": true,
+      "head_resealed_frontier_mismatch_refused": true
+    }
+  }
+}

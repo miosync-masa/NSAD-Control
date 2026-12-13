@@ -1,0 +1,141 @@
+{
+  "area": "CP3-S2-A01",
+  "elapsed_sec": 8.116,
+  "all_passed": false,
+  "cases_total": 6,
+  "cases_passed": 4,
+  "failed_cases": [
+    "a01_03_semantic_cross_kind_offset_swap",
+    "a01_05_clock_mapping_tamper_canonical_and_checkpoint"
+  ],
+  "cases": {
+    "a01_01_sqlite_rebuild_and_frontier_cap": {
+      "pass": true,
+      "db_loss_refused_live": true,
+      "rebuilt_records_count": 96,
+      "rebuilt_controls_count": 2,
+      "clock_ref_matches": true,
+      "trailing_unsealed_segment_ignored": true
+    },
+    "a01_02_partial_loss_wrong_hash_and_same_kind_swap": {
+      "pass": true,
+      "same_kind_row_swap_caught": true,
+      "partial_offset_delete_caught": true,
+      "wrong_segment_hash_caught": true
+    },
+    "a01_03_semantic_cross_kind_offset_swap": {
+      "pass": false,
+      "finding_id": "CP3-S2-F01",
+      "cross_kind_swap_detected_on_read": false,
+      "leaked_control_as_row0": {
+        "index": 0,
+        "type": "session_started",
+        "origin": "control",
+        "row": 0,
+        "rev": 0,
+        "wall_utc": "2026-12-12T01:48:11.872Z",
+        "scenario": "replay-a01-spike"
+      },
+      "leaked_control_as_row64": {
+        "index": 2,
+        "type": "playback",
+        "origin": "control",
+        "row": 64,
+        "rev": 0,
+        "wall_utc": "2026-12-12T01:48:12.273Z",
+        "action": "pause"
+      },
+      "manual_save_http_status": 200,
+      "manual_restore_http_status": 400,
+      "manual_restore_detail": "timeline rejected: timeline row 0 is out of order"
+    },
+    "a01_04_event_index_omission_and_spurious_detection": {
+      "pass": true,
+      "indexed_events_initial": 9,
+      "event_omission_caught": true,
+      "spurious_event_caught": true
+    },
+    "a01_05_clock_mapping_tamper_canonical_and_checkpoint": {
+      "pass": false,
+      "finding_id": "CP3-S2-F02",
+      "seek_after_clock_tamper_http": 200,
+      "canonical_corrupted_events_surviving_recover": 2,
+      "first_corrupted_canonical_event": {
+        "row": 16,
+        "type": "retrospective_span",
+        "event": {
+          "type": "retrospective_span",
+          "engine": "core",
+          "start": {
+            "valid_index": 0,
+            "frame_id": 888888,
+            "timestamp": 888888.0,
+            "row": 888888
+          },
+          "end": {
+            "valid_index": 15,
+            "frame_id": 16,
+            "timestamp": 5160.0,
+            "row": 16
+          },
+          "decision": {
+            "valid_index": 15,
+            "frame_id": 16,
+            "timestamp": 5160.0,
+            "row": 16
+          },
+          "is_extra_audit": false,
+          "stage2_ratio": [
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            503.47946953497484,
+            523.1457357200379,
+            596.3936308207753,
+            669.2752864460092,
+            741.7925337931168,
+            813.9471949034889,
+            885.7410827083091
+          ],
+          "subslack_flagged": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      },
+      "manual_save_http_status": 200,
+      "manual_restore_http_status": 400,
+      "manual_restore_detail": "checkpoint members disagree on their position or history: core valid clock entry 0 does not map to its timeline frame"
+    },
+    "a01_06_segment_and_head_integrity_refusals": {
+      "pass": true,
+      "segment_byte_flip_refused": true,
+      "segment_truncated_refused": true,
+      "intermediate_segment_missing_refused": true,
+      "head_missing_refused": true,
+      "head_never_synthesized_from_segments_or_sqlite": true,
+      "head_bad_hmac_refused": true,
+      "head_resealed_frontier_mismatch_refused": true
+    }
+  }
+}
