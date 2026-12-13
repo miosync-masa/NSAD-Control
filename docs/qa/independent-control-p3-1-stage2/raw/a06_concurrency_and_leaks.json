@@ -1,0 +1,72 @@
+{
+  "area": "CP3-S2-A06",
+  "elapsed_sec": 20.339,
+  "all_passed": true,
+  "cases_total": 5,
+  "cases_passed": 5,
+  "failed_cases": [],
+  "minor_diagnostic_cp3_s2_f04_reproduced": true,
+  "cases": {
+    "asgi_4slot_limit_and_simultaneous_legacy_plus_export": {
+      "pass": true,
+      "readers_while_pinned": 4,
+      "fifth_http_statuses": {
+        "/api/session/records": 429,
+        "/api/session/control-log": 429,
+        "/api/export/records.jsonl": 429,
+        "/api/export/events.jsonl": 429
+      },
+      "fifth_ws_close_code": 1013,
+      "readers_after_release": 0,
+      "legacy_records_chunk_count": 258,
+      "records_returned": 256,
+      "export_records_lines": 256,
+      "export_events_lines": 50
+    },
+    "slow_pinned_reader_across_writes_and_generation_switch": {
+      "pass": true,
+      "pinned_g0_rows_expected": 192,
+      "pinned_g0_rows_received": 192,
+      "g0_advanced_to_before_rewind": 320,
+      "active_g1_rows_received": 136,
+      "pinned_exact_match": true,
+      "active_exact_match": true,
+      "g0_alive_while_pinned": true,
+      "g0_garbage_collected_after_unpin": true,
+      "readers_after": 0
+    },
+    "keyset_iterator_sqlite_update_interleaving": {
+      "pass": true,
+      "snapshot_rows_read": 128,
+      "writer_advanced_to": 416,
+      "exhausted_at_pinned_stop": true
+    },
+    "real_tcp_4slot_disconnects_cancellations_and_fd_leaks": {
+      "pass": true,
+      "real_tcp_readers_at_4": 4,
+      "real_tcp_5th_http_429": true,
+      "real_ws_5th_close_code": 403,
+      "real_ws_5th_mechanism": "uvicorn_pre_accept_http_rejection",
+      "readers_during_5th_ws": 4,
+      "readers_after_4slot_drain": 0,
+      "abrupt_tcp_disconnect_cycles": 10,
+      "task_cancel_cycles": 10,
+      "send_exception_cycles": 10,
+      "readers_after_30_cycles": 0,
+      "fds_baseline": 10,
+      "fds_after_30_cycles": 10,
+      "fd_delta": 0
+    },
+    "reader_slot_release_under_aborted_future_write_f04_diagnostic": {
+      "pass": true,
+      "finding_id_if_reader_aborted": "CP3-S2-F04",
+      "severity": "Minor",
+      "durable_head_on_disk": 128,
+      "in_flight_pinned_reader_aborted_mid_stream": true,
+      "rows_delivered_when_completed": 0,
+      "reader_error": "RevisionStateError: history read refused: history not readable",
+      "reader_slot_released_cleanly": true,
+      "readers_after": 0
+    }
+  }
+}
