@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import shutil
 import stat
 import tempfile
 from collections import Counter
@@ -30,6 +31,7 @@ from lambda3_detector.model_builder import (
     save_reference,
 )
 
+from .blocks import InputBlocks
 from .observer import Deployment, References, sha256_file
 from .persistence import fsync_dir_strict, fsync_file_strict
 from .provenance import require_verified_provenance
@@ -109,11 +111,13 @@ class Samples:
     identifiers: list[str]
     available_at: list[float]
     quality: list[dict]
+    envelope: dict | None = None
 
 
 def samples(data, spec, deployment, window):
     tagged = spec["tag_source"] is not None
-    rows = csv.reader(io.StringIO(data.decode("utf-8"), newline=""), strict=True)
+    blocks = None if isinstance(data, bytes) else InputBlocks()
+    rows = csv.reader(data if blocks else io.StringIO(data.decode("utf-8"), newline=""), strict=True)
     expected = ["source_id", "timestamp", *deployment.feature_names]
     quality_column = spec.get("quality_column", False)
     if quality_column:
@@ -131,13 +135,18 @@ def samples(data, spec, deployment, window):
             raise ValueError(f"CSV width at line {line}")
         identifier, raw_time, *tail = fields
         stamp = finite(raw_time, "timestamp")
-        if not identifier or identifier in seen or stamp <= previous:
+        duplicate = not blocks.identify(identifier) if blocks else identifier in seen
+        if not identifier or duplicate or stamp <= previous:
             raise ValueError(f"duplicate source ID or unordered timestamp at line {line}")
-        seen.add(identifier)
+        if not blocks:
+            seen.add(identifier)
+        tag = when = None
         previous = stamp
         if tagged:
             when = finite(tail.pop(), "tag_available_at")
             tag = required_string(tail.pop(), "tag")
+            if blocks:
+                blocks.tag(tag)
             if when > stamp:
                 raise ValueError(f"tag unavailable at acquisition on line {line}")
         flags = json.loads(tail.pop()) if quality_column else {}
@@ -148,19 +157,26 @@ def samples(data, spec, deployment, window):
                 raise ValueError(f"quality flag without a missing value on line {line}")
         row = [finite(v, "feature") if v else math.nan for v in tail]
         if window[0] <= stamp < window[1]:
+            quality = {name: flags.get(name, "source_missing")
+                       for name, value in zip(deployment.feature_names, row, strict=True) if math.isnan(value)}
+            if blocks:
+                blocks.append(row, tag, stamp, identifier, when, quality)
+                continue
             stamps.append(stamp)
             ids.append(identifier)
             values.append(row)
-            quality_rows.append(
-                {
-                    name: flags.get(name, "source_missing")
-                    for name, value in zip(deployment.feature_names, row, strict=True)
-                    if math.isnan(value)
-                }
-            )
+            quality_rows.append(quality)
             if tagged:
                 tags.append(tag)
                 available.append(when)
+    if blocks and blocks.length:
+        window_spec = spec.get("r3_window")
+        if window_spec and window_spec.get("replacement"):
+            blocks.tag(window_spec["replacement"])
+        blocks.db.commit()
+        col = blocks.column
+        return Samples(PlantTrace(col(0), col(1, tagged), col(2), col(3)),
+                       col(4), col(5, tagged), col(6), blocks.envelope())
     if not ids:
         raise ValueError("no samples in requested interval")
     trace = PlantTrace(np.asarray(values), tags, np.arange(len(ids), dtype=np.int64), np.asarray(stamps))
@@ -184,14 +200,24 @@ def prepare(spec_path: Path, source: Path, catalogue: Path):
     runtime = require_verified_provenance()
     spec = json.loads(spec_path.read_bytes())
     dep = deployment_for(spec)
-    data = source.read_bytes()
-    if digest(data) != spec["csv_sha256"]:
-        raise ValueError("CSV SHA-256 mismatch")
-    ref = samples(data, spec, dep, spec["reference"])
-    evaluation = samples(data, spec, dep, spec["evaluation"])
+    # Freeze the bytes we validate and install. Only offline fitting materialises
+    # the reference interval. The evaluation input can be much larger.
+    with tempfile.TemporaryDirectory(dir=catalogue, prefix=".prepare-source-") as work:
+        copy = Path(work) / "source.csv"
+        shutil.copyfile(source, copy)
+        if sha256_file(copy) != spec["csv_sha256"]:
+            raise ValueError("CSV SHA-256 mismatch")
+        return _fit_install(runtime, spec, dep, copy, catalogue)
+
+
+def _fit_install(runtime, spec, dep, source, catalogue):
+    with source.open(encoding="utf-8", newline="") as data:
+        ref = samples(data, spec, dep, spec["reference"])
+        data.seek(0)
+        evaluation = samples(data, spec, dep, spec["evaluation"])
     trace = ref.trace
     rates = dep.new_rates().process_chunk(
-        trace.values, feature_names=dep.feature_names, timestamps=trace.timestamps, frame_ids=trace.frame_ids
+        trace.values[:], feature_names=dep.feature_names, timestamps=trace.timestamps[:], frame_ids=trace.frame_ids[:]
     )
     valid = np.asarray(rates.observable_mask) & np.isfinite(rates.values).all(axis=1)
     first, end = select_reference_run(valid, spec.get("reference_policy", "FIRST_CONTIGUOUS"))
@@ -208,7 +234,9 @@ def prepare(spec_path: Path, source: Path, catalogue: Path):
     with tempfile.TemporaryDirectory(dir=catalogue, prefix=".prepare-") as temp:
         dest = Path(temp) / "ready"
         dest.mkdir(mode=0o700)
-        (dest / "samples.csv").write_bytes(data)
+        shutil.copyfile(source, dest / "samples.csv")
+        if sha256_file(dest / "samples.csv") != spec["csv_sha256"]:
+            raise ValueError("CSV SHA-256 mismatch")
         save_reference(core, dest / "core.ref")
         if context is not None:
             save_reference(context, dest / "phase2.ref")
@@ -409,8 +437,7 @@ def load_replay(identifier, root=None):
         or runtime["source_commit"] != bundle["nsad_source"]
     ):
         raise ValueError("replay deployment identity mismatch")
-    data = (path / "samples.csv").read_bytes()
-    if digest(data) != spec["csv_sha256"]:
+    if sha256_file(path / "samples.csv") != spec["csv_sha256"]:
         raise ValueError("deployed CSV hash mismatch")
     expected = ("core.ref",) if spec["tag_source"] is None else ("core.ref", "phase2.ref")
     if set(expected) != set(bundle["models"]):
@@ -420,7 +447,9 @@ def load_replay(identifier, root=None):
             raise ValueError("static model hash mismatch")
     fitted = [load_reference(path / name, expected_feature_names=dep.feature_names) for name in expected]
     refs = References(fitted[0], fitted[1] if len(fitted) == 2 else None, bundle["reference"])
-    scenario = ReplayScenario(path, bundle, samples(data, spec, dep, spec["evaluation"]), refs, dep, stamp)
+    with (path / "samples.csv").open(encoding="utf-8", newline="") as data:
+        evaluation = samples(data, spec, dep, spec["evaluation"])
+    scenario = ReplayScenario(path, bundle, evaluation, refs, dep, stamp)
     scenario.require_available()
     return scenario
 

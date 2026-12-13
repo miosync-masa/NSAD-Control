@@ -1,0 +1,104 @@
+[
+  {
+    "head": 200,
+    "bytes": {
+      "adapter.json": 7696,
+      "core.ckpt": 914550,
+      "phase2.ckpt": 534753,
+      "rates.pkl": 491,
+      "manifest.json": 5789
+    },
+    "sum_bytes": {
+      "adapter.json": 7696,
+      "core.ckpt": 914550,
+      "phase2.ckpt": 534753,
+      "rates.pkl": 491,
+      "manifest.json": 5789
+    }
+  },
+  {
+    "head": 5000,
+    "bytes": {
+      "adapter.json": 214444,
+      "core.ckpt": 931172,
+      "phase2.ckpt": 623286,
+      "rates.pkl": 492,
+      "manifest.json": 5804
+    },
+    "sum_bytes": {
+      "adapter.json": 2754374,
+      "core.ckpt": 23283824,
+      "phase2.ckpt": 14733988,
+      "rates.pkl": 12299,
+      "manifest.json": 145007
+    }
+  },
+  {
+    "head": 10000,
+    "bytes": {
+      "adapter.json": 433652,
+      "core.ckpt": 930471,
+      "phase2.ckpt": 584816,
+      "rates.pkl": 492,
+      "manifest.json": 5804
+    },
+    "sum_bytes": {
+      "adapter.json": 10964166,
+      "core.ckpt": 47152851,
+      "phase2.ckpt": 29814256,
+      "rates.pkl": 24599,
+      "manifest.json": 290084
+    }
+  },
+  {
+    "head": 20000,
+    "bytes": {
+      "adapter.json": 910820,
+      "core.ckpt": 932429,
+      "phase2.ckpt": 567973,
+      "rates.pkl": 492,
+      "manifest.json": 5812
+    },
+    "sum_bytes": {
+      "adapter.json": 44812534,
+      "core.ckpt": 94539215,
+      "phase2.ckpt": 59960379,
+      "rates.pkl": 49199,
+      "manifest.json": 580716
+    }
+  },
+  {
+    "head": 30000,
+    "bytes": {
+      "adapter.json": 1389908,
+      "core.ckpt": 931108,
+      "phase2.ckpt": 562982,
+      "rates.pkl": 492,
+      "manifest.json": 5817
+    },
+    "sum_bytes": {
+      "adapter.json": 102560390,
+      "core.ckpt": 141914955,
+      "phase2.ckpt": 90410695,
+      "rates.pkl": 73799,
+      "manifest.json": 871441
+    }
+  },
+  {
+    "head": 34200,
+    "bytes": {
+      "adapter.json": 1590788,
+      "core.ckpt": 985348,
+      "phase2.ckpt": 634045,
+      "rates.pkl": 492,
+      "manifest.json": 5815
+    },
+    "sum_bytes": {
+      "adapter.json": 133954730,
+      "core.ckpt": 162187820,
+      "phase2.ckpt": 103489113,
+      "rates.pkl": 84131,
+      "manifest.json": 993583
+    }
+  }
+]

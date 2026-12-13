@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sqlite3
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .access import DEV_ORIGINS, LocalOnlyMiddleware
+from .history import Log
 from .jsonsafe import dumps
 from .persistence import PersistenceAbortedError, RevisionStateError
 from .provenance import REPO_ROOT, ProvenanceRefused
@@ -89,6 +91,11 @@ def create_app(storage: Path | None = None) -> FastAPI:
                 return await call(*args, **kwargs)
             except RevisionStateError as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except (sqlite3.Error, MemoryError) as exc:
+                reason = RevisionStateError("STORAGE_IO_ERROR", f"replay resources unavailable: {exc}")
+                runner.playing = False
+                runner.revisions.latch_error(reason)
+                raise HTTPException(status_code=409, detail=str(reason)) from exc
             except ProvenanceRefused as exc:
                 raise HTTPException(status_code=409, detail={
                     "reason": str(exc), "provenance_status": exc.provenance["status"],
@@ -166,22 +173,61 @@ def create_app(storage: Path | None = None) -> FastAPI:
     async def session_comm_loss(body: CommLossRequest) -> dict:
         return await guard(runner.set_comm_loss)(body.active, body.session_id, body.rev)
 
+    class HistoryResponse(StreamingResponse):
+        """Reserve a shared reader slot for the lifetime of the ASGI send, including cancellation."""
+        async def __call__(self, scope, receive, send):
+            if runner.readers >= 4:
+                raise HTTPException(status_code=429, detail="history reader limit")
+            runner.readers += 1
+            try:
+                async def bounded_send(message):
+                    await asyncio.wait_for(send(message), timeout=30)
+                await super().__call__(scope, receive, bounded_send)
+            finally:
+                runner.readers -= 1
+
+    def array_stream(meta, field, iterator):
+        def parts():
+            yield dumps(meta)[:-1] + ',"' + field + '":['
+            for i, item in enumerate(iterator):
+                yield ("," if i else "") + dumps(item)
+            yield "]}"
+        return HistoryResponse(parts(), media_type="application/json")
+
+    def readable():
+        session = runner.session
+        if session is None:
+            raise HTTPException(status_code=409, detail="no active session")
+        try:
+            runner.require_history()
+        except RevisionStateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return session
+
+    def pin(log, *bounds):
+        # Translate only pre-header refusal. Streaming integrity errors must abort the stream.
+        try:
+            return log.snapshot(*bounds)
+        except RevisionStateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     @app.get("/api/session/records")
-    async def session_records(start: int = Query(0, ge=0), end: int | None = Query(None, ge=0)) -> dict:
+    async def session_records(start: int = Query(0, ge=0), end: int | None = Query(None, ge=0)):
         async with runner.lock:
-            session = runner.session
-            if session is None:
-                raise HTTPException(status_code=409, detail="no active session")
-            return {"session_id": session.session_id, "rev": session.rev, "head": session.next_row,
-                    "start": start, "records": session.records[start:end]}
+            session = readable()
+            meta = {"session_id": session.session_id, "rev": session.rev, "head": session.next_row, "start": start}
+            if isinstance(session.records, Log):
+                return array_stream(meta, "records", pin(session.records, start, end))
+            return {**meta, "records": session.records[start:end]}
 
     @app.get("/api/session/control-log")
-    async def session_control_log() -> dict:
+    async def session_control_log():
         async with runner.lock:
-            session = runner.session
-            if session is None:
-                raise HTTPException(status_code=409, detail="no active session")
-            return {"session_id": session.session_id, "entries": list(session.control_log)}
+            session = readable()
+            meta = {"session_id": session.session_id}
+            if isinstance(session.control_log, Log):
+                return array_stream(meta, "entries", pin(session.control_log))
+            return {**meta, "entries": list(session.control_log)}
 
     # -------------------------------------------------------------- checkpoints
     @app.get("/api/checkpoints")
@@ -198,29 +244,35 @@ def create_app(storage: Path | None = None) -> FastAPI:
         return await guard(runner.restore)(checkpoint_id)
 
     # ------------------------------------------------------------------- export
-    async def _snapshot() -> tuple[str, list[dict], list[dict]]:
+    async def _snapshot():
         async with runner.lock:
             session = runner.session
             if session is None:
                 raise HTTPException(status_code=409, detail="no active session")
-            return session.session_id, list(session.records), list(session.control_log)
+            if session.history:
+                readable()
+                projection = session.history.index.projection
+                return session.session_id, pin(session.records), pin(session.control_log), projection
+            return session.session_id, list(session.records), list(session.control_log), None
 
     @app.get("/api/export/records.jsonl")
     async def export_records() -> StreamingResponse:
         """The observation log: one JSON line per source row, strict JSON."""
-        session_id, records, _ = await _snapshot()
+        session_id, records, _, _ = await _snapshot()
         lines = (dumps(record) + "\n" for record in records)
         headers = {"Content-Disposition": f'attachment; filename="{session_id}-records.jsonl"'}
-        return StreamingResponse(lines, media_type="application/x-ndjson", headers=headers)
+        return HistoryResponse(lines, media_type="application/x-ndjson", headers=headers)
 
     @app.get("/api/export/events.jsonl")
     async def export_events() -> StreamingResponse:
         """Engine, preprocessor and control events with their three clocks."""
-        session_id, records, control = await _snapshot()
+        session_id, records, control, projection = await _snapshot()
 
         def lines():
             for record in records:
                 for event in record["events"]:
+                    if projection is not None:
+                        projection.check_pin()
                     yield dumps({
                         "returned_at": {"row": record["row"], "frame_id": record.get("frame_id"),
                                         "timestamp": record.get("timestamp"),
@@ -231,13 +283,28 @@ def create_app(storage: Path | None = None) -> FastAPI:
                 yield dumps(entry) + "\n"
 
         headers = {"Content-Disposition": f'attachment; filename="{session_id}-events.jsonl"'}
-        return StreamingResponse(lines(), media_type="application/x-ndjson", headers=headers)
+        return HistoryResponse(lines(), media_type="application/x-ndjson", headers=headers)
 
     # ---------------------------------------------------------------- websocket
     @app.websocket("/ws")
     async def stream(websocket: WebSocket, session: str | None = None, rev: int = -1,
                      cursor: int = 0, control: int = 0) -> None:
         """Ordered delivery by cursor.  A reconnect resumes; it never re-triggers processing."""
+        try:
+            runner.require_history()
+        except RevisionStateError:
+            await websocket.close(code=1013)
+            return
+        if runner.readers >= 4:
+            await websocket.close(code=1013)
+            return
+        runner.readers += 1
+        try:
+            await serve_stream(websocket, session, rev, cursor, control)
+        finally:
+            runner.readers -= 1
+
+    async def serve_stream(websocket, session, rev, cursor, control):
         await websocket.accept()
         client_session, client_rev, client_cursor, client_control = session, rev, max(0, cursor), max(0, control)
         seen_version = -1
@@ -250,6 +317,7 @@ def create_app(storage: Path | None = None) -> FastAPI:
                 async with runner.lock:
                     current = runner.session
                     version = runner.version
+                    runner.require_history()
                     if current is None:
                         if client_session is not None:
                             client_session = None
@@ -275,19 +343,23 @@ def create_app(storage: Path | None = None) -> FastAPI:
                             messages.append(dumps({"type": "records", "rev": current.rev,
                                                    "start": client_cursor, "records": batch}))
                             client_cursor += len(batch)
-                        entries = current.control_log[client_control:]
+                        entries = current.control_log[client_control:client_control + _WS_BATCH]
                         if entries:
                             messages.append(dumps({"type": "control", "entries": entries}))
                             client_control += len(entries)
-                    backlog = current is not None and client_cursor < len(current.records)
+                    backlog = current is not None and (client_cursor < len(current.records)
+                                                       or client_control < len(current.control_log))
                     if version != seen_version or loop.time() - last_status > 1.0:
                         messages.append(dumps({"type": "status", **runner.status()}))
                         last_status = loop.time()
                     seen_version = version
                 for message in messages:
-                    await websocket.send_text(message)
+                    runner.require_history()
+                    await asyncio.wait_for(websocket.send_text(message), timeout=30)
                 if not backlog:
                     await runner.wait_change(seen_version, 1.0)
+        except RevisionStateError:
+            await websocket.close(code=1011)
         except (WebSocketDisconnect, RuntimeError):
             return
 

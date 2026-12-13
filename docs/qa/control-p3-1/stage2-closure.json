@@ -1,0 +1,888 @@
+{
+  "implementation": "480f8e95d52807d3429f6c1a16419b954e98f3b5",
+  "prior": "8f5822ce6df86767fb192b0f2ef6ec7a537f85aa",
+  "audit": "8184c51969636014b45a7c4bccfc2e3492ee0388",
+  "gate": "pending independent re-audit",
+  "host": "AMD EPYC 9V74 Linux overlayfs",
+  "probes": {
+    "probe_a03_generations_and_transitions.py": "3235b9a1cbcd99d559264195e178d3c1dd86448857f4d4d6139e228162474bec",
+    "probe_a02_durability_and_ownership.py": "7a832244cacdf824cfc202d83c13d6effd78ead31ae30ba2c2b1a1366a56a2ce",
+    "probe_a01_canonical_and_index.py": "39d7ff8ecd66db105b183785522bff80c407be6c4f6dfeeeb2ec3bffd1e2ee90",
+    "probe_a06_concurrency_and_leaks.py": "7c7f52e20d6ae1987dda9895e6f28aa17d24259dcce17f46d5c0189b38676b0e",
+    "probe_a04_wheel_equivalence.py": "09ee30ad62f7074a3528b1f443274ec253a9f20ecbc46ac714584ae2d8c7b379"
+  },
+  "limitations": [
+    "No physical power cut, ext4 or new kernel tmpfs mount",
+    "A02 partial driver reports both kernel cases false. real_ext4_pre_head_eio is a field name, measured on overlayfs.",
+    "A05 not rerun",
+    "A04 Standard probe emits hardcoded Intel label, use actual route and host above."
+  ],
+  "before_Standard": {
+    "F01": {
+      "pass": false,
+      "finding_id": "CP3-S2-F01",
+      "cross_kind_swap_detected_on_read": false,
+      "leaked_control_as_row0": {
+        "index": 0,
+        "type": "session_started",
+        "origin": "control",
+        "row": 0,
+        "rev": 0,
+        "wall_utc": "2026-12-12T05:43:39.062Z",
+        "scenario": "replay-a01-spike"
+      },
+      "leaked_control_as_row64": {
+        "index": 2,
+        "type": "playback",
+        "origin": "control",
+        "row": 64,
+        "rev": 0,
+        "wall_utc": "2026-12-12T05:43:39.224Z",
+        "action": "pause"
+      },
+      "manual_save_http_status": 200,
+      "manual_restore_http_status": 400,
+      "manual_restore_detail": "timeline rejected: timeline row 0 is out of order"
+    },
+    "F02": {
+      "pass": false,
+      "finding_id": "CP3-S2-F02",
+      "seek_after_clock_tamper_http": 200,
+      "canonical_corrupted_events_surviving_recover": 2,
+      "manual_save_http_status": 200,
+      "manual_restore_http_status": 400,
+      "manual_restore_detail": "checkpoint members disagree on their position or history: core valid clock entry 0 does not map to its timeline frame"
+    },
+    "F03_pre_head_eio": {
+      "prior_committed_checkpoint": "replay-a02-r000032-20261212T054544681647Z",
+      "failed_backward_seek_http": 409,
+      "reboot_revision_state": {
+        "healthy": false,
+        "status": "STORAGE_IO_ERROR",
+        "last_rev": null,
+        "recorded_max_rev": null,
+        "reason": "history recovery failed: ambiguous history without a committed frontier"
+      },
+      "reboot_listed_checkpoints": [],
+      "reboot_restore_c1_http": 409,
+      "pass": false
+    },
+    "F04": {
+      "pass": true,
+      "finding_id_if_reader_aborted": "CP3-S2-F04",
+      "severity": "Minor",
+      "durable_head_on_disk": 128,
+      "in_flight_pinned_reader_aborted_mid_stream": true,
+      "rows_delivered_when_completed": 0,
+      "reader_error": "RevisionStateError: history read refused: history not readable",
+      "reader_slot_released_cleanly": true,
+      "readers_after": 0
+    }
+  },
+  "runs": {
+    "Standard": {
+      "A01": {
+        "area": "CP3-S2-A01",
+        "elapsed_sec": 5.57,
+        "all_passed": true,
+        "cases_total": 6,
+        "cases_passed": 6,
+        "failed_cases": [],
+        "cases": {
+          "a01_01_sqlite_rebuild_and_frontier_cap": {
+            "pass": true,
+            "db_loss_refused_live": true,
+            "rebuilt_records_count": 96,
+            "rebuilt_controls_count": 2,
+            "clock_ref_matches": true,
+            "trailing_unsealed_segment_ignored": true
+          },
+          "a01_02_partial_loss_wrong_hash_and_same_kind_swap": {
+            "pass": true,
+            "same_kind_row_swap_caught": true,
+            "partial_offset_delete_caught": true,
+            "wrong_segment_hash_caught": true
+          },
+          "a01_03_semantic_cross_kind_offset_swap": {
+            "pass": true,
+            "finding_id": "CP3-S2-F01",
+            "cross_kind_swap_detected_on_read": true,
+            "leaked_control_as_row0": null,
+            "leaked_control_as_row64": null,
+            "manual_save_http_status": 409,
+            "manual_restore_http_status": null,
+            "manual_restore_detail": null
+          },
+          "a01_04_event_index_omission_and_spurious_detection": {
+            "pass": true,
+            "indexed_events_initial": 9,
+            "event_omission_caught": true,
+            "spurious_event_caught": true
+          },
+          "a01_05_clock_mapping_tamper_canonical_and_checkpoint": {
+            "pass": true,
+            "finding_id": "CP3-S2-F02",
+            "seek_after_clock_tamper_http": 409,
+            "canonical_corrupted_events_surviving_recover": 0,
+            "first_corrupted_canonical_event": null,
+            "manual_save_http_status": 409,
+            "manual_restore_http_status": null,
+            "manual_restore_detail": null
+          },
+          "a01_06_segment_and_head_integrity_refusals": {
+            "pass": true,
+            "segment_byte_flip_refused": true,
+            "segment_truncated_refused": true,
+            "intermediate_segment_missing_refused": true,
+            "head_missing_refused": true,
+            "head_never_synthesized_from_segments_or_sqlite": true,
+            "head_bad_hmac_refused": true,
+            "head_resealed_frontier_mismatch_refused": true
+          }
+        }
+      },
+      "A02_partial": {
+        "area": "CP3-S2-A02",
+        "backing_filesystem": "overlayfs",
+        "elapsed_sec": 3.245,
+        "all_passed": false,
+        "cases_total": 5,
+        "cases_passed": 3,
+        "failed_cases": [
+          "a02_02_real_kernel_tmpfs_enospc_mid_stream",
+          "a02_03_pre_head_abort_prior_checkpoint_isolation"
+        ],
+        "cases": {
+          "a02_01_commit_boundaries_and_syscall_faults": {
+            "pass": true,
+            "backing_filesystem": "overlayfs",
+            "boundary_cases_total": 21,
+            "boundary_cases_passed": 21,
+            "io_subcases": {
+              "short_write": true,
+              "fsync_1_seg": true,
+              "fsync_2_segdir": true,
+              "fsync_3_headnext": true,
+              "fsync_4_headdir": true,
+              "sqlite": true
+            },
+            "sigkill_not_claimed_as_physical_power_loss_proof": true
+          },
+          "a02_02_real_kernel_tmpfs_enospc_mid_stream": {
+            "pass_": false,
+            "mode": "mid_stream",
+            "status": "NOT_RUN_mount_denied",
+            "pass": false
+          },
+          "a02_03_pre_head_abort_prior_checkpoint_isolation": {
+            "pass": false,
+            "finding_id": "CP3-S2-F03",
+            "real_kernel_tmpfs_enospc": {
+              "pass_": false,
+              "mode": "pre_head_isolation",
+              "status": "NOT_RUN_mount_denied",
+              "pass": false
+            },
+            "real_ext4_pre_head_eio": {
+              "prior_committed_checkpoint": "replay-a02-r000032-20261212T054747826334Z",
+              "failed_backward_seek_http": 409,
+              "reboot_revision_state": {
+                "healthy": true,
+                "status": "HEALTHY",
+                "last_rev": 1,
+                "recorded_max_rev": 0,
+                "reason": null
+              },
+              "reboot_listed_checkpoints": [
+                "replay-a02-r000032-20261212T054747826334Z"
+              ],
+              "reboot_restore_c1_http": 200,
+              "pass": true
+            }
+          },
+          "a02_04_fork_isolation_and_contender_zero_tree_diff": {
+            "pass": true,
+            "fork_child_write_blocked": true,
+            "contender_revision_status": "STORAGE_LOCKED",
+            "zero_tree_diff_content_mode_mtime_inode": true
+          },
+          "a02_05_path_replacement_post_stop_and_untrusted_revision_zero_writes": {
+            "pass": true,
+            "path_replacements": {
+              "storage_root": true,
+              "session_dir": true,
+              "generation_dir": true,
+              "child_segment_symlink": true
+            },
+            "untrusted_revision_zero_diff": {
+              "MISSING": true,
+              "CORRUPTED": true,
+              "ROLLED_BACK": true
+            }
+          }
+        }
+      },
+      "A03": {
+        "area": "CP3-S2-A03",
+        "elapsed_sec": 40.041,
+        "all_passed": true,
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "cases": {
+          "a03_01_p2_vs_stage2_multistep_equivalence": {
+            "pass": true,
+            "records_310_equal": true,
+            "records_500_post_restore_equal": true,
+            "control_310_equal": true,
+            "control_500_post_restore_equal": true,
+            "tallies_equal": true,
+            "incidents_equal": true,
+            "single_terminal_flush_verified": true,
+            "common_prefix_200_preserved": true,
+            "stale_409": {
+              "session/play": 409,
+              "session/pause": 409,
+              "session/speed": 409,
+              "session/seek": 409,
+              "session/comm-loss": 409,
+              "checkpoints": 409
+            }
+          },
+          "a03_02_pinned_old_generation_and_auto_clock_ref_tamper_fallback": {
+            "pass": true,
+            "gen0": "history-9aeff3a4f4234947832996d61f5dea3b",
+            "gen1": "history-bf99adec63cd42f2ba6d3226fd857ebd",
+            "pinned_old_generation_isolated": true,
+            "auto_uses_clock_ref_not_full_clocks": true,
+            "tampered_auto_fallback_seek": {
+              "method": "epoch_start_full_replay",
+              "from": 250,
+              "to": 205,
+              "recomputed_rows": 205,
+              "restored_row": 0
+            },
+            "auto_checkpoint_rejected_logged": true
+          },
+          "a03_03_durable_head_vs_published_frontier_and_orphan_non_adoption": {
+            "pass": true,
+            "mid_seek_fail_http": 409,
+            "published_head_remained_at_0": true,
+            "disk_durable_head": 64,
+            "post_fail_mutation_http": 409,
+            "cold_restart_orphan_not_adopted_session_none": true,
+            "cold_restart_healthy": true
+          },
+          "a03_04_stage3_operation_id_handoff_recorded": {
+            "pass": true,
+            "operation_id_dedup_implemented_in_stage2": false,
+            "no_regression_vs_p2": true,
+            "mandatory_stage3_handoff": "v2 API must implement operation_id idempotency & outcome query before retry automation"
+          }
+        }
+      },
+      "A06_sequential": {
+        "area": "CP3-S2-A06",
+        "elapsed_sec": 17.567,
+        "all_passed": true,
+        "cases_total": 5,
+        "cases_passed": 5,
+        "failed_cases": [],
+        "minor_diagnostic_cp3_s2_f04_reproduced": false,
+        "cases": {
+          "asgi_4slot_limit_and_simultaneous_legacy_plus_export": {
+            "pass": true,
+            "readers_while_pinned": 4,
+            "fifth_http_statuses": {
+              "/api/session/records": 429,
+              "/api/session/control-log": 429,
+              "/api/export/records.jsonl": 429,
+              "/api/export/events.jsonl": 429
+            },
+            "fifth_ws_close_code": 1013,
+            "readers_after_release": 0,
+            "legacy_records_chunk_count": 258,
+            "records_returned": 256,
+            "export_records_lines": 256,
+            "export_events_lines": 50
+          },
+          "slow_pinned_reader_across_writes_and_generation_switch": {
+            "pass": true,
+            "pinned_g0_rows_expected": 192,
+            "pinned_g0_rows_received": 192,
+            "g0_advanced_to_before_rewind": 320,
+            "active_g1_rows_received": 136,
+            "pinned_exact_match": true,
+            "active_exact_match": true,
+            "g0_alive_while_pinned": true,
+            "g0_garbage_collected_after_unpin": true,
+            "readers_after": 0
+          },
+          "keyset_iterator_sqlite_update_interleaving": {
+            "pass": true,
+            "snapshot_rows_read": 128,
+            "writer_advanced_to": 416,
+            "exhausted_at_pinned_stop": true
+          },
+          "real_tcp_4slot_disconnects_cancellations_and_fd_leaks": {
+            "pass": true,
+            "real_tcp_readers_at_4": 4,
+            "real_tcp_5th_http_429": true,
+            "real_ws_5th_close_code": 403,
+            "real_ws_5th_mechanism": "uvicorn_pre_accept_http_rejection",
+            "readers_during_5th_ws": 4,
+            "readers_after_4slot_drain": 0,
+            "abrupt_tcp_disconnect_cycles": 10,
+            "task_cancel_cycles": 10,
+            "send_exception_cycles": 10,
+            "readers_after_30_cycles": 0,
+            "fds_baseline": 10,
+            "fds_after_30_cycles": 10,
+            "fd_delta": 0
+          },
+          "reader_slot_release_under_aborted_future_write_f04_diagnostic": {
+            "pass": true,
+            "finding_id_if_reader_aborted": null,
+            "severity": "None",
+            "durable_head_on_disk": 128,
+            "in_flight_pinned_reader_aborted_mid_stream": false,
+            "rows_delivered_when_completed": 128,
+            "reader_error": "",
+            "reader_slot_released_cleanly": true,
+            "readers_after": 0
+          }
+        }
+      },
+      "A06_parallel": {
+        "all_passed": false,
+        "reason": "line 568: hdr.startswith(HTTP/1.1 200) assertion, abrupt TCP close loop, response not captured"
+      },
+      "A06_load_control_candidate": true,
+      "A06_load_control_prior": "line 584 timeout",
+      "new": "17 passed, 1 warning in 14.90s",
+      "tests": "230 passed, 1 warning in 484.22s (0:08:04)",
+      "A04": {
+        "area": "CP3-S2-A04",
+        "route": "Standard",
+        "real_optimized_status_on_this_host": "UNVERIFIED_INELIGIBLE_INTEL_XEON_CPU_FALLBACK_NOT_COUNTED",
+        "elapsed_sec": 421.313,
+        "all_passed": true,
+        "wheel_provenance": {
+          "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+          "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+          "wheel_sha256_matches_pin": true,
+          "installed_wheel_files_verified": 84,
+          "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3"
+        },
+        "frozen_assets_zero_diff": true,
+        "existing_tests_zero_diff": true,
+        "canonical_generations_verified": {
+          "continuous": {
+            "segments": 1229,
+            "records": 34334,
+            "controls": 4,
+            "head_sha256": "520a5beb7052705486b112a3ab975a9862e0f28e6d47fb8ffbff4fd99e2e4bea"
+          },
+          "restored_from_midpoint_17166": {
+            "distinct_boot_ids": true,
+            "segments": 1163,
+            "records": 34334,
+            "controls": 6,
+            "restored_from": {
+              "checkpoint_id": "replay-m_384-longest-r017166-20261212T054618056111Z",
+              "kind": "manual",
+              "saved_utc": "2026-12-12T05:46:20.086Z",
+              "restored_utc": "2026-12-12T05:48:59.238Z",
+              "next_row": 17166,
+              "identity_match": {
+                "core": true,
+                "phase2": true
+              },
+              "phase2_ledger_bit_identical": true,
+              "wheel_sha256_match": true,
+              "accepted_after": [
+                "manifest_schema",
+                "member_hashes",
+                "seal",
+                "nsad_identity",
+                "nsad_payload",
+                "model_identity",
+                "member_positions",
+                "state_history",
+                "stream_replay",
+                "timeline_continuity"
+              ]
+            },
+            "post_restore_34334_mismatches": 0
+          }
+        },
+        "sequential_canonical_oracle": {
+          "float_tolerance": 0.0,
+          "excluded_volatile_fields": {
+            "returned_wall_utc": "Wall-clock UTC timestamp captured at runtime when each row finishes processing.",
+            "latency_ms": "Per-frame wall-clock execution duration in milliseconds (`core`, `phase2`)."
+          },
+          "canonical_records_compared": 34334,
+          "valid_clock_lengths": {
+            "core": 34296,
+            "phase2": 34089
+          },
+          "episode_four_axis_records_verified": 1742,
+          "total_exact_checks": 171682,
+          "mismatches": 0,
+          "checks_by_category": {
+            "core_execution_route": 1,
+            "phase2_execution_route": 1,
+            "coordinates_tags_and_missingness": 34333,
+            "preprocessor_rates": 34333,
+            "core_full_view": 34333,
+            "phase2_full_view": 34333,
+            "row_events_and_exact_order": 34333,
+            "canonical_record_count": 1,
+            "terminal_envelope": 1,
+            "terminal_flush_events": 1,
+            "cumulative_tallies": 1,
+            "cumulative_incident_summaries": 1,
+            "core_operational_summary": 1,
+            "core_valid_clock_consistent": 1,
+            "core_identity_fingerprint": 1,
+            "phase2_operational_summary": 1,
+            "phase2_valid_clock_consistent": 1,
+            "phase2_identity_fingerprint": 1,
+            "export_records_equals_canonical_jsonl": 1,
+            "export_events_equals_canonical_events_plus_controls": 1,
+            "restored_canonical_record_count": 1,
+            "post_restore_canonical_34334_mismatches": 1
+          },
+          "cumulative_incident_summaries": {
+            "preprocessor": {
+              "origin": "preprocessor",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            },
+            "core": {
+              "origin": "core",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            },
+            "phase2": {
+              "origin": "phase2",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            }
+          },
+          "first_examples": []
+        },
+        "unchanged_pr2_fixed_projection": {
+          "total_checks": 314603,
+          "mismatches": 0
+        }
+      }
+    },
+    "Optimized": {
+      "A01": {
+        "area": "CP3-S2-A01",
+        "elapsed_sec": 5.273,
+        "all_passed": true,
+        "cases_total": 6,
+        "cases_passed": 6,
+        "failed_cases": [],
+        "cases": {
+          "a01_01_sqlite_rebuild_and_frontier_cap": {
+            "pass": true,
+            "db_loss_refused_live": true,
+            "rebuilt_records_count": 96,
+            "rebuilt_controls_count": 2,
+            "clock_ref_matches": true,
+            "trailing_unsealed_segment_ignored": true
+          },
+          "a01_02_partial_loss_wrong_hash_and_same_kind_swap": {
+            "pass": true,
+            "same_kind_row_swap_caught": true,
+            "partial_offset_delete_caught": true,
+            "wrong_segment_hash_caught": true
+          },
+          "a01_03_semantic_cross_kind_offset_swap": {
+            "pass": true,
+            "finding_id": "CP3-S2-F01",
+            "cross_kind_swap_detected_on_read": true,
+            "leaked_control_as_row0": null,
+            "leaked_control_as_row64": null,
+            "manual_save_http_status": 409,
+            "manual_restore_http_status": null,
+            "manual_restore_detail": null
+          },
+          "a01_04_event_index_omission_and_spurious_detection": {
+            "pass": true,
+            "indexed_events_initial": 9,
+            "event_omission_caught": true,
+            "spurious_event_caught": true
+          },
+          "a01_05_clock_mapping_tamper_canonical_and_checkpoint": {
+            "pass": true,
+            "finding_id": "CP3-S2-F02",
+            "seek_after_clock_tamper_http": 409,
+            "canonical_corrupted_events_surviving_recover": 0,
+            "first_corrupted_canonical_event": null,
+            "manual_save_http_status": 409,
+            "manual_restore_http_status": null,
+            "manual_restore_detail": null
+          },
+          "a01_06_segment_and_head_integrity_refusals": {
+            "pass": true,
+            "segment_byte_flip_refused": true,
+            "segment_truncated_refused": true,
+            "intermediate_segment_missing_refused": true,
+            "head_missing_refused": true,
+            "head_never_synthesized_from_segments_or_sqlite": true,
+            "head_bad_hmac_refused": true,
+            "head_resealed_frontier_mismatch_refused": true
+          }
+        }
+      },
+      "A02_partial": {
+        "area": "CP3-S2-A02",
+        "backing_filesystem": "overlayfs",
+        "elapsed_sec": 4.205,
+        "all_passed": false,
+        "cases_total": 5,
+        "cases_passed": 3,
+        "failed_cases": [
+          "a02_02_real_kernel_tmpfs_enospc_mid_stream",
+          "a02_03_pre_head_abort_prior_checkpoint_isolation"
+        ],
+        "cases": {
+          "a02_01_commit_boundaries_and_syscall_faults": {
+            "pass": true,
+            "backing_filesystem": "overlayfs",
+            "boundary_cases_total": 21,
+            "boundary_cases_passed": 21,
+            "io_subcases": {
+              "short_write": true,
+              "fsync_1_seg": true,
+              "fsync_2_segdir": true,
+              "fsync_3_headnext": true,
+              "fsync_4_headdir": true,
+              "sqlite": true
+            },
+            "sigkill_not_claimed_as_physical_power_loss_proof": true
+          },
+          "a02_02_real_kernel_tmpfs_enospc_mid_stream": {
+            "pass_": false,
+            "mode": "mid_stream",
+            "status": "NOT_RUN_mount_denied",
+            "pass": false
+          },
+          "a02_03_pre_head_abort_prior_checkpoint_isolation": {
+            "pass": false,
+            "finding_id": "CP3-S2-F03",
+            "real_kernel_tmpfs_enospc": {
+              "pass_": false,
+              "mode": "pre_head_isolation",
+              "status": "NOT_RUN_mount_denied",
+              "pass": false
+            },
+            "real_ext4_pre_head_eio": {
+              "prior_committed_checkpoint": "replay-a02-r000032-20261212T054744587871Z",
+              "failed_backward_seek_http": 409,
+              "reboot_revision_state": {
+                "healthy": true,
+                "status": "HEALTHY",
+                "last_rev": 1,
+                "recorded_max_rev": 0,
+                "reason": null
+              },
+              "reboot_listed_checkpoints": [
+                "replay-a02-r000032-20261212T054744587871Z"
+              ],
+              "reboot_restore_c1_http": 200,
+              "pass": true
+            }
+          },
+          "a02_04_fork_isolation_and_contender_zero_tree_diff": {
+            "pass": true,
+            "fork_child_write_blocked": true,
+            "contender_revision_status": "STORAGE_LOCKED",
+            "zero_tree_diff_content_mode_mtime_inode": true
+          },
+          "a02_05_path_replacement_post_stop_and_untrusted_revision_zero_writes": {
+            "pass": true,
+            "path_replacements": {
+              "storage_root": true,
+              "session_dir": true,
+              "generation_dir": true,
+              "child_segment_symlink": true
+            },
+            "untrusted_revision_zero_diff": {
+              "MISSING": true,
+              "CORRUPTED": true,
+              "ROLLED_BACK": true
+            }
+          }
+        }
+      },
+      "A03": {
+        "area": "CP3-S2-A03",
+        "elapsed_sec": 38.59,
+        "all_passed": true,
+        "cases_total": 4,
+        "cases_passed": 4,
+        "failed_cases": [],
+        "cases": {
+          "a03_01_p2_vs_stage2_multistep_equivalence": {
+            "pass": true,
+            "records_310_equal": true,
+            "records_500_post_restore_equal": true,
+            "control_310_equal": true,
+            "control_500_post_restore_equal": true,
+            "tallies_equal": true,
+            "incidents_equal": true,
+            "single_terminal_flush_verified": true,
+            "common_prefix_200_preserved": true,
+            "stale_409": {
+              "session/play": 409,
+              "session/pause": 409,
+              "session/speed": 409,
+              "session/seek": 409,
+              "session/comm-loss": 409,
+              "checkpoints": 409
+            }
+          },
+          "a03_02_pinned_old_generation_and_auto_clock_ref_tamper_fallback": {
+            "pass": true,
+            "gen0": "history-e7c208e991b7482780aa3ee71b07faec",
+            "gen1": "history-dfc73eecd5e74410aee94784c6c325d6",
+            "pinned_old_generation_isolated": true,
+            "auto_uses_clock_ref_not_full_clocks": true,
+            "tampered_auto_fallback_seek": {
+              "method": "epoch_start_full_replay",
+              "from": 250,
+              "to": 205,
+              "recomputed_rows": 205,
+              "restored_row": 0
+            },
+            "auto_checkpoint_rejected_logged": true
+          },
+          "a03_03_durable_head_vs_published_frontier_and_orphan_non_adoption": {
+            "pass": true,
+            "mid_seek_fail_http": 409,
+            "published_head_remained_at_0": true,
+            "disk_durable_head": 64,
+            "post_fail_mutation_http": 409,
+            "cold_restart_orphan_not_adopted_session_none": true,
+            "cold_restart_healthy": true
+          },
+          "a03_04_stage3_operation_id_handoff_recorded": {
+            "pass": true,
+            "operation_id_dedup_implemented_in_stage2": false,
+            "no_regression_vs_p2": true,
+            "mandatory_stage3_handoff": "v2 API must implement operation_id idempotency & outcome query before retry automation"
+          }
+        }
+      },
+      "A06_sequential": {
+        "area": "CP3-S2-A06",
+        "elapsed_sec": 15.152,
+        "all_passed": true,
+        "cases_total": 5,
+        "cases_passed": 5,
+        "failed_cases": [],
+        "minor_diagnostic_cp3_s2_f04_reproduced": false,
+        "cases": {
+          "asgi_4slot_limit_and_simultaneous_legacy_plus_export": {
+            "pass": true,
+            "readers_while_pinned": 4,
+            "fifth_http_statuses": {
+              "/api/session/records": 429,
+              "/api/session/control-log": 429,
+              "/api/export/records.jsonl": 429,
+              "/api/export/events.jsonl": 429
+            },
+            "fifth_ws_close_code": 1013,
+            "readers_after_release": 0,
+            "legacy_records_chunk_count": 258,
+            "records_returned": 256,
+            "export_records_lines": 256,
+            "export_events_lines": 50
+          },
+          "slow_pinned_reader_across_writes_and_generation_switch": {
+            "pass": true,
+            "pinned_g0_rows_expected": 192,
+            "pinned_g0_rows_received": 192,
+            "g0_advanced_to_before_rewind": 320,
+            "active_g1_rows_received": 136,
+            "pinned_exact_match": true,
+            "active_exact_match": true,
+            "g0_alive_while_pinned": true,
+            "g0_garbage_collected_after_unpin": true,
+            "readers_after": 0
+          },
+          "keyset_iterator_sqlite_update_interleaving": {
+            "pass": true,
+            "snapshot_rows_read": 128,
+            "writer_advanced_to": 416,
+            "exhausted_at_pinned_stop": true
+          },
+          "real_tcp_4slot_disconnects_cancellations_and_fd_leaks": {
+            "pass": true,
+            "real_tcp_readers_at_4": 4,
+            "real_tcp_5th_http_429": true,
+            "real_ws_5th_close_code": 403,
+            "real_ws_5th_mechanism": "uvicorn_pre_accept_http_rejection",
+            "readers_during_5th_ws": 4,
+            "readers_after_4slot_drain": 0,
+            "abrupt_tcp_disconnect_cycles": 10,
+            "task_cancel_cycles": 10,
+            "send_exception_cycles": 10,
+            "readers_after_30_cycles": 0,
+            "fds_baseline": 10,
+            "fds_after_30_cycles": 10,
+            "fd_delta": 0
+          },
+          "reader_slot_release_under_aborted_future_write_f04_diagnostic": {
+            "pass": true,
+            "finding_id_if_reader_aborted": null,
+            "severity": "None",
+            "durable_head_on_disk": 128,
+            "in_flight_pinned_reader_aborted_mid_stream": false,
+            "rows_delivered_when_completed": 128,
+            "reader_error": "",
+            "reader_slot_released_cleanly": true,
+            "readers_after": 0
+          }
+        }
+      },
+      "A06_parallel": {
+        "all_passed": false,
+        "reason": "line 568: hdr.startswith(HTTP/1.1 200) assertion, abrupt TCP close loop, response not captured"
+      },
+      "A06_load_control_candidate": true,
+      "A06_load_control_prior": true,
+      "new": "17 passed, 1 warning in 14.90s",
+      "tests": "230 passed, 1 warning in 479.00s (0:07:58)",
+      "A04": {
+        "area": "CP3-S2-A04",
+        "route": "Optimized",
+        "real_optimized_status_on_this_host": "EXECUTED",
+        "elapsed_sec": 396.937,
+        "all_passed": true,
+        "wheel_provenance": {
+          "wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+          "installed_wheel_sha256": "df8f26b16e25d421eb0c9270fd5994223aa35d79390e595f31a7810f145784a0",
+          "wheel_sha256_matches_pin": true,
+          "installed_wheel_files_verified": 84,
+          "source_commit": "cc892877e63a3080b7bddf575c0b965f155cbbb3"
+        },
+        "frozen_assets_zero_diff": true,
+        "existing_tests_zero_diff": true,
+        "canonical_generations_verified": {
+          "continuous": {
+            "segments": 1229,
+            "records": 34334,
+            "controls": 4,
+            "head_sha256": "f98f1299c433ead5a0808734cdcaec19ce6e2a7a1ad1432b06fe165277260367"
+          },
+          "restored_from_midpoint_17166": {
+            "distinct_boot_ids": true,
+            "segments": 1163,
+            "records": 34334,
+            "controls": 6,
+            "restored_from": {
+              "checkpoint_id": "replay-m_384-longest-r017166-20261212T054616299547Z",
+              "kind": "manual",
+              "saved_utc": "2026-12-12T05:46:18.221Z",
+              "restored_utc": "2026-12-12T05:48:45.662Z",
+              "next_row": 17166,
+              "identity_match": {
+                "core": true,
+                "phase2": true
+              },
+              "phase2_ledger_bit_identical": true,
+              "wheel_sha256_match": true,
+              "accepted_after": [
+                "manifest_schema",
+                "member_hashes",
+                "seal",
+                "nsad_identity",
+                "nsad_payload",
+                "model_identity",
+                "member_positions",
+                "state_history",
+                "stream_replay",
+                "timeline_continuity"
+              ]
+            },
+            "post_restore_34334_mismatches": 0
+          }
+        },
+        "sequential_canonical_oracle": {
+          "float_tolerance": 0.0,
+          "excluded_volatile_fields": {
+            "returned_wall_utc": "Wall-clock UTC timestamp captured at runtime when each row finishes processing.",
+            "latency_ms": "Per-frame wall-clock execution duration in milliseconds (`core`, `phase2`)."
+          },
+          "canonical_records_compared": 34334,
+          "valid_clock_lengths": {
+            "core": 34296,
+            "phase2": 34089
+          },
+          "episode_four_axis_records_verified": 1742,
+          "total_exact_checks": 171682,
+          "mismatches": 0,
+          "checks_by_category": {
+            "core_execution_route": 1,
+            "phase2_execution_route": 1,
+            "coordinates_tags_and_missingness": 34333,
+            "preprocessor_rates": 34333,
+            "core_full_view": 34333,
+            "phase2_full_view": 34333,
+            "row_events_and_exact_order": 34333,
+            "canonical_record_count": 1,
+            "terminal_envelope": 1,
+            "terminal_flush_events": 1,
+            "cumulative_tallies": 1,
+            "cumulative_incident_summaries": 1,
+            "core_operational_summary": 1,
+            "core_valid_clock_consistent": 1,
+            "core_identity_fingerprint": 1,
+            "phase2_operational_summary": 1,
+            "phase2_valid_clock_consistent": 1,
+            "phase2_identity_fingerprint": 1,
+            "export_records_equals_canonical_jsonl": 1,
+            "export_events_equals_canonical_events_plus_controls": 1,
+            "restored_canonical_record_count": 1,
+            "post_restore_canonical_34334_mismatches": 1
+          },
+          "cumulative_incident_summaries": {
+            "preprocessor": {
+              "origin": "preprocessor",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            },
+            "core": {
+              "origin": "core",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            },
+            "phase2": {
+              "origin": "phase2",
+              "incident_count": 24,
+              "raw_event_count": 24,
+              "unconfirmed": 0
+            }
+          },
+          "first_examples": []
+        },
+        "unchanged_pr2_fixed_projection": {
+          "total_checks": 314603,
+          "mismatches": 0
+        }
+      }
+    }
+  }
+}

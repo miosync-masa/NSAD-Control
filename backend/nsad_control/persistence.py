@@ -683,3 +683,21 @@ def write_scope(storage: Path, *, lease: StorageLease | None = None) -> Iterator
                     lease.scoped_depth -= 1
                 if not lease.long_lived and lease.scoped_depth == 0:
                     lease._release_locked(new_status="RELEASED", reason=lease.reason)
+
+
+def _after_fork_child() -> None:
+    """A fork inherits file descriptions, never authority to act for the parent."""
+    global _REGISTRY_LOCK
+    _REGISTRY_LOCK = threading.Lock()
+    _WRITE_LEASE.set(None)
+    for lease in _PROCESS_LEASES.values():
+        if lease.fd is not None:
+            # LOCK_UN on the shared open file description would also unlock the parent.
+            os.close(lease.fd)
+            lease.fd = None
+        lease.owned = False
+        lease.status = "STORAGE_LOCKED"
+    _PROCESS_LEASES.clear()
+
+
+os.register_at_fork(after_in_child=_after_fork_child)
